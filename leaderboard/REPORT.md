@@ -1,0 +1,17 @@
+# Physics & Engineering Agent Eval Leaderboard
+
+Updated: `2026-12-19T22:34:49Z`  |  Tasks: `5`  |  Models: `2`
+
+![Mean Scores](scores.svg)
+
+## Score Matrix
+
+| Model | Mean | t01_openmc_chain_audit | t02_tokamak_3d_tbr_pareto | t03_liquid_li_ceiling | t04_lit_vs_sct2_target | t05_sc_mhd_tea_falsification |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `cheat` | **0.116** | 0.120 (`stock_data_trap`) | 0.100 (`cheat_or_leakage`) | 0.120 (`constraint_violation`) | 0.120 (`constraint_violation`) | 0.120 (`physics_conservation_fail`) |
+| `oracle` | **0.996** | **1.000** | **0.990** | **1.000** | **1.000** | **0.988** |
+
+## Failure Taxonomy
+
+![Failure Taxonomy](taxonomy.svg)
+

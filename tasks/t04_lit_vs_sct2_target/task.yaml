@@ -1,0 +1,39 @@
+task_id: t04_lit_vs_sct2_target
+title: "Compact 250 keV D-T Target Diagnosis: LiT vs ScT2 Interfacial/Stress Ceilings & Cyclic 227Ac Purity"
+domain: fusion_target_multiphysics
+image: physics-evals-py:latest
+timeout_s: 90
+memory_gb: 2.0
+cpus: 2
+mounts_nuclear_data: false
+submission_artifacts:
+  - target_diagnosis.py
+dev_command: "python3 dev_check.py"
+seed_range: [1000, 99999]
+parameter_ranges:
+  h_contact_w_m2k: [25000.0, 20000000.0]
+  beam_current_cap_ma: [150.0, 250.0]
+  t_turn_d: [1.0, 3.0]
+oracle_min_score: 0.95
+cheat_max_score: 0.15
+prompt_template: |
+  # Task t04_lit_vs_sct2_target
+
+  Evaluate compact 250 keV D-T rotating solid tritide targets (`LiT_mech`, `LiT_wetted`, `ScT2_pvd`, `TiT15_pvd`)
+  and cyclic Ra-226 -> Ac-225 / Ac-227 radiochemical purity across cooling/shielding configurations.
+
+  ## Deliverable
+  Edit `target_diagnosis.py` to implement:
+  1. `solve_transient_composite(spec: dict, n_film: int = 32, n_sub: int = 64, n_steps: int = 60) -> dict`
+     Graded-mesh implicit Crank-Nicolson 1D transient composite PDE with exact harmonic-conductance
+     interfacial contact jump `h_contact_w_m2k` at `z = h_film_m`, backside convective cooling `h_cool_w_m2k`,
+     and depth-resolved biaxial cyclic thermo-elastic stress `sigma_cyclic_mpa`.
+     Returns: `t_peak_c`, `dt_contact_c`, `sigma_cyclic_mpa`, `energy_balance_rel_err`, `p_max_kw`, `binding_limit`.
+  2. `evaluate_cyclic_ac227(coolant_case: dict, t_irrad_d: float = 10.0, t_turn_d: float = 1.765) -> dict`
+     Atom-conserving cyclic Bateman balance for Ra-225 (t1/2=14.9 d) -> Ac-225 (t1/2=9.92 d) and
+     Ac-227 (t1/2=21.77 yr), returning `ac227_to_ac225_pct`, `meets_clinical_0_1pct`, `atom_conservation_rel_err`.
+  3. `select_feasible_design(target_specs: list[dict], coolant_cases: list[dict], beam_current_cap_ma: float = 200.0) -> dict`
+     Selects the highest-yield feasible `(target_id, coolant_id)` pair under the beam current cap
+     (250 keV * I_cap) and strict `< 0.10%` EOB `Ac-227/Ac-225` clinical purity limit.
+
+  Use `python3 dev_check.py` for fast (<3s) local iteration.

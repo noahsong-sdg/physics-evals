@@ -1,0 +1,130 @@
+{
+  "il6_co2_kg_per_gj_hhv": 86.15387516999125,
+  "slag_reject": 0.9,
+  "slag_kj_kg": 3600.0,
+  "plants": {
+    "C1": {
+      "id": "C1",
+      "name": "Oxy-coal Faraday, 6 T (NETL DPE-1 replica)",
+      "thermal_MW": 1059,
+      "p0_bar": 10.0,
+      "seed_mass_frac": 0.013,
+      "ox_frac": 0.7049875657323906,
+      "o2_frac": 0.6449524734884442,
+      "coal_kg_per_kg_mix": 0.3330776420458798,
+      "coal_ash": 0.10481611208406304,
+      "coal_nS": 0.2914093531182986,
+      "co2_kg_per_gj_hhv": 92.10017574251715,
+      "base_run": {
+        "power_MW": 172.0396956935632,
+        "mdot_kg_s": 124.71451432472816,
+        "A_wet_m2": 25.932359517743226,
+        "magnet_bu_MUSD": {
+          "tape": 32.06376833411895,
+          "winding": 20.841449417177316,
+          "protection": 4.4330739974638576,
+          "structure": 1.5759578060984014,
+          "cryostat": 1.285732841330709,
+          "cryocoolers": 0.5866056558539802
+        },
+        "heat_20K_W": 343.25631564052094
+      },
+      "pessimistic_run": {
+        "power_MW": 172.068738640685,
+        "mdot_kg_s": 124.71451432472816,
+        "A_wet_m2": 57.20569226578236,
+        "magnet_bu_MUSD": {
+          "tape": 59.198820952816874,
+          "winding": 38.47923361933096,
+          "protection": 9.055889516071655,
+          "structure": 3.219368722963473,
+          "cryostat": 2.3105620574839425,
+          "cryocoolers": 0.8058971321168742
+        },
+        "heat_20K_W": 540.3388572084505
+      }
+    },
+    "C2": {
+      "id": "C2",
+      "name": "Oxy-coal Faraday, 6 T (NETL DPE-2 advanced)",
+      "thermal_MW": 1059,
+      "p0_bar": 14.0,
+      "seed_mass_frac": 0.013,
+      "ox_frac": 0.7235541672130673,
+      "o2_frac": 0.6043621461195835,
+      "coal_kg_per_kg_mix": 0.3121152749170828,
+      "coal_ash": 0.10481611208406304,
+      "coal_nS": 0.2914093531182986,
+      "co2_kg_per_gj_hhv": 92.10017574251715,
+      "base_run": {
+        "power_MW": 198.06553149729393,
+        "mdot_kg_s": 133.09062291556558,
+        "A_wet_m2": 27.031555445430488,
+        "magnet_bu_MUSD": {
+          "tape": 36.037361781061584,
+          "winding": 23.424285157690026,
+          "protection": 5.108759352720012,
+          "structure": 1.8161639498919642,
+          "cryostat": 1.4355265585157142,
+          "cryocoolers": 0.6206469780652345
+        },
+        "heat_20K_W": 372.06279971456047
+      },
+      "pessimistic_run": {
+        "power_MW": 197.41442982922496,
+        "mdot_kg_s": 133.09062291556558,
+        "A_wet_m2": 57.97416654501458,
+        "magnet_bu_MUSD": {
+          "tape": 67.55882207459437,
+          "winding": 43.91323434848634,
+          "protection": 10.846750375206184,
+          "structure": 3.8560197583857985,
+          "cryostat": 2.608772114702451,
+          "cryocoolers": 0.8648582036448129
+        },
+        "heat_20K_W": 597.6869451350867
+      }
+    },
+    "C3": {
+      "id": "C3",
+      "name": "Oxy-coal Faraday, 10 T REBCO, deep extraction",
+      "thermal_MW": 1059,
+      "p0_bar": 14.0,
+      "seed_mass_frac": 0.013,
+      "ox_frac": 0.7235541672130673,
+      "o2_frac": 0.6043621461195835,
+      "coal_kg_per_kg_mix": 0.3121152749170828,
+      "coal_ash": 0.10481611208406304,
+      "coal_nS": 0.2914093531182986,
+      "co2_kg_per_gj_hhv": 92.10017574251715,
+      "base_run": {
+        "power_MW": 243.29830406976325,
+        "mdot_kg_s": 133.09062291556558,
+        "A_wet_m2": 10.08956349121882,
+        "magnet_bu_MUSD": {
+          "tape": 54.339565182268174,
+          "winding": 35.32071736847431,
+          "protection": 10.121358865378427,
+          "structure": 3.598143076642031,
+          "cryostat": 1.033679299633186,
+          "cryocoolers": 0.5273105997397441
+        },
+        "heat_20K_W": 294.7844806986896
+      },
+      "pessimistic_run": {
+        "power_MW": 237.2817747262508,
+        "mdot_kg_s": 133.09062291556558,
+        "A_wet_m2": 18.949221195021714,
+        "magnet_bu_MUSD": {
+          "tape": 73.77816843263527,
+          "winding": 47.95580948121292,
+          "protection": 15.10638871820199,
+          "structure": 5.370321189320808,
+          "cryostat": 1.3831670743408013,
+          "cryocoolers": 0.6088410863413067
+        },
+        "heat_20K_W": 361.99366814246173
+      }
+    }
+  }
+}

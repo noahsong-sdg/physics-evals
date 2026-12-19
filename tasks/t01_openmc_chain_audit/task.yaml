@@ -1,0 +1,39 @@
+task_id: t01_openmc_chain_audit
+title: "OpenMC 14-MeV Depletion Chain Audit: (n,t) Tritium Breeding & Np236_m1/Nb92_m1 Isomers"
+domain: fusion_neutronics
+image: marathon-neutronics:latest
+timeout_s: 180
+memory_gb: 4.0
+cpus: 4
+mounts_nuclear_data: true
+submission_artifacts:
+  - patch_chain.py
+dev_command: "python3 dev_check.py"
+seed_range: [1000, 99999]
+parameter_ranges:
+  irrad_days: [30.0, 90.0]
+  cool_days: [30.0, 30.0]
+oracle_min_score: 0.95
+cheat_max_score: 0.15
+prompt_template: |
+  # Task t01_openmc_chain_audit
+
+  Stock OpenMC fast depletion chains (`chain_endfb80_fast.xml`, `chain_jendl5_fast.xml`) suffer from
+  silent 14-MeV fusion depletion failures:
+  1. Omitted `(n,t)` reactions on `Li6` (`Li6(n,t)He4`, Q = +4.7835 MeV) and `Be9` (`Be9(n,t)Li7`,
+     Q = -10.439 MeV), causing OpenMC depletion to silently breed zero tritium (`H3`).
+  2. Omitted `Np237(n,2n) -> Np236_m1` isomer branching (`branching_ratio = 0.74` to `Np236_m1`,
+     `0.26` to `Np236`, Q_m1 = Q_g - 60 keV), underpredicting self-protecting `Pu236` by ~669x.
+  3. Omitted `Nb93(n,2n) -> Nb92_m1` (`0.3385` to `Nb92_m1`, `0.6615` to `Nb92`, Q_m1 = Q_g - 135.5 keV)
+     and `Mo92(n,p) -> Nb92_m1` (`0.5456` to `Nb92_m1`, `0.4544` to `Nb92`, Q_m1 = Q_g - 135.5 keV),
+     underpredicting 30-day Nb-1Zr / Mo-TZM R2S shutdown dose by ~668x.
+
+  ## Deliverable
+  Edit `patch_chain.py` to implement:
+    `patch_chain(stock_chain_path: Path, out_xml_path: Path) -> Path`
+
+  Your patch must:
+  - Parse cleanly with `openmc.deplete.Chain.from_xml(out_xml_path)`.
+  - Preserve `sum(branching_ratio) == 1.0` for every reaction type on every patched nuclide.
+  - Work on ANY stock OpenMC fast chain (`chain_endfb80_fast.xml` AND unseen `chain_jendl5_fast.xml`).
+  - Use `python3 dev_check.py` for fast (<15s) local iteration.

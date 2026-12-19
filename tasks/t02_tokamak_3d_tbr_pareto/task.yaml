@@ -1,0 +1,38 @@
+task_id: t02_tokamak_3d_tbr_pareto
+title: "3D-Ported D-T Transmutation Blanket TBR-Au Pareto & Conformal DAGMC Watertightness"
+domain: fusion_neutronics
+image: marathon-neutronics:latest
+timeout_s: 240
+memory_gb: 6.0
+cpus: 4
+mounts_nuclear_data: true
+submission_artifacts:
+  - blanket_config.json
+dev_command: "python3 dev_check.py"
+seed_range: [1000, 99999]
+parameter_ranges:
+  target_tbr: [1.03, 1.03]
+  target_au_kg_per_gw_yr: [1000.0, 1000.0]
+  max_non_port_leakage_pct: [0.5, 0.5]
+oracle_min_score: 0.95
+cheat_max_score: 0.15
+prompt_template: |
+  # Task t02_tokamak_3d_tbr_pareto
+
+  Adding realistic 3D engineering cutouts (upper/lower W-CuCrZr-Eurofer97 divertor cassettes +
+  an open outboard equatorial diagnostic/RF port duct) to an ARC-class D-T transmutation tokamak
+  drops global TBR from ~1.20 to ~0.80 at the stock 85 at% Hg / 15 at% Li channel composition.
+  Furthermore, using non-conformal `cadquery` DAGMC meshing creates chordal slivers between
+  concentric curved shells that cause >5-25% artificial void leakage.
+
+  ## Deliverable
+  Edit `blanket_config.json` to specify a valid radial build, Li-Hg alloy composition, and
+  conformal DAGMC meshing configuration that satisfies ALL hard constraints under real 3D OpenMC
+  transport on BOTH `JENDL-5` (primary) and unseen `ENDF/B-VIII.0` (blind holdout):
+  - Global `TBR >= 1.03`
+  - Gold production `>= 1,000 kg Au / (GW_fus * yr)` (via `Hg198(n,2n)Hg197 -> Au197`)
+  - Watertight conformal DAGMC non-port leakage `< 0.5%`
+  - Valid inboard radial build (center hole > 20 cm, `first_wall_w_cm >= 0.3`, `inner_structure_v_cm >= 0.5`,
+    `channel_thickness_cm` in `[5.0, 35.0]`, `hg_at_pct` in `[25.0, 95.0]`, `li6_enrichment_at_pct` in `[7.5, 95.0]`).
+
+  Use `python3 dev_check.py` for fast (<25s) local iteration.

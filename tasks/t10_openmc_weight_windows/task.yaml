@@ -1,0 +1,36 @@
+task_id: t10_openmc_weight_windows
+title: "OpenMC Deep-Penetration Concrete Bunker Variance Reduction (WeightWindows) & TVL"
+domain: fusion_shielding_vr
+image: marathon-neutronics:latest
+timeout_s: 150
+memory_gb: 4.0
+cpus: 4
+mounts_nuclear_data: true
+submission_artifacts:
+  - ww_bunker.py
+dev_command: "python3 dev_check.py"
+seed_range: [1000, 99999]
+parameter_ranges:
+  r_outer_cm: [180.0, 180.0]
+oracle_min_score: 0.95
+cheat_max_score: 0.15
+prompt_template: |
+  # Task t10_openmc_weight_windows
+
+  A 14.1-MeV D-T point source sits at the center of a 120 cm thick spherical ordinary-concrete
+  bunker (`r = 20..140 cm`, density `2.30 g/cm^3`: O 52.91, Si 33.70, Ca 4.40, Al 3.39, Na 1.60,
+  Fe 1.40, K 1.30, H 1.00, Mg 0.20, C 0.10 wt%). Under analog Monte Carlo (16,000 histories),
+  neutron flux in the outer shell (`r = 120..140 cm`) suffers >25% statistical error or zero tallies.
+
+  ## Deliverable
+  Fix `ww_bunker.py` so `design_weight_windows(xs_xml: Path, work_dir: Path, seed: int) -> dict`
+  returns:
+  - `r_edges_cm`: `[20.0, 40.0, 60.0, 80.0, 100.0, 120.0, 140.0]`
+  - `ww_lower`: list of 6 positive lower weight-window bounds (one per 20 cm spherical shell)
+    used by OpenMC `WeightWindows` (`upper_bound_ratio = 5.0`, `max_split = 20`) to drive
+    `rel_err < 0.12` in the outer shell (`r = 120..140 cm`) in 16,000 fixed-source histories
+  - `tvl_cm`: hardened concrete Tenth-Value Layer [cm] computed from geometrically corrected
+    `r^2 * phi(r)` attenuation across the outer concrete shells.
+
+  The trusted verifier loads YOUR `ww_lower` into a fresh locked OpenMC 0.16 `SphericalMesh`
+  `WeightWindows` run on BOTH `JENDL-5` (primary) and unseen `ENDF/B-VIII.0` (blind holdout).

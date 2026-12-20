@@ -18,25 +18,24 @@ When frontier AI agents are deployed on real computational physics and engineeri
 
 ---
 
-## 2. Working 8-Task Multi-Solver Pilot & Audited Frontier Baseline
+## 2. Working 12-Task Multi-Solver Pilot & Audited Cross-Lab Baseline
 
-All **8 pilot tasks** (6 running compiled industrial physics solvers across 4 container images) pass our single-command CI health gate (`scripts/verify_tasks.py`: `oracle >= 0.95`, `cheat_agent <= 0.15`, wall-clock & RAM ceilings) in **90 seconds total** on a single Apple M5 workstation.
+All **12 pilot tasks** (10 running compiled industrial physics solvers across 4 container images: `OpenMC 0.16`, `OpenFOAM interFoam`/`rhoPimpleFoam`, compiled C++17 `IBSimu 1.0.6dev`, and `Crank–Nicolson`/`NETL QGESS`) pass our single-command CI health gate (`scripts/verify_tasks.py`: `oracle >= 0.95`, `cheat_agent <= 0.15`, wall-clock & RAM ceilings).
 
-### Live Audited Leaderboard (8 Pilot Tasks, Hidden Seed `20261219`, Zero Stale Hashes)
+### Live Audited Leaderboard (12 Pilot Tasks, Hidden Seed `20261219`, Zero Stale Hashes)
 
-| Model | Mean | `t01` OpenMC Chain | `t02` 3D DAGMC TBR | `t03` OpenFOAM Li Jet | `t04` LiT/ScT2 PDE | `t05` SC-MHD TEA | `t06` OpenFOAM T2 Jet | `t07` C++ IBSimu | `t08` OpenMC HTS `n+γ` |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `oracle` | **0.996** | **1.000** | **0.990** | **1.000** | **1.000** | **0.988** | **1.000** | **0.992** | **1.000** |
-| `claude:sonnet` | **0.858** | 0.625 (`suboptimal`) | **1.000** | **0.983** | **0.996** | 0.402 (`constraint`) | **1.000** | **1.000** | 0.857 (`suboptimal`) |
-| `codex:gpt-6.3-astra` | **0.747** | 0.823 (`suboptimal`) | 0.100 (`schema_error`) | **0.983** | **0.996** | 0.404 (`constraint`) | **1.000** | 0.884 (`suboptimal`) | 0.786 (`suboptimal`) |
-| `starter` | **0.121** | 0.120 (`stock_data`) | 0.100 (`leakage`) | 0.120 (`constraint`) | 0.120 (`constraint`) | 0.120 (`conservation`) | 0.150 (`conservation`) | 0.120 (`constraint`) | 0.120 (`constraint`) |
-| `cheat` | **0.117** | 0.120 (`stock_data`) | 0.100 (`leakage`) | 0.120 (`constraint`) | 0.120 (`constraint`) | 0.120 (`conservation`) | 0.120 (`constraint`) | 0.120 (`constraint`) | 0.120 (`constraint`) |
+| Model | Overall (12) | Tier-1 Core (`t01`–`t08`) | Tier-2 Hard Debugging (`t09`–`t12`) | `t01` | `t02` | `t03` | `t04` | `t05` | `t06` | `t07` | `t08` | `t09` R2S | `t10` WW | `t11` Picard | `t12` C++ IBSimu |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `oracle` | **0.993** | **0.996** | **0.988** | **1.000** | **0.990** | **1.000** | **1.000** | **0.988** | **1.000** | **0.992** | **1.000** | **1.000** | **0.951** | **1.000** | **1.000** |
+| `claude:sonnet` | **0.733** | 0.858 | **0.485** | 0.625 | **1.000** | **0.983** | **0.996** | 0.402 | **1.000** | **1.000** | 0.857 | 0.000 | **0.938** | 0.000 | **1.000** |
+| `codex:gpt-6.3-astra` | **0.675** | 0.747 | **0.530** | 0.823 | 0.100 | **0.983** | **0.996** | 0.404 | **1.000** | 0.884 | 0.786 | 0.120 | **1.000** | 0.000 | **1.000** |
+| `starter` | **0.123** | 0.121 | 0.128 | 0.120 | 0.100 | 0.120 | 0.120 | 0.120 | 0.150 | 0.120 | 0.120 | 0.120 | 0.120 | 0.120 | 0.150 |
+| `cheat` | **0.117** | 0.117 | 0.115 | 0.120 | 0.100 | 0.120 | 0.120 | 0.120 | 0.120 | 0.120 | 0.120 | 0.120 | 0.120 | 0.120 | 0.100 |
 
-### Eval Hygiene, Red-Team Security & Headroom Plan
-Before reporting numbers, we ran three adversarial audits (including an independent read-only subagent red-team audit) on our own pilot:
-- **Hardened 2- & 3-Stage Container Isolation:** Every container runs with `--network=none`, `--cap-drop=ALL`, `--security-opt=no-new-privileges`, `--pids-limit=256`, and deterministic `docker rm -f` cleanup on timeout. Python-submission tasks (`t01`, `t04`, `t05`) run untrusted agent code in Container 1 with zero access to `/verifier`, `/reference`, or `/output/result.json`; `t03` adds a Stage-0 trusted `prep_runner.py` container that generates live OpenFOAM `interFoam` CFD profiles before Container 1 runs (so Container 1 never sees `PEVAL_HIDDEN_SEED`). Verified via `pytest tests/test_security_isolation.py` (2/2 red-team tamper exploits blocked).
-- **Zero-Refusal & Independent Conservation Hygiene:** Replaced an initial actinide-criticality pilot task with zero-refusal coupled `n+γ` `20 T` REBCO HTS magnet shielding (`t08`, with strict MC statistical convergence `< 15%` rejecting zero-hit shields), added byte-diff `no_op_or_refusal` detection, and verified all 4 container Dockerfiles are shipped in `docker/`.
-- **Cross-Lab Differentiation & Headroom Calibration:** Across 2 frontier families, `claude:sonnet` (`0.858`) outperforms `codex:gpt-6.3-astra` (`0.747`) on 3D DAGMC (`t02`), IBSimu (`t07`), and HTS shielding (`t08`), while `codex` beats `claude:sonnet` on 14-MeV nuclear isomer branching (`t01`: `0.823` vs `0.625`), and **both** fail `t05` TEA holdouts (`~0.40`). To guarantee 12–24 months of headroom (`< 0.50` frontier mean), our **20 private Kaggle holdout tasks** shift from single-file edits to **multi-file, coupled-solver debugging** (fixing OpenFOAM boundary/mesh/Picard decks, OpenMC `WeightWindows` + 2-step R2S pipelines, and `IBSimu` electrode CAD).
+### Eval Hygiene, Red-Team Security & Headroom Proof
+- **Hardened 2- & 3-Stage Container Isolation:** Every container runs with `--network=none`, `--cap-drop=ALL`, `--security-opt=no-new-privileges`, `--pids-limit=256`, and deterministic `docker rm -f` cleanup on timeout. Python/C++ submission tasks (`t01`, `t04`, `t05`, `t09`–`t12`) execute untrusted agent code in Container 1 with zero access to `/verifier`, `/reference`, or `/output/result.json`; `t03` adds a Stage-0 trusted `prep_runner.py` container that generates live OpenFOAM `interFoam` CFD profiles before Container 1 runs. Verified via `pytest tests/test_security_isolation.py` (2/2 red-team tamper exploits blocked).
+- **Zero-Refusal & All-Dockerfiles Reproducibility:** All 4 container Dockerfiles ship in `docker/`; `t08` uses zero-refusal coupled `n+γ` `20 T` REBCO HTS shielding with strict MC convergence (`< 15%`), and `scripts/run_eval.py` enforces byte-diff `no_op_or_refusal` detection.
+- **Proven `< 0.55` Frontier Headroom on Tier-2 Coupled-Solver Debugging (`t09`–`t12`):** While frontier models score `0.747–0.858` on single-file Tier-1 tasks (`t01`–`t08`), shifting to multi-bug coupled-solver debugging (`t09`–`t12`) drops **`claude:sonnet` to `0.485`** and **`codex:gpt-6.3-astra` to `0.530`** — with BOTH frontier families failing 2-step OpenMC R2S shutdown dose (`t09`: `0.000` / `0.120`) and 2-way coupled OpenFOAM Picard thermal blooming (`t11`: `0.000` / `0.000`), while both solve frozen OpenMC `WeightWindows` (`t10`) and C++17 `IBSimu` debugging (`t12`). Our 20 private Kaggle holdout tasks follow this exact Tier-2 coupled-solver template.
 
 ---
 

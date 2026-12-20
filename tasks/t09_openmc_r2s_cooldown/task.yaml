@@ -1,0 +1,39 @@
+task_id: t09_openmc_r2s_cooldown
+title: "OpenMC 2-Step R2S Shutdown Dose Debugging: Co-59 Impurities, Photon Normalization & Low-Activation Head"
+domain: fusion_r2s_activation
+image: marathon-neutronics:latest
+timeout_s: 180
+memory_gb: 4.0
+cpus: 4
+mounts_nuclear_data: true
+submission_artifacts:
+  - r2s_pipeline.py
+dev_command: "python3 dev_check.py"
+seed_range: [1000, 99999]
+parameter_ranges:
+  source_rate_n_s: [1.0e14, 1.0e14]
+oracle_min_score: 0.95
+cheat_max_score: 0.15
+prompt_template: |
+  # Task t09_openmc_r2s_cooldown
+
+  The starter `r2s_pipeline.py` compares two compact 14.1-MeV D-T target-head backing assemblies
+  (`Cu_SS316L` vs `Be_SiC`) after 100 hours of irradiation at `S = 1.0e14 n/s` using OpenMC 0.16's
+  2-step Rigorous 2-Step (R2S) shutdown-dose workflow (Step 1: neutron transport + depletion;
+  Step 2: decay-photon transport + ICRP-116 AP effective dose at 30 cm).
+
+  The starter script has **4 real R2S physics bugs**:
+  1. `SS316L` omits reactor-grade `500 wppm` (`0.05 wt%`) `Co59` impurity, silently erasing long-lived
+     `Co60` 30-day shutdown dose.
+  2. Step 1 double-scales `fluxes` by `source_rate_n_s` before passing them to
+     `IndependentOperator(normalization_mode="source-rate")`.
+  3. Step 2 forgets to scale the photon tally by the activated material's decay-photon emission rate
+     (`photon_dist.integral()` [photons/s]) and uses the wrong `pSv*cm^2 -> mSv/hr` unit factor
+     (exact factor is `3.6e-6`, i.e., `1e-9 mSv/pSv * 3600 s/hr`).
+  4. `selected_head` hardcodes `Cu_SS316L` instead of selecting the head meeting `< 0.10 mSv/hr`
+     hands-on maintenance dose at 1 h (or lowest 30-day dose).
+
+  ## Deliverable
+  Fix `r2s_pipeline.py` so `run_r2s_comparison(xs_xml: Path, chain_xml: Path, work_dir: Path, source_rate_n_s: float, seed: int) -> dict`
+  returns accurate `dose_1h_msv_hr` and `dose_30d_msv_hr` for both `Cu_SS316L` and `Be_SiC`, plus `selected_head`.
+  Verified on BOTH `ENDF/B-VIII.0` (primary) and unseen `JENDL-5` (blind holdout) in a 2-container sandbox.

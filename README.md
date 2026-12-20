@@ -37,6 +37,10 @@ See [PROPOSAL.md](PROPOSAL.md) for the Kaggle Benchmark Fund RFB proposal, live 
 | `t06_openfoam_gas_jet_blooming` | `beam-fusion-cfd:latest` | OpenFOAM `rhoPimpleFoam` supersonic $T_2$ thermal blooming, Rayleigh choking (`Q/Q_choke <= 0.55`), tritium flow cap | Blind `+15%..+25%` power surge in live `rhoPimpleFoam` |
 | `t07_ibsimu_ecris_perveance` | `beam-fusion-optics:latest` | Compiled C++ `IBSimu 1.0.6dev` ECRIS $D^+$ extraction perveance waist, `EmittanceConv`, secondary-electron barrier | Blind reduced space-charge neutralization (`f_neut <= 0.5`) |
 | `t08_openmc_hts_shielding` | `marathon-neutronics:latest` | OpenMC 0.16 coupled `n + γ` (`photon_transport=True`) `20 T` REBCO HTS coil shielding (`<= 5 mW/cm³`, `>= 1 FPY`) | Unseen `ENDF/B-VIII.0` nuclear library holdout |
+| `t09_openmc_r2s_cooldown` | `marathon-neutronics:latest` | 2-step OpenMC R2S shutdown-dose debugging (`500 wppm` Co-59 impurity, photon normalization, ICRP-116 AP, `Be+SiC` vs `Cu+SS316L`) | Unseen `JENDL-5` library + chain holdout |
+| `t10_openmc_weight_windows` | `marathon-neutronics:latest` | OpenMC 0.16 frozen `WeightWindows` variance reduction at `120 cm` concrete (`rel_err < 0.12`) & geometrically-corrected TVL | Unseen `ENDF/B-VIII.0` frozen-WW production holdout |
+| `t11_openfoam_picard_blooming` | `beam-fusion-cfd:latest` | 2-way coupled OpenFOAM `rhoPimpleFoam` + deuteron stopping-range Picard loop (`zeroGradient` outlet, under-relaxation) | Blind holdout beam power (`14–18 kW`) |
+| `t12_ibsimu_electrode_cad` | `beam-fusion-optics:latest` | Compiled C++17 `IBSimu 1.0.6dev` 4-bug debugging (45° Pierce chamfer, `-4 kV` suppressor, downstream-only `z > 42 mm` neutralization, `EmittanceConv`) | Blind unneutralized (`f_neut=0.0`) & unseen current holdout |
 
 ## Dropping In a New Task (Zero Runner Edits)
 

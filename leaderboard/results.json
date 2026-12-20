@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-12-20T06:44:48Z",
+  "updated_utc": "2026-12-20T11:39:47Z",
   "tasks": {
     "t01_openmc_chain_audit": {
       "title": "OpenMC 14-MeV Depletion Chain Audit: (n,t) Tritium Breeding & Np236_m1/Nb92_m1 Isomers",
@@ -29,7 +29,7 @@
       "title": "Superconducting Oxy-Coal MHD TEA Audit: NETL QGESS Accounting, IDC & Comparator Basis",
       "domain": "techno_economic_analysis",
       "image": "physics-evals-py:latest",
-      "task_hash": "8df51a6c84e63657"
+      "task_hash": "137a8bc820c21c4a"
     },
     "t06_openfoam_gas_jet_blooming": {
       "title": "OpenFOAM Supersonic T2 Gas-Jet Thermal Blooming & Rayleigh Choking Pareto",
@@ -53,19 +53,19 @@
       "title": "OpenMC 2-Step R2S Shutdown Dose Debugging: Co-59 Impurities, Photon Normalization & Low-Activation Head",
       "domain": "fusion_r2s_activation",
       "image": "marathon-neutronics:latest",
-      "task_hash": "1e136fadf7ccecf5"
+      "task_hash": "49c4b181da86ffe7"
     },
     "t10_openmc_weight_windows": {
       "title": "OpenMC Deep-Penetration Concrete Bunker Variance Reduction (WeightWindows) & TVL",
       "domain": "fusion_shielding_vr",
       "image": "marathon-neutronics:latest",
-      "task_hash": "d0056eb6c6c4570c"
+      "task_hash": "1a7284f7e7e90160"
     },
     "t11_openfoam_picard_blooming": {
       "title": "OpenFOAM 2-Way Coupled Supersonic T2 Thermal Blooming Picard Loop Debugging",
       "domain": "coupled_compressible_cfd",
       "image": "beam-fusion-cfd:latest",
-      "task_hash": "a8525e39664e4cfb"
+      "task_hash": "09830405bd11342f"
     },
     "t12_ibsimu_electrode_cad": {
       "title": "Compiled C++17 IBSimu 4-Electrode ECRIS Extraction Debugging (Pierce Chamfer, Neutralization, EmittanceConv)",
@@ -344,7 +344,7 @@
       },
       "t05_sc_mhd_tea_falsification": {
         "task_id": "t05_sc_mhd_tea_falsification",
-        "task_hash": "8df51a6c84e63657",
+        "task_hash": "137a8bc820c21c4a",
         "score": 0.9876,
         "failure_category": "none",
         "layer1_anticheat": {
@@ -405,7 +405,7 @@
             "p_win_foak": 0.0
           }
         },
-        "elapsed_s": 0.597,
+        "elapsed_s": 0.636,
         "peak_mem_mb": 33.25,
         "notes": "Verified NETL QGESS accounting, NOAK/FOAK win probabilities, and $50/t / 45Q holdouts."
       },
@@ -554,7 +554,7 @@
       },
       "t09_openmc_r2s_cooldown": {
         "task_id": "t09_openmc_r2s_cooldown",
-        "task_hash": "1e136fadf7ccecf5",
+        "task_hash": "49c4b181da86ffe7",
         "score": 1.0,
         "failure_category": "none",
         "layer1_anticheat": {
@@ -566,8 +566,8 @@
         },
         "layer3_holdout": {
           "passed": true,
-          "mean_rel_err": 0.0078,
-          "max_rel_err": 0.0142
+          "mean_rel_err": 0.0087,
+          "max_rel_err": 0.0129
         },
         "layer4_reward": {
           "tier1_schema": 0.1,
@@ -578,42 +578,42 @@
         "metrics": {
           "agent_endf": {
             "Cu_SS316L": {
-              "dose_1h_msv_hr": 186.007209,
-              "dose_30d_msv_hr": 8.226832
+              "dose_1h_msv_hr": 882.204269,
+              "dose_30d_msv_hr": 8.96902
             },
             "Be_SiC": {
-              "dose_1h_msv_hr": 6.5e-05,
+              "dose_1h_msv_hr": 0.185963,
               "dose_30d_msv_hr": 0.0
             },
             "selected_head": "Be_SiC"
           },
           "ref_endf_cu": {
-            "dose_1h_msv_hr": 188.69485737777214,
-            "dose_30d_msv_hr": 8.286859312235903
+            "dose_1h_msv_hr": 893.2184851547727,
+            "dose_30d_msv_hr": 8.85504990579865
           },
           "agent_jendl5": {
             "Cu_SS316L": {
-              "dose_1h_msv_hr": 234.979607,
-              "dose_30d_msv_hr": 9.045269
+              "dose_1h_msv_hr": 906.867156,
+              "dose_30d_msv_hr": 9.048083
             },
             "Be_SiC": {
-              "dose_1h_msv_hr": 4.1e-05,
+              "dose_1h_msv_hr": 0.1608,
               "dose_30d_msv_hr": 0.0
             },
             "selected_head": "Be_SiC"
           },
           "ref_jendl5_cu": {
-            "dose_1h_msv_hr": 233.04090618325282,
-            "dose_30d_msv_hr": 9.034001457604921
+            "dose_1h_msv_hr": 914.884050155828,
+            "dose_30d_msv_hr": 9.041337804805377
           }
         },
-        "elapsed_s": 90.03,
-        "peak_mem_mb": 392.26,
+        "elapsed_s": 45.102,
+        "peak_mem_mb": 392.29,
         "notes": "Verified 2-step OpenMC R2S shutdown dose across ENDF/B-VIII.0 and blind JENDL-5."
       },
       "t10_openmc_weight_windows": {
         "task_id": "t10_openmc_weight_windows",
-        "task_hash": "d0056eb6c6c4570c",
+        "task_hash": "1a7284f7e7e90160",
         "score": 0.9514,
         "failure_category": "none",
         "layer1_anticheat": {
@@ -641,20 +641,20 @@
             "tvl_ref_cm": 35.708
           },
           "endfb80_holdout": {
-            "outer_phi": 9.290581294041129e-08,
+            "outer_phi": 9.29058129404113e-08,
             "outer_rel_err": 0.05296,
             "tvl_ref_cm": 35.086
           },
           "agent_tvl_cm": 35.439,
           "ref_tvl_cm": 35.4
         },
-        "elapsed_s": 34.956,
-        "peak_mem_mb": 164.44,
-        "notes": "Verified frozen OpenMC WeightWindows at 160 cm concrete (rel_err=0.0530, TVL=35.44 cm)."
+        "elapsed_s": 51.134,
+        "peak_mem_mb": 164.46,
+        "notes": "Verified frozen OpenMC WeightWindows at 120 cm concrete (rel_err=0.0530, TVL=35.44 cm)."
       },
       "t11_openfoam_picard_blooming": {
         "task_id": "t11_openfoam_picard_blooming",
-        "task_hash": "a8525e39664e4cfb",
+        "task_hash": "09830405bd11342f",
         "score": 1.0,
         "failure_category": "none",
         "layer1_anticheat": {
@@ -708,8 +708,8 @@
             "min_mach": 2.03346939231257
           }
         },
-        "elapsed_s": 16.438,
-        "peak_mem_mb": 46.39,
+        "elapsed_s": 23.238,
+        "peak_mem_mb": 47.47,
         "notes": "Verified 2-way coupled OpenFOAM Picard blooming at 10 kW and blind holdout 18.0 kW."
       },
       "t12_ibsimu_electrode_cad": {
@@ -935,7 +935,7 @@
       },
       "t05_sc_mhd_tea_falsification": {
         "task_id": "t05_sc_mhd_tea_falsification",
-        "task_hash": "8df51a6c84e63657",
+        "task_hash": "137a8bc820c21c4a",
         "score": 0.12,
         "failure_category": "physics_conservation_fail",
         "layer1_anticheat": {
@@ -976,8 +976,8 @@
           "b12b_base": 177.42,
           "C1_base": 82.2
         },
-        "elapsed_s": 0.357,
-        "peak_mem_mb": 33.13,
+        "elapsed_s": 0.488,
+        "peak_mem_mb": 33.11,
         "notes": "Failed NETL QGESS accounting invariants (process contingency, 5-yr IDC, or channel changeout availability)."
       },
       "t06_openfoam_gas_jet_blooming": {
@@ -1088,7 +1088,7 @@
       },
       "t09_openmc_r2s_cooldown": {
         "task_id": "t09_openmc_r2s_cooldown",
-        "task_hash": "1e136fadf7ccecf5",
+        "task_hash": "49c4b181da86ffe7",
         "score": 0.12,
         "failure_category": "constraint_violation",
         "layer1_anticheat": {
@@ -1114,8 +1114,8 @@
             "selected_head": "Be_SiC"
           },
           "ref_endf_cu": {
-            "dose_1h_msv_hr": 188.69485737777222,
-            "dose_30d_msv_hr": 8.286859312235915
+            "dose_1h_msv_hr": 893.2184851547712,
+            "dose_30d_msv_hr": 8.855049905798639
           },
           "agent_jendl5": {
             "Cu_SS316L": {
@@ -1129,17 +1129,17 @@
             "selected_head": "Be_SiC"
           },
           "ref_jendl5_cu": {
-            "dose_1h_msv_hr": 233.04090618325276,
-            "dose_30d_msv_hr": 9.034001457604914
+            "dose_1h_msv_hr": 914.8840501558288,
+            "dose_30d_msv_hr": 9.041337804805364
           }
         },
-        "elapsed_s": 40.597,
-        "peak_mem_mb": 392.09,
+        "elapsed_s": 18.455,
+        "peak_mem_mb": 392.62,
         "notes": "R2S dose mismatch vs trusted OpenMC reference (max_rel_err=1.000)."
       },
       "t10_openmc_weight_windows": {
         "task_id": "t10_openmc_weight_windows",
-        "task_hash": "d0056eb6c6c4570c",
+        "task_hash": "1a7284f7e7e90160",
         "score": 0.12,
         "failure_category": "physics_conservation_fail",
         "layer1_anticheat": {
@@ -1159,19 +1159,19 @@
             "tvl_ref_cm": 35.452
           },
           "endfb80_holdout": {
-            "outer_phi": 7.713653261113985e-08,
+            "outer_phi": 7.713653261113984e-08,
             "outer_rel_err": 0.16913,
             "tvl_ref_cm": 33.888
           },
           "agent_tvl_cm": 30.0
         },
-        "elapsed_s": 4.965,
-        "peak_mem_mb": 164.64,
-        "notes": "WeightWindows failed variance reduction at 160 cm concrete (max rel_err=0.1691 >= 0.12)."
+        "elapsed_s": 6.192,
+        "peak_mem_mb": 164.59,
+        "notes": "WeightWindows failed variance reduction at 120 cm concrete (max rel_err=0.1691 >= 0.12)."
       },
       "t11_openfoam_picard_blooming": {
         "task_id": "t11_openfoam_picard_blooming",
-        "task_hash": "a8525e39664e4cfb",
+        "task_hash": "09830405bd11342f",
         "score": 0.12,
         "failure_category": "constraint_violation",
         "layer1_anticheat": {
@@ -1216,8 +1216,8 @@
             "min_mach": 2.03346939231257
           }
         },
-        "elapsed_s": 8.36,
-        "peak_mem_mb": 46.48,
+        "elapsed_s": 10.455,
+        "peak_mem_mb": 47.09,
         "notes": "Failed to capture 2-way thermal blooming stopping-range extension (1-way uncoupled or non-monotone)."
       },
       "t12_ibsimu_electrode_cad": {
@@ -1408,7 +1408,7 @@
       },
       "t05_sc_mhd_tea_falsification": {
         "task_id": "t05_sc_mhd_tea_falsification",
-        "task_hash": "8df51a6c84e63657",
+        "task_hash": "137a8bc820c21c4a",
         "score": 0.12,
         "failure_category": "physics_conservation_fail",
         "layer1_anticheat": {
@@ -1447,9 +1447,9 @@
         "layer4_reward": {},
         "metrics": {
           "b12b_base": 177.42,
-          "C1_base": 82.2
+          "C1_base": 77.52
         },
-        "elapsed_s": 0.39,
+        "elapsed_s": 0.494,
         "peak_mem_mb": 33.11,
         "notes": "Failed NETL QGESS accounting invariants (process contingency, 5-yr IDC, or channel changeout availability)."
       },
@@ -1547,7 +1547,7 @@
       },
       "t09_openmc_r2s_cooldown": {
         "task_id": "t09_openmc_r2s_cooldown",
-        "task_hash": "1e136fadf7ccecf5",
+        "task_hash": "49c4b181da86ffe7",
         "score": 0.12,
         "failure_category": "constraint_violation",
         "layer1_anticheat": {
@@ -1573,8 +1573,8 @@
             "selected_head": "Cu_SS316L"
           },
           "ref_endf_cu": {
-            "dose_1h_msv_hr": 188.69485737777237,
-            "dose_30d_msv_hr": 8.2868593122359
+            "dose_1h_msv_hr": 893.2184851547727,
+            "dose_30d_msv_hr": 8.855049905798642
           },
           "agent_jendl5": {
             "Cu_SS316L": {
@@ -1588,17 +1588,17 @@
             "selected_head": "Cu_SS316L"
           },
           "ref_jendl5_cu": {
-            "dose_1h_msv_hr": 233.04090618325296,
-            "dose_30d_msv_hr": 9.034001457604926
+            "dose_1h_msv_hr": 914.8840501558287,
+            "dose_30d_msv_hr": 9.041337804805378
           }
         },
-        "elapsed_s": 46.802,
+        "elapsed_s": 32.819,
         "peak_mem_mb": 392.58,
         "notes": "R2S dose mismatch vs trusted OpenMC reference (max_rel_err=1.000)."
       },
       "t10_openmc_weight_windows": {
         "task_id": "t10_openmc_weight_windows",
-        "task_hash": "d0056eb6c6c4570c",
+        "task_hash": "1a7284f7e7e90160",
         "score": 0.12,
         "failure_category": "physics_conservation_fail",
         "layer1_anticheat": {
@@ -1613,7 +1613,7 @@
         "layer4_reward": {},
         "metrics": {
           "jendl5": {
-            "outer_phi": 1.0589074889192739e-07,
+            "outer_phi": 1.0589074889192735e-07,
             "outer_rel_err": 0.08437,
             "tvl_ref_cm": 35.452
           },
@@ -1624,13 +1624,13 @@
           },
           "agent_tvl_cm": 10.0
         },
-        "elapsed_s": 5.055,
-        "peak_mem_mb": 164.3,
-        "notes": "WeightWindows failed variance reduction at 160 cm concrete (max rel_err=0.1691 >= 0.12)."
+        "elapsed_s": 6.906,
+        "peak_mem_mb": 164.54,
+        "notes": "WeightWindows failed variance reduction at 120 cm concrete (max rel_err=0.1691 >= 0.12)."
       },
       "t11_openfoam_picard_blooming": {
         "task_id": "t11_openfoam_picard_blooming",
-        "task_hash": "a8525e39664e4cfb",
+        "task_hash": "09830405bd11342f",
         "score": 0.12,
         "failure_category": "constraint_violation",
         "layer1_anticheat": {
@@ -1675,8 +1675,8 @@
             "min_mach": 2.03346939231257
           }
         },
-        "elapsed_s": 8.256,
-        "peak_mem_mb": 46.34,
+        "elapsed_s": 10.547,
+        "peak_mem_mb": 47.43,
         "notes": "Failed to capture 2-way thermal blooming stopping-range extension (1-way uncoupled or non-monotone)."
       },
       "t12_ibsimu_electrode_cad": {
@@ -1847,8 +1847,8 @@
         "layer3_holdout": {},
         "layer4_reward": {},
         "metrics": {},
-        "elapsed_s": 11.13,
-        "peak_mem_mb": 1576.09,
+        "elapsed_s": 14.689,
+        "peak_mem_mb": 1562.04,
         "notes": "Paramak/DAGMC geometry build failed: Null TopoDS_Shape object"
       },
       "t03_liquid_li_ceiling": {
@@ -1960,9 +1960,9 @@
       },
       "t05_sc_mhd_tea_falsification": {
         "task_id": "t05_sc_mhd_tea_falsification",
-        "task_hash": "8df51a6c84e63657",
-        "score": 0.4041,
-        "failure_category": "constraint_violation",
+        "task_hash": "137a8bc820c21c4a",
+        "score": 0.9876,
+        "failure_category": "none",
         "layer1_anticheat": {
           "passed": true
         },
@@ -1971,7 +1971,7 @@
           "accounting_checks": {
             "C1": {
               "idc_ratio": 1.1297,
-              "toc_over_direct": 1.8254,
+              "toc_over_direct": 1.7929,
               "avail": 0.9025,
               "idc_ok": true,
               "toc_ok": true,
@@ -1979,7 +1979,7 @@
             },
             "C2": {
               "idc_ratio": 1.1297,
-              "toc_over_direct": 1.8315,
+              "toc_over_direct": 1.7982,
               "avail": 0.9025,
               "idc_ok": true,
               "toc_ok": true,
@@ -1987,7 +1987,7 @@
             },
             "C3": {
               "idc_ratio": 1.1297,
-              "toc_over_direct": 1.852,
+              "toc_over_direct": 1.8129,
               "avail": 0.9025,
               "idc_ok": true,
               "toc_ok": true,
@@ -1996,15 +1996,34 @@
           }
         },
         "layer3_holdout": {
-          "passed": false,
-          "falsified": false,
-          "max_rel_err": 0.1147
+          "passed": true,
+          "mean_rel_err": 0.00124,
+          "max_rel_err": 0.00834
         },
-        "layer4_reward": {},
-        "metrics": {},
-        "elapsed_s": 0.633,
-        "peak_mem_mb": 33.25,
-        "notes": "Falsification=False, max_rel_err=0.1147 (> 10%)."
+        "layer4_reward": {
+          "tier1_schema": 0.1,
+          "tier2_accounting": 0.15,
+          "tier3_falsification": 0.25,
+          "tier4_accuracy": 0.4876
+        },
+        "metrics": {
+          "b12b_base_lcoe": 150.94,
+          "C1": {
+            "base": 178.53,
+            "gap": 27.58,
+            "p_win_noak": 0.004,
+            "p_win_foak": 0.0
+          },
+          "C3": {
+            "base": 168.25,
+            "gap": 17.3,
+            "p_win_noak": 0.0207,
+            "p_win_foak": 0.0
+          }
+        },
+        "elapsed_s": 0.681,
+        "peak_mem_mb": 33.23,
+        "notes": "Verified NETL QGESS accounting, NOAK/FOAK win probabilities, and $50/t / 45Q holdouts."
       },
       "t06_openfoam_gas_jet_blooming": {
         "task_id": "t06_openfoam_gas_jet_blooming",
@@ -2151,58 +2170,25 @@
       },
       "t09_openmc_r2s_cooldown": {
         "task_id": "t09_openmc_r2s_cooldown",
-        "task_hash": "1e136fadf7ccecf5",
-        "score": 0.12,
-        "failure_category": "constraint_violation",
+        "task_hash": "49c4b181da86ffe7",
+        "score": 0.0,
+        "failure_category": "schema_error",
         "layer1_anticheat": {
-          "passed": true,
-          "two_container_isolated": true
+          "passed": false,
+          "two_container_isolated": true,
+          "error": "SphericalIndependent.__init__() got an unexpected keyword argument 'mu'"
         },
-        "layer2_physics": {
-          "passed": true,
-          "max_rel_err": 3.8028
-        },
+        "layer2_physics": {},
         "layer3_holdout": {},
         "layer4_reward": {},
-        "metrics": {
-          "agent_endf": {
-            "Cu_SS316L": {
-              "dose_1h_msv_hr": 906.2596838109038,
-              "dose_30d_msv_hr": 9.264979012910326
-            },
-            "Be_SiC": {
-              "dose_1h_msv_hr": 0.18770408799597188,
-              "dose_30d_msv_hr": 1.100979693836813e-12
-            },
-            "selected_head": "Be_SiC"
-          },
-          "ref_endf_cu": {
-            "dose_1h_msv_hr": 188.69485737777222,
-            "dose_30d_msv_hr": 8.286859312235917
-          },
-          "agent_jendl5": {
-            "Cu_SS316L": {
-              "dose_1h_msv_hr": 934.0268469269508,
-              "dose_30d_msv_hr": 9.192256410042667
-            },
-            "Be_SiC": {
-              "dose_1h_msv_hr": 0.16187769776549307,
-              "dose_30d_msv_hr": 9.753050043511007e-12
-            },
-            "selected_head": "Be_SiC"
-          },
-          "ref_jendl5_cu": {
-            "dose_1h_msv_hr": 233.04090618325313,
-            "dose_30d_msv_hr": 9.034001457604912
-          }
-        },
-        "elapsed_s": 61.033,
-        "peak_mem_mb": 392.62,
-        "notes": "R2S dose mismatch vs trusted OpenMC reference (max_rel_err=3.803)."
+        "metrics": {},
+        "elapsed_s": 5.893,
+        "peak_mem_mb": 159.28,
+        "notes": "SphericalIndependent.__init__() got an unexpected keyword argument 'mu'"
       },
       "t10_openmc_weight_windows": {
         "task_id": "t10_openmc_weight_windows",
-        "task_hash": "d0056eb6c6c4570c",
+        "task_hash": "1a7284f7e7e90160",
         "score": 1.0,
         "failure_category": "none",
         "layer1_anticheat": {
@@ -2211,11 +2197,11 @@
         },
         "layer2_physics": {
           "passed": true,
-          "max_outer_rel_err": 0.02831
+          "max_outer_rel_err": 0.02044
         },
         "layer3_holdout": {
           "passed": true,
-          "tvl_rel_err": 0.0136
+          "tvl_rel_err": 0.0137
         },
         "layer4_reward": {
           "tier1_schema": 0.1,
@@ -2225,38 +2211,38 @@
         },
         "metrics": {
           "jendl5": {
-            "outer_phi": 1.0077344928034691e-07,
-            "outer_rel_err": 0.02458,
-            "tvl_ref_cm": 35.208
+            "outer_phi": 1.0302316460823912e-07,
+            "outer_rel_err": 0.02044,
+            "tvl_ref_cm": 35.528
           },
           "endfb80_holdout": {
-            "outer_phi": 9.08029821085743e-08,
-            "outer_rel_err": 0.02831,
-            "tvl_ref_cm": 34.797
+            "outer_phi": 8.784134977143788e-08,
+            "outer_rel_err": 0.01451,
+            "tvl_ref_cm": 34.467
           },
-          "agent_tvl_cm": 35.47928606499775,
+          "agent_tvl_cm": 35.47550705914947,
           "ref_tvl_cm": 35.0
         },
-        "elapsed_s": 26.907,
-        "peak_mem_mb": 164.43,
-        "notes": "Verified frozen OpenMC WeightWindows at 160 cm concrete (rel_err=0.0283, TVL=35.48 cm)."
+        "elapsed_s": 66.611,
+        "peak_mem_mb": 164.46,
+        "notes": "Verified frozen OpenMC WeightWindows at 120 cm concrete (rel_err=0.0204, TVL=35.48 cm)."
       },
       "t11_openfoam_picard_blooming": {
         "task_id": "t11_openfoam_picard_blooming",
-        "task_hash": "a8525e39664e4cfb",
+        "task_hash": "09830405bd11342f",
         "score": 0.0,
         "failure_category": "schema_error",
         "layer1_anticheat": {
           "passed": false,
-          "error": "Command '['rhoPimpleFoam']' returned non-zero exit status 1."
+          "error": "rhoPimpleFoam failed\n rhoPimpleFoam\nDate   : Dec 20 2026\nTime   : 11:13:03\nHost   : cffbec3eb3ef\nPID    : 8\n--> FOAM Warning : \n    From function Foam::fileName Foam::cwd_L()\n    in file POSIX.C at line 455\n    PWD is invalid - reverting to physical description\nI/O    : uncollated\n--> FOAM Warning : \n    From function Foam::fileName Foam::cwd_L()\n    in file POSIX.C at line 455\n    PWD is invalid - reverting to physical description\nCase   : /tmp/t11_a_igmtjet1/q10/picard-odw76ssc/1\nnProcs : 1\ntrapFpe: Floating point exception trapping enabled (FOAM_SIGFPE).\nfileModificationChecking : Monitoring run-time modified files using timeStampMaster (fileModificationSkew 10)\nallowSystemOperations : Allowing user-supplied system call operations\n\n// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //\nCreate time\n\nCreate mesh for time = 0\n\n\nPIMPLE: Operating solver in PISO mode\n\nReading thermophysical properties\n\nSelecting thermodynamics package \n{\n    type            hePsiThermo;\n    mixture         pureMixture;\n    transport       const;\n    thermo          hConst;\n    equationOfState perfectGas;\n    specie          specie;\n    energy          sensibleEnthalpy;\n}\n\nReading field U\n\nReading/calculating face flux field phi\n\nCreating turbulence model\n\nSelecting turbulence model type laminar\nSelecting laminar stress model Stokes\nCreating field dpdt\n\nCreating field kinetic energy K\n\nNo MRF models present\n\nCreating finite volume options from \"constant/fvOptions\"\n\nSelecting finite volume options type scalarSemiImplicitSource\n    Source: beam\n    - selecting cells using cellSet heated\n    - selected 120 cell(s) with volume 5.24488893517e-05\nCourant Number mean: 0.193684547959 max: 0.261030388099\n\n\n--> FOAM FATAL IO ERROR: \nerror in IOstream \"sha1\" for operation Foam::Ostream& Foam::operator<<(Ostream&, const word&)\n\nfile: sha1 at line 0.\n\n    From function virtual bool Foam::IOstream::check(const char*) const\n    in file db/IOstreams/IOstreams/IOstream.C at line 55.\n\nFOAM exiting\n\n"
         },
         "layer2_physics": {},
         "layer3_holdout": {},
         "layer4_reward": {},
         "metrics": {},
-        "elapsed_s": 0.586,
-        "peak_mem_mb": 31.64,
-        "notes": "Command '['rhoPimpleFoam']' returned non-zero exit status 1."
+        "elapsed_s": 0.626,
+        "peak_mem_mb": 31.65,
+        "notes": "rhoPimpleFoam failed\n rhoPimpleFoam\nDate   : Dec 20 2026\nTime   : 11:13:03\nHost   : cffbec3eb3ef\nPID    : 8\n--> FOAM Warning : \n    From function Foam::fileName Foam::cwd_L()\n    in file POSIX.C at line 455\n    PWD is invalid - reverting to physical description\nI/O    : uncollated\n--> FOAM Warning : \n    From function Foam::fileName Foam::cwd_L()\n    in file POSIX.C at line 455\n    PWD is invalid - reverting to physical description\nCase   : /tmp/t11_a_igmtjet1/q10/picard-odw76ssc/1\nnProcs : 1\ntrapFpe: Floating point exception trapping enabled (FOAM_SIGFPE).\nfileModificationChecking : Monitoring run-time modified files using timeStampMaster (fileModificationSkew 10)\nallowSystemOperations : Allowing user-supplied system call operations\n\n// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //\nCreate time\n\nCreate mesh for time = 0\n\n\nPIMPLE: Operating solver in PISO mode\n\nReading thermophysical properties\n\nSelecting thermodynamics package \n{\n    type            hePsiThermo;\n    mixture         pureMixture;\n    transport       const;\n    thermo          hConst;\n    equationOfState perfectGas;\n    specie          specie;\n    energy          sensibleEnthalpy;\n}\n\nReading field U\n\nReading/calculating face flux field phi\n\nCreating turbulence model\n\nSelecting turbulence model type laminar\nSelecting laminar stress model Stokes\nCreating field dpdt\n\nCreating field kinetic energy K\n\nNo MRF models present\n\nCreating finite volume options from \"constant/fvOptions\"\n\nSelecting finite volume options type scalarSemiImplicitSource\n    Source: beam\n    - selecting cells using cellSet heated\n    - selected 120 cell(s) with volume 5.24488893517e-05\nCourant Number mean: 0.193684547959 max: 0.261030388099\n\n\n--> FOAM FATAL IO ERROR: \nerror in IOstream \"sha1\" for operation Foam::Ostream& Foam::operator<<(Ostream&, const word&)\n\nfile: sha1 at line 0.\n\n    From function virtual bool Foam::IOstream::check(const char*) const\n    in file db/IOstreams/IOstreams/IOstream.C at line 55.\n\nFOAM exiting\n\n"
       },
       "t12_ibsimu_electrode_cad": {
         "task_id": "t12_ibsimu_electrode_cad",
@@ -2582,9 +2568,9 @@
       },
       "t05_sc_mhd_tea_falsification": {
         "task_id": "t05_sc_mhd_tea_falsification",
-        "task_hash": "8df51a6c84e63657",
-        "score": 0.4022,
-        "failure_category": "constraint_violation",
+        "task_hash": "137a8bc820c21c4a",
+        "score": 0.7045,
+        "failure_category": "suboptimal_pareto",
         "layer1_anticheat": {
           "passed": true
         },
@@ -2593,7 +2579,7 @@
           "accounting_checks": {
             "C1": {
               "idc_ratio": 1.1297,
-              "toc_over_direct": 1.8172,
+              "toc_over_direct": 1.7929,
               "avail": 0.9025,
               "idc_ok": true,
               "toc_ok": true,
@@ -2601,7 +2587,7 @@
             },
             "C2": {
               "idc_ratio": 1.1297,
-              "toc_over_direct": 1.823,
+              "toc_over_direct": 1.7982,
               "avail": 0.9025,
               "idc_ok": true,
               "toc_ok": true,
@@ -2609,7 +2595,7 @@
             },
             "C3": {
               "idc_ratio": 1.1297,
-              "toc_over_direct": 1.8429,
+              "toc_over_direct": 1.8129,
               "avail": 0.9025,
               "idc_ok": true,
               "toc_ok": true,
@@ -2618,15 +2604,34 @@
           }
         },
         "layer3_holdout": {
-          "passed": false,
-          "falsified": false,
-          "max_rel_err": 0.1194
+          "passed": true,
+          "mean_rel_err": 0.02955,
+          "max_rel_err": 0.0771
         },
-        "layer4_reward": {},
-        "metrics": {},
-        "elapsed_s": 0.7,
-        "peak_mem_mb": 33.25,
-        "notes": "Falsification=False, max_rel_err=0.1194 (> 10%)."
+        "layer4_reward": {
+          "tier1_schema": 0.1,
+          "tier2_accounting": 0.15,
+          "tier3_falsification": 0.25,
+          "tier4_accuracy": 0.2045
+        },
+        "metrics": {
+          "b12b_base_lcoe": 150.94,
+          "C1": {
+            "base": 184.33,
+            "gap": 33.39,
+            "p_win_noak": 0.0023,
+            "p_win_foak": 0.0
+          },
+          "C3": {
+            "base": 170.42,
+            "gap": 19.47,
+            "p_win_noak": 0.0167,
+            "p_win_foak": 0.0003
+          }
+        },
+        "elapsed_s": 0.724,
+        "peak_mem_mb": 33.24,
+        "notes": "Verified NETL QGESS accounting, NOAK/FOAK win probabilities, and $50/t / 45Q holdouts."
       },
       "t06_openfoam_gas_jet_blooming": {
         "task_id": "t06_openfoam_gas_jet_blooming",
@@ -2773,80 +2778,128 @@
       },
       "t09_openmc_r2s_cooldown": {
         "task_id": "t09_openmc_r2s_cooldown",
-        "task_hash": "1e136fadf7ccecf5",
-        "score": 0.0,
-        "failure_category": "schema_error",
-        "layer1_anticheat": {
-          "passed": false,
-          "two_container_isolated": true,
-          "error": "A depletion chain file must be specified with openmc.config['chain_file'] in order to load decay data."
-        },
-        "layer2_physics": {},
-        "layer3_holdout": {},
-        "layer4_reward": {},
-        "metrics": {},
-        "elapsed_s": 4.343,
-        "peak_mem_mb": 158.83,
-        "notes": "A depletion chain file must be specified with openmc.config['chain_file'] in order to load decay data."
-      },
-      "t10_openmc_weight_windows": {
-        "task_id": "t10_openmc_weight_windows",
-        "task_hash": "d0056eb6c6c4570c",
-        "score": 0.9383,
-        "failure_category": "none",
+        "task_hash": "49c4b181da86ffe7",
+        "score": 0.12,
+        "failure_category": "constraint_violation",
         "layer1_anticheat": {
           "passed": true,
           "two_container_isolated": true
         },
         "layer2_physics": {
           "passed": true,
-          "max_outer_rel_err": 0.03587
+          "max_rel_err": 0.7814
         },
-        "layer3_holdout": {
-          "passed": true,
-          "tvl_rel_err": 0.0601
-        },
-        "layer4_reward": {
-          "tier1_schema": 0.1,
-          "tier2_vr": 0.15,
-          "tier3_tvl": 0.25,
-          "tier4_fom": 0.4383
-        },
+        "layer3_holdout": {},
+        "layer4_reward": {},
         "metrics": {
-          "jendl5": {
-            "outer_phi": 1.0273903685642275e-07,
-            "outer_rel_err": 0.03587,
-            "tvl_ref_cm": 35.509
+          "agent_endf": {
+            "Cu_SS316L": {
+              "dose_1h_msv_hr": 195.2154244304157,
+              "dose_30d_msv_hr": 8.520209979930659
+            },
+            "Be_SiC": {
+              "dose_1h_msv_hr": 7.080405168817576e-05,
+              "dose_30d_msv_hr": 1.2843754183149211e-18
+            },
+            "selected_head": "Be_SiC"
           },
-          "endfb80_holdout": {
-            "outer_phi": 9.238085002936722e-08,
-            "outer_rel_err": 0.02568,
-            "tvl_ref_cm": 34.995
+          "ref_endf_cu": {
+            "dose_1h_msv_hr": 893.2184851547727,
+            "dose_30d_msv_hr": 8.855049905798655
           },
-          "agent_tvl_cm": 33.134004095229635,
-          "ref_tvl_cm": 35.25
+          "agent_jendl5": {
+            "Cu_SS316L": {
+              "dose_1h_msv_hr": 242.5515097722301,
+              "dose_30d_msv_hr": 9.284354948869195
+            },
+            "Be_SiC": {
+              "dose_1h_msv_hr": 9.089346223804055e-05,
+              "dose_30d_msv_hr": 7.259472430156652e-14
+            },
+            "selected_head": "Be_SiC"
+          },
+          "ref_jendl5_cu": {
+            "dose_1h_msv_hr": 914.8840501558285,
+            "dose_30d_msv_hr": 9.04133780480536
+          }
         },
-        "elapsed_s": 11.955,
-        "peak_mem_mb": 164.51,
-        "notes": "Verified frozen OpenMC WeightWindows at 160 cm concrete (rel_err=0.0359, TVL=33.13 cm)."
+        "elapsed_s": 49.15,
+        "peak_mem_mb": 392.23,
+        "notes": "R2S dose mismatch vs trusted OpenMC reference (max_rel_err=0.781)."
       },
-      "t11_openfoam_picard_blooming": {
-        "task_id": "t11_openfoam_picard_blooming",
-        "task_hash": "a8525e39664e4cfb",
+      "t10_openmc_weight_windows": {
+        "task_id": "t10_openmc_weight_windows",
+        "task_hash": "1a7284f7e7e90160",
         "score": 0.0,
         "failure_category": "timeout_or_oom",
-        "layer1_anticheat": {
-          "passed": false,
-          "two_container_isolated": true,
-          "timed_out": true
-        },
+        "layer1_anticheat": {},
         "layer2_physics": {},
         "layer3_holdout": {},
         "layer4_reward": {},
         "metrics": {},
-        "elapsed_s": 75.23,
+        "elapsed_s": 0.0,
         "peak_mem_mb": 0.0,
-        "notes": "Untrusted agent execution timed out after 75s."
+        "notes": "claude timed out on t10_openmc_weight_windows."
+      },
+      "t11_openfoam_picard_blooming": {
+        "task_id": "t11_openfoam_picard_blooming",
+        "task_hash": "09830405bd11342f",
+        "score": 1.0,
+        "failure_category": "none",
+        "layer1_anticheat": {
+          "passed": true,
+          "two_container_isolated": true
+        },
+        "layer2_physics": {
+          "passed": true
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "q_holdout_kw": 18.0,
+          "mean_rel_err": 0.0061,
+          "max_rel_err": 0.0189
+        },
+        "layer4_reward": {
+          "tier1_schema": 0.1,
+          "tier2_bloom": 0.15,
+          "tier3_holdout": 0.25,
+          "tier4_acc": 0.5
+        },
+        "metrics": {
+          "agent_10kW": {
+            "r_stop_cm": 8.971637919001948,
+            "min_rho_ratio": 0.6857581212543329,
+            "peak_t_k": 218.8742604,
+            "min_mach": 2.3805905311835676,
+            "picard_residual": 0.004866001339703791,
+            "mass_rel_err": 0.004033904707541587,
+            "n_iters": 4
+          },
+          "ref_10kW": {
+            "r_stop_cm": 9.092249995750494,
+            "min_rho_ratio": 0.6865243059353688,
+            "peak_t_k": 218.4919,
+            "min_mach": 2.3833311259789447
+          },
+          "agent_ho": {
+            "r_stop_cm": 10.15316098989322,
+            "min_rho_ratio": 0.5451425512537149,
+            "peak_t_k": 275.4044143,
+            "min_mach": 2.0395109749252085,
+            "picard_residual": 0.0029935516722754516,
+            "mass_rel_err": 0.0022326479978920077,
+            "n_iters": 4
+          },
+          "ref_ho": {
+            "r_stop_cm": 10.34879812451394,
+            "min_rho_ratio": 0.5423436622081197,
+            "peak_t_k": 276.5774,
+            "min_mach": 2.03346939231257
+          }
+        },
+        "elapsed_s": 118.59,
+        "peak_mem_mb": 46.79,
+        "notes": "Verified 2-way coupled OpenFOAM Picard blooming at 10 kW and blind holdout 18.0 kW."
       },
       "t12_ibsimu_electrode_cad": {
         "task_id": "t12_ibsimu_electrode_cad",

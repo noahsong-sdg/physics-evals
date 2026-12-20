@@ -15,11 +15,11 @@
 <rect x="170" y="54" width="397.4" height="20" fill="#10b981" rx="4"/>
 <text x="575.4" y="68" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="12" font-weight="600">0.993</text>
 <text x="160" y="104" text-anchor="end" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="12">claude:sonnet</text>
-<rect x="170" y="90" width="293.4" height="20" fill="#38bdf8" rx="4"/>
-<text x="471.4" y="104" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="12" font-weight="600">0.733</text>
+<rect x="170" y="90" width="309.5" height="20" fill="#38bdf8" rx="4"/>
+<text x="487.5" y="104" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="12" font-weight="600">0.774</text>
 <text x="160" y="140" text-anchor="end" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="12">codex:gpt-6.3-astra</text>
-<rect x="170" y="126" width="269.9" height="20" fill="#38bdf8" rx="4"/>
-<text x="447.9" y="140" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="12" font-weight="600">0.675</text>
+<rect x="170" y="126" width="285.3" height="20" fill="#38bdf8" rx="4"/>
+<text x="463.3" y="140" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="12" font-weight="600">0.713</text>
 <text x="160" y="176" text-anchor="end" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="12">starter</text>
 <rect x="170" y="162" width="49.3" height="20" fill="#f43f5e" rx="4"/>
 <text x="227.3" y="176" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="12" font-weight="600">0.123</text>

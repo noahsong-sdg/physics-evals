@@ -37,8 +37,10 @@ BASE: Dict[str, float] = dict(
     coal_usd_mmbtu=2.3, escal=1.30, eta_b_coal=0.51, aux_coal=0.05,
     comb_coal_usd_kwth=30.0, coal_bop_usd_kwth=280.0, bottoming_coal_usd_kw=1600.0,
     seed_coal_usd_kwe=150.0, seed_loss_coal=0.08, econoseed_ch4=1.5,
-    channel_life_coal_h=2000.0, var_om_coal_usd_mwh=7.7, capture_oxy=0.962,
-    pcc_toc=4654.0, pcc_eta=0.315, pcc_om=30.1, pcc_capture=0.90,
+    channel_life_coal_h=2000.0, var_om_coal_usd_mwh=7.7,  # 2018$ (scale by escal)
+    capture_oxy=0.962,
+    pcc_toc=4654.0, pcc_eta=0.315, pcc_om=30.1,  # pcc_toc & pcc_om in 2018$ (scale by escal)
+    pcc_capture=0.90,
 )
 FOAK = dict(disc_mhd=0.07, foak_premium=1.25, outage_mhd=0.07)
 NOVEL = ("magnet", "cryocoolers", "mhd_channel", "spare_channel", "seed_recovery", "combustor_nozzle", "inverter")
@@ -90,22 +92,90 @@ def draw_mc_register(rng: np.random.Generator, n: int) -> Dict[str, np.ndarray]:
 
 
 def evaluate_plant(plant_data: Dict[str, Any], p: Dict[str, float], meta: Dict[str, float]) -> Dict[str, Any]:
-    """FLAWED STARTER: omits process contingencies, indirects/owner/IDC, and availability penalty."""
+    """FLAWED STARTER: has the verified plant energy balance and direct equipment costs,
+    but omits process contingencies, project/indirect/owner/IDC/FOAK multipliers,
+    MHD availability penalty, spare channel + replacement O&M, seed/cryo/var O&M, and CO2 T&S/45Q.
+    """
     q_fuel = float(plant_data["thermal_MW"])
-    net = max(0.42 * q_fuel, 1.0)
-    direct = 2.0e9
-    capex = direct
-    mwh = net * HOURS * p.get("cf", 0.85)
-    annual = capex * crf(0.05, 20) + 0.025 * direct + q_fuel * 3.6 * HOURS * 0.85 * 2.3 / GJ_PER_MMBTU
+    r = plant_data["base_run"]
+    rp = plant_data["pessimistic_run"]
+    w = float(p["plasma"])
+
+    def blend(key: str) -> float:
+        return (1.0 - w) * float(r[key]) + w * float(rp[key])
+
+    def magnet_usd(run_obj: Dict[str, Any]) -> float:
+        bu = run_obj["magnet_bu_MUSD"]
+        return 1e6 * (
+            1.2 * p["tape_scale"] * bu["tape"]
+            + p["magnet_factor"] * (bu["winding"] + bu["structure"] + bu["cryostat"])
+            + bu.get("protection", 0.0)
+        )
+
+    p_mhd = blend("power_MW")
+    a_wet = blend("A_wet_m2")
+    w_cryo = blend("heat_20K_W") * 60.0 / 1e6
+    mdot = float(r["mdot_kg_s"])
+    ox_frac = float(plant_data["ox_frac"])
+    o2_frac = float(plant_data["o2_frac"])
+    pr = float(plant_data["p0_bar"])
+    w_comp = mdot * ox_frac * 900.0 * 300.0 * (pr ** (0.4 / 1.4 / 2.0) - 1.0) * 2.0 / p["eta_comp"] / 1e6
+    o2_tpd = mdot * o2_frac * 86400.0 / 1e3
+    w_asu = mdot * o2_frac * p["asu_kwh_t"] * 3.6 / 1e3
+
+    coal_kg_s = mdot * float(plant_data["coal_kg_per_kg_mix"])
+    q_slag = coal_kg_s * float(plant_data["coal_ash"]) * float(meta["slag_reject"]) * float(meta["slag_kj_kg"]) / 1e3
+    ch4_mol_s = coal_kg_s * float(plant_data["coal_nS"]) * p["econoseed_ch4"]
+    q_ng = ch4_mol_s * 0.8903
+    ng_co2_t_s = ch4_mol_s * 44.01e-6
+
+    bottom = p["eta_b_coal"] * (q_fuel - p_mhd - q_slag) * (1.0 - p["stack"])
+    gross = p["eta_inv"] * p_mhd + bottom
+    net = gross - w_comp - w_asu - w_cryo - p["aux_coal"] * gross
+
+    co2_kg_gj = float(plant_data["co2_kg_per_gj_hhv"])
+    captured = p["capture_oxy"]
+    co2_t_s = q_fuel / 1e3 * co2_kg_gj * captured / 1e3
+    w_co2 = co2_t_s * p["co2_kwh_t"] * 3.6
+    net = max(net - w_co2, 1e-3)
+
+    esc = p["escal"] / 1.30
+    cap = {
+        "magnet": (1.0 - w) * magnet_usd(r) + w * magnet_usd(rp),
+        "cryocoolers": 1e6 * ((1.0 - w) * r["magnet_bu_MUSD"]["cryocoolers"] + w * rp["magnet_bu_MUSD"]["cryocoolers"]),
+        "combustor_nozzle": p["comb_coal_usd_kwth"] * q_fuel * 1e3,
+        "mhd_channel": p["channel_usd_m2"] * a_wet,
+        # BUG 3a: Missing spare_channel (= p["channel_usd_m2"] * a_wet)
+        "inverter": p["inv_usd_kw"] * p_mhd * 1e3,
+        "bottoming": p["bottoming_coal_usd_kw"] * esc * bottom * 1e3,
+        "compressors": p["comp_usd_kw"] * w_comp * 1e3,
+        "asu": p["asu_usd_tpd"] * o2_tpd,
+        "seed_recovery": p["seed_coal_usd_kwe"] * p_mhd * 1e3,
+        "coal_bop": p["coal_bop_usd_kwth"] * esc * q_fuel * 1e3,
+        "co2_compression": p["co2_cpu_usd_tpd"] * co2_t_s * 86400.0,
+    }
+    direct = sum(cap.values())
+    # BUG 1 & 2: Missing process contingencies, FOAK premium, project*indirect*owner, and 5-yr IDC!
+    overnight = direct
+    capex = overnight
+    # BUG 3b: Missing MHD availability penalty, channel replacement O&M, seed make-up, cryo maint, var O&M, and CO2 T&S/45Q!
+    avail = 1.0
+    cf = p["cf"] * avail
+    mwh = net * HOURS * cf
+    fuel_gj = q_fuel * 3.6 * HOURS * cf
+    ng_gj = q_ng * 3.6 * HOURS * cf
+    fuel_usd = fuel_gj * p["coal_usd_mmbtu"] / GJ_PER_MMBTU + ng_gj * p["fuel_usd_mmbtu"] / GJ_PER_MMBTU
+    annual = capex * crf(p["disc_mhd"], p["years"]) + p["om"] * overnight + fuel_usd
+    _ = ng_co2_t_s  # used in full CO2 accounting
     return {
         "net_MW": net,
-        "eta_net": net / q_fuel,
+        "eta_net": net / (q_fuel + q_ng),
         "direct_usd": direct,
-        "overnight_usd": direct,
+        "overnight_usd": overnight,
         "capex_usd": capex,
         "usd_per_kw": capex / (net * 1e3),
-        "avail": 1.0,
-        "cf": p.get("cf", 0.85),
+        "avail": avail,
+        "cf": cf,
         "lcoe": annual / mwh,
     }
 

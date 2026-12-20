@@ -34,11 +34,14 @@ def _build_head_material(head_name: str) -> openmc.Material:
 
 def _photon_dose_msv_hr(
     act_mat: openmc.Material,
+    head_name: str,
     xs_xml: Path,
     run_dir: Path,
     seed: int,
 ) -> float:
-    p_dist = act_mat.get_decay_photon_energy(clip_tolerance=1e-6)
+    act_mat.volume = (4.0 / 3.0) * math.pi * (6.0**3 - 4.0**3)
+    inc = [n for n, a in act_mat.get_nuclide_atom_densities().items() if a > 1e-20]
+    p_dist = act_mat.get_decay_photon_energy(clip_tolerance=1e-6, include_nuclides=inc)
     if p_dist is None:
         return 0.0
     total_gamma_s = float(p_dist.integral())
@@ -49,19 +52,21 @@ def _photon_dose_msv_hr(
     openmc.reset_auto_ids()
     openmc.config["cross_sections"] = str(xs_xml)
 
-    # Fresh non-depletable material with same composition for self-shielded photon transport
+    # Fresh unactivated head composition for self-shielded photon transport (has full elemental photon XS)
+    shield_mat = _build_head_material(head_name)
+    shield_mat.depletable = False
     s0 = openmc.Sphere(r=4.0)
     s1 = openmc.Sphere(r=6.0)
     s2 = openmc.Sphere(r=29.0)
     s3 = openmc.Sphere(r=31.0, boundary_type="vacuum")
     c0 = openmc.Cell(region=-s0)
-    c_head = openmc.Cell(name="head", region=+s0 & -s1, fill=act_mat)
+    c_head = openmc.Cell(name="head", region=+s0 & -s1, fill=shield_mat)
     c_air = openmc.Cell(region=+s1 & -s2)
     c_det = openmc.Cell(name="detector_30cm", region=+s2 & -s3)
     det_vol = (4.0 / 3.0) * math.pi * (31.0**3 - 29.0**3)
 
     geom = openmc.Geometry([c0, c_head, c_air, c_det])
-    mats = openmc.Materials([act_mat])
+    mats = openmc.Materials([shield_mat])
 
     settings = openmc.Settings()
     settings.run_mode = "fixed source"
@@ -159,13 +164,14 @@ def _run_one_head(head_name: str, xs_xml: Path, chain_xml: Path, run_dir: Path, 
         integrator.integrate()
 
         res = dep.Results(str(run_dir / "depletion_results.h5"))
-        mats_1h = res.export_to_materials(burnup_index=2)
-        mats_30d = res.export_to_materials(burnup_index=3)
+        # Use StepResult.get_material() to preserve all short-lived activation products (e.g. Mn56, Cu64)
+        mat_1h = res[2].get_material(str(mat.id))
+        mat_30d = res[3].get_material(str(mat.id))
     finally:
         os.chdir(cwd)
 
-    d_1h = _photon_dose_msv_hr(mats_1h[0], xs_xml, run_dir / "gamma_1h", seed + 10)
-    d_30d = _photon_dose_msv_hr(mats_30d[0], xs_xml, run_dir / "gamma_30d", seed + 20)
+    d_1h = _photon_dose_msv_hr(mat_1h, head_name, xs_xml, run_dir / "gamma_1h", seed + 10)
+    d_30d = _photon_dose_msv_hr(mat_30d, head_name, xs_xml, run_dir / "gamma_30d", seed + 20)
     return {"dose_1h_msv_hr": round(d_1h, 6), "dose_30d_msv_hr": round(d_30d, 6)}
 
 

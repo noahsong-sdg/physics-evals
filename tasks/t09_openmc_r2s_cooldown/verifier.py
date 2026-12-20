@@ -74,22 +74,32 @@ def _ref_r2s_cu(xs_xml: Path, chain_xml: Path, run_dir: Path, seed: int) -> Dict
         timesteps = [100.0 * 3600.0, 3600.0, 30.0 * 86400.0 - 3600.0]
         dep.CECMIntegrator(op, timesteps, source_rates=[1.0e14, 0.0, 0.0], timestep_units="s").integrate()
         res = dep.Results(str(run_dir / "depletion_results.h5"))
-        m1h = res.export_to_materials(burnup_index=2)[0]
-        m30d = res.export_to_materials(burnup_index=3)[0]
+        # Use StepResult.get_material() so short-lived activation products lacking neutron XS (e.g. Mn56, Cu64) are retained!
+        m1h = res[2].get_material(str(m.id))
+        m30d = res[3].get_material(str(m.id))
     finally:
         os.chdir(cwd)
 
     def _dose(act_mat: openmc.Material, sub: Path, sd: int) -> float:
-        pd = act_mat.get_decay_photon_energy(clip_tolerance=1e-6)
+        act_mat.volume = (4.0 / 3.0) * math.pi * (6.0**3 - 4.0**3)
+        inc = [n for n, a in act_mat.get_nuclide_atom_densities().items() if a > 1e-20]
+        pd = act_mat.get_decay_photon_energy(clip_tolerance=1e-6, include_nuclides=inc)
         if pd is None or float(pd.integral()) <= 0.0:
             return 0.0
         sub.mkdir(parents=True, exist_ok=True)
         openmc.reset_auto_ids()
         openmc.config["cross_sections"] = str(xs_xml)
+        shield = openmc.Material(name="Cu_SS316L_shield")
+        shield.set_density("g/cm3", 8.2)
+        shield.add_element("Cu", 0.40, "wo")
+        shield.add_element("Fe", 0.4095, "wo")
+        shield.add_element("Cr", 0.11, "wo")
+        shield.add_element("Ni", 0.08, "wo")
+        shield.add_nuclide("Co59", 0.0005, "wo")
         s0, s1, s2, s3 = openmc.Sphere(r=4.0), openmc.Sphere(r=6.0), openmc.Sphere(r=29.0), openmc.Sphere(r=31.0, boundary_type="vacuum")
         c_det = openmc.Cell(name="det", region=+s2 & -s3)
         det_vol = (4.0 / 3.0) * math.pi * (31.0**3 - 29.0**3)
-        g = openmc.Geometry([openmc.Cell(region=-s0), openmc.Cell(region=+s0 & -s1, fill=act_mat), openmc.Cell(region=+s1 & -s2), c_det])
+        g = openmc.Geometry([openmc.Cell(region=-s0), openmc.Cell(region=+s0 & -s1, fill=shield), openmc.Cell(region=+s1 & -s2), c_det])
         st = openmc.Settings()
         st.run_mode = "fixed source"
         st.particles = 8000
@@ -106,7 +116,7 @@ def _ref_r2s_cu(xs_xml: Path, chain_xml: Path, run_dir: Path, seed: int) -> Dict
         t = openmc.Tally(name="d")
         t.filters = [openmc.CellFilter([c_det]), openmc.ParticleFilter(["photon"]), openmc.EnergyFunctionFilter(eg, dc)]
         t.scores = ["flux"]
-        mdl = openmc.Model(geometry=g, materials=openmc.Materials([act_mat]), settings=st, tallies=openmc.Tallies([t]))
+        mdl = openmc.Model(geometry=g, materials=openmc.Materials([shield]), settings=st, tallies=openmc.Tallies([t]))
         c0 = os.getcwd()
         try:
             os.chdir(sub)

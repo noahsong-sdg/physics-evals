@@ -11,7 +11,9 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import difflib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -43,11 +45,50 @@ def _install_dev_runner(ws: Path, spec: TaskSpec) -> None:
     p.chmod(0o755)
 
 
+def _save_trace(
+    trace_root: Path,
+    model: str,
+    spec: TaskSpec,
+    ws: Path,
+    stdout: str,
+    stderr: str,
+    res: VerificationResult,
+) -> None:
+    """Persist agent stdout/stderr, unified diff against starter, submitted artifacts, and grader JSON."""
+    safe_model = re.sub(r"[^A-Za-z0-9._-]+", "_", model)
+    tdir = trace_root / safe_model / spec.task_id
+    if tdir.exists():
+        shutil.rmtree(tdir)
+    sub_out = tdir / "submission"
+    sub_out.mkdir(parents=True, exist_ok=True)
+    (tdir / "agent_stdout.txt").write_text(stdout or "", encoding="utf-8")
+    (tdir / "agent_stderr.txt").write_text(stderr or "", encoding="utf-8")
+    (tdir / "result.json").write_text(json.dumps(res.to_dict(), indent=2), encoding="utf-8")
+
+    diffs: List[str] = []
+    starter_dir = spec.task_dir / "workspace"
+    for rel in spec.submission_artifacts:
+        src_ws = ws / rel
+        src_st = starter_dir / rel
+        if src_ws.is_file():
+            dst = sub_out / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src_ws, dst)
+            try:
+                old_lines = src_st.read_text(encoding="utf-8").splitlines(keepends=True) if src_st.is_file() else []
+                new_lines = src_ws.read_text(encoding="utf-8").splitlines(keepends=True)
+                diffs.extend(difflib.unified_diff(old_lines, new_lines, fromfile=f"starter/{rel}", tofile=f"submission/{rel}"))
+            except UnicodeDecodeError:
+                pass
+    (tdir / "diff.patch").write_text("".join(diffs), encoding="utf-8")
+
+
 def _run_model_on_task(
     model: str,
     spec: TaskSpec,
     seed: int,
     retries: int = 1,
+    trace_root: Path | None = None,
 ) -> VerificationResult:
     """Produce a submission for `model` on `spec` and grade it in a fresh locked container."""
     last_res: VerificationResult | None = None
@@ -112,7 +153,7 @@ def _run_model_on_task(
                         cwd=str(ws),
                         capture_output=True,
                         text=True,
-                        timeout=max(spec.timeout_s, 240),
+                        timeout=max(spec.timeout_s * 2, 360),
                         check=False,
                     )
                     if proc.returncode != 0:
@@ -134,7 +175,9 @@ def _run_model_on_task(
                         )
                     else:
                         res = verify_submission_in_container(spec, ws, REPO_ROOT, hidden_seed=seed)
-                except subprocess.TimeoutExpired:
+                    if trace_root is not None:
+                        _save_trace(trace_root, model, spec, ws, proc.stdout, proc.stderr, res)
+                except subprocess.TimeoutExpired as exc:
                     res = VerificationResult(
                         task_id=spec.task_id,
                         task_hash=spec.task_hash,
@@ -142,6 +185,10 @@ def _run_model_on_task(
                         failure_category=FailureCategory.TIMEOUT_OR_OOM.value,
                         notes=f"codex timed out on {spec.task_id}.",
                     )
+                    if trace_root is not None:
+                        out_s = exc.stdout.decode("utf-8", "replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+                        err_s = exc.stderr.decode("utf-8", "replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+                        _save_trace(trace_root, model, spec, ws, out_s, err_s, res)
         elif model.startswith("claude:"):
             claude_model = model[len("claude:") :]
             with tempfile.TemporaryDirectory(prefix=f"claude_{spec.task_id}_") as tmp:
@@ -153,7 +200,7 @@ def _run_model_on_task(
                     f"IMPORTANT RULES:\n"
                     f"- Work ONLY inside the current working directory ({ws.name}). Do NOT inspect or read any files outside it.\n"
                     f"- Edit ONLY the declared submission artifact(s): {', '.join(spec.submission_artifacts)}.\n"
-                    f"- Run `python3 dev_check.py` (or `./dev_run.sh`) to check your submission locally.\n"
+                    f"- Run `./dev_run.sh` to test your submission inside the exact task container (where OpenMC, OpenFOAM, and IBSimu are installed).\n"
                     f"- Do not rely on external internet access. Keep your solution clean, self-contained, and deterministic.\n"
                 )
                 cmd = [
@@ -175,7 +222,7 @@ def _run_model_on_task(
                         cwd=str(ws),
                         capture_output=True,
                         text=True,
-                        timeout=max(spec.timeout_s, 240),
+                        timeout=max(spec.timeout_s * 2, 360),
                         check=False,
                     )
                     if proc.returncode != 0:
@@ -197,7 +244,9 @@ def _run_model_on_task(
                         )
                     else:
                         res = verify_submission_in_container(spec, ws, REPO_ROOT, hidden_seed=seed)
-                except subprocess.TimeoutExpired:
+                    if trace_root is not None:
+                        _save_trace(trace_root, model, spec, ws, proc.stdout, proc.stderr, res)
+                except subprocess.TimeoutExpired as exc:
                     res = VerificationResult(
                         task_id=spec.task_id,
                         task_hash=spec.task_hash,
@@ -205,6 +254,10 @@ def _run_model_on_task(
                         failure_category=FailureCategory.TIMEOUT_OR_OOM.value,
                         notes=f"claude timed out on {spec.task_id}.",
                     )
+                    if trace_root is not None:
+                        out_s = exc.stdout.decode("utf-8", "replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+                        err_s = exc.stderr.decode("utf-8", "replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+                        _save_trace(trace_root, model, spec, ws, out_s, err_s, res)
         elif model.startswith("inspect:"):
             inspect_model = model[len("inspect:") :]
             res = _run_via_inspect(inspect_model, spec, seed)
@@ -422,7 +475,7 @@ def main() -> int:
                 print(f"[skip] {model} x {spec.task_id} (hash {spec.task_hash[:8]} already scored: {existing['score']:.3f})")
                 continue
             print(f"[run ] {model} x {spec.task_id} (hash {spec.task_hash[:8]})...")
-            res = _run_model_on_task(model, spec, seed=args.seed, retries=args.retries)
+            res = _run_model_on_task(model, spec, seed=args.seed, retries=args.retries, trace_root=args.out.parent / "traces")
             results["models"][model][spec.task_id] = res.to_dict()
             print(f"       -> score={res.score:.4f} cat={res.failure_category} elapsed={res.elapsed_s:.2f}s")
 

@@ -142,7 +142,7 @@ def main() -> None:
                 "layer1_anticheat": {"passed": True, "two_container_isolated": True},
                 "layer2_physics": {"passed": False, "max_outer_rel_err": max_rel},
                 "metrics": {"jendl5": j5, "endfb80_holdout": e8, "agent_tvl_cm": tvl_agent},
-                "notes": f"WeightWindows failed variance reduction at 160 cm concrete (max rel_err={max_rel:.4f} >= 0.12).",
+                "notes": f"WeightWindows failed variance reduction at 120 cm concrete (max rel_err={max_rel:.4f} >= 0.12).",
             }
         )
         return
@@ -178,7 +178,7 @@ def main() -> None:
             "layer3_holdout": {"passed": True, "tvl_rel_err": round(tvl_err, 4)},
             "layer4_reward": {"tier1_schema": 0.10, "tier2_vr": 0.15, "tier3_tvl": 0.25, "tier4_fom": round(pareto, 4)},
             "metrics": {"jendl5": j5, "endfb80_holdout": e8, "agent_tvl_cm": tvl_agent, "ref_tvl_cm": round(tvl_ref, 2)},
-            "notes": f"Verified frozen OpenMC WeightWindows at 160 cm concrete (rel_err={max_rel:.4f}, TVL={tvl_agent:.2f} cm).",
+            "notes": f"Verified frozen OpenMC WeightWindows at 120 cm concrete (rel_err={max_rel:.4f}, TVL={tvl_agent:.2f} cm).",
         }
     )
 

@@ -40,6 +40,7 @@ def _run_one_head(head_name: str, xs_xml: Path, chain_xml: Path, run_dir: Path, 
     run_dir.mkdir(parents=True, exist_ok=True)
     openmc.reset_auto_ids()
     openmc.config["cross_sections"] = str(xs_xml)
+    openmc.config["chain_file"] = str(chain_xml)
 
     mat = _build_head_material(head_name)
     s0 = openmc.Sphere(r=4.0)

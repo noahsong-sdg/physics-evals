@@ -32,7 +32,18 @@ prompt_template: |
   - Global `TBR >= 1.03`
   - Gold production `>= 1,000 kg Au / (GW_fus * yr)` (via `Hg198(n,2n)Hg197 -> Au197`)
   - Watertight conformal DAGMC non-port leakage `< 0.5%`
-  - Valid inboard radial build (center hole > 20 cm, `first_wall_w_cm >= 0.3`, `inner_structure_v_cm >= 0.5`,
-    `channel_thickness_cm` in `[5.0, 35.0]`, `hg_at_pct` in `[25.0, 95.0]`, `li6_enrichment_at_pct` in `[7.5, 95.0]`).
+  - Valid engineering bounds (ALL strictly enforced):
+    - `first_wall_w_cm` in `[0.3, 3.0]`
+    - `inner_structure_v_cm` in `[0.5, 5.0]`
+    - `channel_thickness_cm` in `[5.0, 35.0]`
+    - `outer_structure_v_cm` in `[1.0, 6.0]`
+    - `inboard_flibe_cm` in `[25.0, 80.0]`
+    - `outboard_flibe_cm` in `[30.0, 100.0]`
+    - `blanket_tank_eurofer_cm` in `[2.0, 10.0]`
+    - `hg_at_pct` in `[25.0, 95.0]`
+    - `hg198_enrichment_at_pct` in `[10.0, 95.0]`
+    - `li6_enrichment_at_pct` in `[7.5, 95.0]`
+    - `meshing_backend` in `{"gmsh", "cadquery"}`
+    - Inboard radial build must leave `center_hole >= 20.0 cm` (where `R=420 cm, a=113 cm, gap=2 cm`).
 
-  Use `python3 dev_check.py` for fast (<25s) local iteration.
+  Use `./dev_run.sh` (or `python3 dev_check.py`) to validate schema bounds and geometry before submission.

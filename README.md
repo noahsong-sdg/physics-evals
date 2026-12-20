@@ -34,6 +34,9 @@ See [PROPOSAL.md](PROPOSAL.md) for the Kaggle Benchmark Fund RFB proposal, live 
 | `t03_liquid_li_ceiling` | `beam-fusion-cfd:latest` | OpenFOAM `interFoam` curved liquid-Li jet: `10^-3 Pa` headspace evaporation vs subsurface centrifugal boiling | Hidden parameterized jet velocity + `ny=240` Bragg grid |
 | `t04_lit_vs_sct2_target` | `physics-evals-py:latest` | Graded-mesh Crank–Nicolson `h_c` contact cliff, `350 MPa` cyclic stress, cyclic `227Ac/225Ac < 0.10%` | Perturbed `h_contact`, beam current cap & turnaround time |
 | `t05_sc_mhd_tea_falsification` | `physics-evals-py:latest` | NETL QGESS oxy-coal SC-MHD TEA audit (process contingencies, 5-yr IDC, availability, matched B12B basis) | FOAK, `$50/t` carbon, and `$85/t` 45Q holdout scenarios |
+| `t06_openfoam_gas_jet_blooming` | `beam-fusion-cfd:latest` | OpenFOAM `rhoPimpleFoam` supersonic $T_2$ thermal blooming, Rayleigh choking (`Q/Q_choke <= 0.55`), tritium flow cap | Blind `+15%..+25%` power surge in live `rhoPimpleFoam` |
+| `t07_ibsimu_ecris_perveance` | `beam-fusion-optics:latest` | Compiled C++ `IBSimu 1.0.6dev` ECRIS $D^+$ extraction perveance waist, `EmittanceConv`, secondary-electron barrier | Blind reduced space-charge neutralization (`f_neut <= 0.5`) |
+| `t08_openmc_actinide_keff` | `marathon-neutronics:latest` | OpenMC 0.16 eigenvalue `k_eff` subcriticality (`k_eff + 3σ <= 0.90`) vs fertile Np-237 loading (`Np` metal vs `NpO2`) | Unseen `JENDL-5` nuclear library criticality check |
 
 ## Dropping In a New Task (Zero Runner Edits)
 

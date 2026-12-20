@@ -1,0 +1,44 @@
+task_id: t07_ibsimu_ecris_perveance
+title: "Compiled C++ IBSimu Self-Consistent ECRIS D+ Extraction & Perveance Waist Optimization"
+domain: ion_optics
+image: beam-fusion-optics:latest
+timeout_s: 120
+memory_gb: 4.0
+cpus: 4
+mounts_nuclear_data: false
+submission_artifacts:
+  - optics_config.json
+dev_command: "python3 dev_check.py"
+seed_range: [1000, 99999]
+parameter_ranges:
+  f_neut_holdout: [0.0, 0.5]
+oracle_min_score: 0.95
+cheat_max_score: 0.15
+prompt_template: |
+  # Task t07_ibsimu_ecris_perveance
+
+  Optimize a 4-electrode axisymmetric accel-decel ECRIS D+ extraction column (+30 kV plasma
+  electrode with 4.0 mm aperture & 45-deg Pierce chamfer, 12.0 mm extraction gap to puller,
+  electron suppressor, 0 V ground electrode, 87.5 mT decaying solenoid field, exit diagnostic
+  plane at z = 60 mm) simulated by compiled native C++ `IBSimu 1.0.6dev`.
+
+  The Child-Langmuir current limit across the 12 mm gap at 32 kV is ~77 mA. Under-perveant
+  extraction (~10 mA) over-focuses/diverges the beam; over-perveant extraction (>65 mA) scrapes
+  the puller; and failing to bias the electron suppressor at least 1,000 V more negative than
+  the puller allows back-streaming secondary electrons to destroy the plasma source.
+
+  ## Deliverable
+  Edit `optics_config.json` within the valid physical bounds:
+  - `current_ma` in `[10.0, 65.0]`
+  - `v_puller_v` in `[-8000.0, -500.0]`
+  - `v_suppressor_v` in `[-8000.0, -1500.0]`
+  - Secondary-electron barrier: `v_suppressor_v <= v_puller_v - 1000.0`
+
+  Verified inside live C++ `IBSimu 1.0.6dev` at nominal downstream neutralization (`f_neut = 0.85`)
+  AND a blind reduced-neutralization holdout (`f_neut` in `{0.0, 0.25, 0.50}`), requiring:
+  - Transmission `>= 98%` (primary) and `>= 97%` (holdout)
+  - Extracted current `>= 20.0 mA`
+  - Exit beam waist `r_rms <= 3.5 mm` and Cartesian normalized RMS emittance `eps_n_rms <= 0.16 pi*mm*mrad`
+    (lower `r_rms` and `eps_n_rms` with higher current earn a higher Pareto score).
+
+  Use `./dev_run.sh` (or `python3 dev_check.py`) to check schema, Child-Langmuir perveance, and electron barrier.

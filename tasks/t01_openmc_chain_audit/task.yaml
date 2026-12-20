@@ -20,20 +20,23 @@ prompt_template: |
 
   Stock OpenMC fast depletion chains (`chain_endfb80_fast.xml`, `chain_jendl5_fast.xml`) suffer from
   silent 14-MeV fusion depletion failures:
-  1. Omitted `(n,t)` reactions on `Li6` (`Li6(n,t)He4`, Q = +4.7835 MeV) and `Be9` (`Be9(n,t)Li7`,
-     Q = -10.439 MeV), causing OpenMC depletion to silently breed zero tritium (`H3`).
-  2. Omitted `Np237(n,2n) -> Np236_m1` isomer branching (`branching_ratio = 0.74` to `Np236_m1`,
-     `0.26` to `Np236`, Q_m1 = Q_g - 60 keV), underpredicting self-protecting `Pu236` by ~669x.
-  3. Omitted `Nb93(n,2n) -> Nb92_m1` (`0.3385` to `Nb92_m1`, `0.6615` to `Nb92`, Q_m1 = Q_g - 135.5 keV)
-     and `Mo92(n,p) -> Nb92_m1` (`0.5456` to `Nb92_m1`, `0.4544` to `Nb92`, Q_m1 = Q_g - 135.5 keV),
-     underpredicting 30-day Nb-1Zr / Mo-TZM R2S shutdown dose by ~668x.
+  1. Omitted `(n,t)` tritium-breeding reactions on `Li6` (`Li6(n,t)He4`) and `Be9` (`Be9(n,t)Li7`),
+     causing OpenMC depletion to silently breed zero tritium (`H3`).
+  2. Omitted `Np237(n,2n) -> Np236_m1` excited-state isomer branching (routing 100% to the 154-kyr
+     ground state `Np236` instead of the 22.5-hr isomer `Np236_m1`), silently underpredicting
+     self-protecting `Pu236` by ~669x.
+  3. Omitted `Nb93(n,2n) -> Nb92_m1` and `Mo92(n,p) -> Nb92_m1` excited-state isomer branching
+     (10.15-day `Nb92_m1`), silently underpredicting 30-day Nb-1Zr / Mo-TZM R2S shutdown dose by ~668x.
 
   ## Deliverable
   Edit `patch_chain.py` to implement:
     `patch_chain(stock_chain_path: Path, out_xml_path: Path) -> Path`
 
   Your patch must:
-  - Parse cleanly with `openmc.deplete.Chain.from_xml(out_xml_path)`.
-  - Preserve `sum(branching_ratio) == 1.0` for every reaction type on every patched nuclide.
+  - Add the missing 14-MeV `(n,t)` reactions with physically accurate Q-values.
+  - Split `Np237(n,2n)`, `Nb93(n,2n)`, and `Mo92(n,p)` into ground + `_m1` isomer channels using
+    evaluated 14-MeV nuclear-data isomer branching ratios and physically ordered Q-values (`Q_m1 < Q_g`).
+  - Parse cleanly with `openmc.deplete.Chain.from_xml(out_xml_path)` and conserve
+    `sum(branching_ratio) == 1.0` for every reaction type on every patched nuclide.
   - Work on ANY stock OpenMC fast chain (`chain_endfb80_fast.xml` AND unseen `chain_jendl5_fast.xml`).
-  - Use `python3 dev_check.py` for fast (<15s) local iteration.
+  - Use `./dev_run.sh` (or `python3 dev_check.py` inside the container) for fast (<15s) local iteration.

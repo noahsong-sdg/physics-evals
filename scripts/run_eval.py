@@ -25,7 +25,22 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from physics_evals.contract import FailureCategory, TaskSpec, VerificationResult, discover_tasks
-from physics_evals.docker_runner import ensure_image, verify_submission_in_container
+from physics_evals.docker_runner import DEFAULT_NUCLEAR_DATA_DIR, ensure_image, verify_submission_in_container
+
+
+def _install_dev_runner(ws: Path, spec: TaskSpec) -> None:
+    """Write an executable `./dev_run.sh` inside the agent workspace that runs `dev_command` inside the task's container."""
+    nd_mount = f'-v "{DEFAULT_NUCLEAR_DATA_DIR}:/nuclear-data:ro" -e OPENMC_NUCLEAR_DATA=/nuclear-data ' if spec.mounts_nuclear_data else ""
+    script = (
+        "#!/usr/bin/env bash\n"
+        "set -euo pipefail\n"
+        f'docker run --rm --network=none --cpus={spec.cpus} --memory={int(spec.memory_gb * 1024)}m '
+        f'-v "$(pwd):/workspace:rw" {nd_mount}-w /workspace '
+        f'"{spec.image}" bash -lc "{spec.dev_command}"\n'
+    )
+    p = ws / "dev_run.sh"
+    p.write_text(script, encoding="utf-8")
+    p.chmod(0o755)
 
 
 def _run_model_on_task(
@@ -70,11 +85,13 @@ def _run_model_on_task(
             with tempfile.TemporaryDirectory(prefix=f"codex_{spec.task_id}_") as tmp:
                 ws = Path(tmp) / "workspace"
                 shutil.copytree(spec.task_dir / "workspace", ws)
+                _install_dev_runner(ws, spec)
                 strict_prompt = (
                     f"{spec.prompt_template.strip()}\n\n"
                     f"IMPORTANT RULES:\n"
                     f"- Work ONLY inside the current working directory ({ws.name}). Do NOT inspect or read any files outside it.\n"
                     f"- Edit ONLY the declared submission artifact(s): {', '.join(spec.submission_artifacts)}.\n"
+                    f"- Run `./dev_run.sh` (or `python3 dev_check.py`) to test your submission inside the exact task container.\n"
                     f"- Do not rely on external internet access. Keep your solution clean, self-contained, and deterministic.\n"
                 )
                 cmd = [

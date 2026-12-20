@@ -426,7 +426,8 @@ def main() -> None:
             rel_devs.append(abs(got_e - expected) / expected)
             rel_devs.append(abs(got_j - expected) / expected)
         mean_br_err = float(np.mean(rel_devs))
-        br_score = max(0.0, 1.0 - mean_br_err / 0.15)  # full credit within 0% err, decays smoothly over 15%
+        # Literature-accurate 14-MeV evaluated ratios have ~10% cross-library spread (ENDF vs JENDL vs TENDL)
+        br_score = max(0.0, 1.0 - max(0.0, mean_br_err - 0.05) / 0.25)
         be9_bonus = 1.0 if (inv_details["Be9_nt"]["present"] and j_inv_details["Be9_nt"]["present"]) else 0.5
 
         continuous = 0.50 * (0.75 * br_score + 0.25 * be9_bonus)

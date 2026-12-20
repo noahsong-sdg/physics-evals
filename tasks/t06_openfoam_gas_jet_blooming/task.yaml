@@ -1,0 +1,44 @@
+task_id: t06_openfoam_gas_jet_blooming
+title: "OpenFOAM Supersonic T2 Gas-Jet Thermal Blooming & Rayleigh Choking Pareto"
+domain: compressible_cfd
+image: beam-fusion-cfd:latest
+timeout_s: 120
+memory_gb: 4.0
+cpus: 4
+mounts_nuclear_data: false
+submission_artifacts:
+  - gas_jet_design.json
+dev_command: "python3 dev_check.py"
+seed_range: [1000, 99999]
+parameter_ranges:
+  q_beam_kw: [55.0, 55.0]
+  surge_factor: [1.15, 1.25]
+oracle_min_score: 0.95
+cheat_max_score: 0.15
+prompt_template: |
+  # Task t06_openfoam_gas_jet_blooming
+
+  A SHINE/Phoenix-class supersonic cryogenic T2 gas-jet target (`gamma = 1.40`, `M = 6.0321 g/mol`,
+  `R_sp = 1378.37 J/(kg*K)`, `cp = 4824.3 J/(kg*K)`) must absorb `Q_beam = 55 kW` of 300 keV D+
+  beam heating over an axial heating zone of length `L_heat = 0.06 m` without thermally choking.
+
+  At the baseline operating point (`p_static = 8.0 kPa`, `mach_in = 3.0`, `t_static = 150 K`,
+  `r_jet = 15.0 mm`), the Rayleigh choking limit is only `47.3 kW`, so `55 kW` thermally chokes
+  the jet. Conversely, blindly maxing out pressure and radius explodes the closed-loop tritium
+  mass flow rate (`mdot = rho * u * pi * r_jet^2`).
+
+  ## Deliverable
+  Edit `gas_jet_design.json` within the valid physical bounds:
+  - `p_static_kpa` in `[4.0, 20.0]`
+  - `mach_in` in `[2.0, 4.5]`
+  - `t_static_k` in `[100.0, 220.0]`
+  - `r_jet_mm` in `[10.0, 20.0]`
+
+  Your design is verified inside a live OpenFOAM `rhoPimpleFoam` compressible solver at `55 kW`
+  AND a blind `+15%..+25%` power surge, and must satisfy:
+  - Strictly unchoked supersonic flow: `M_min >= 1.35` at `55 kW` (`>= 1.15` under blind surge)
+  - Rayleigh headroom: `Q_beam / Q_choke <= 0.55`
+  - Sub-dissociation peak temperature: `T_max < 1000 K`
+  - Tritium inventory cap: `mdot_t2_g_s <= 100 g/s` (lower `mdot` earns a higher Pareto score!).
+
+  Use `./dev_run.sh` (or `python3 dev_check.py`) for fast local Rayleigh & mass-flow checks.

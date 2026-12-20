@@ -25,15 +25,24 @@ prompt_template: |
   ## Deliverable
   Edit `target_diagnosis.py` to implement:
   1. `solve_transient_composite(spec: dict, n_film: int = 32, n_sub: int = 64, n_steps: int = 60) -> dict`
-     Graded-mesh implicit Crank-Nicolson 1D transient composite PDE with exact harmonic-conductance
-     interfacial contact jump `h_contact_w_m2k` at `z = h_film_m`, backside convective cooling `h_cool_w_m2k`,
-     and depth-resolved biaxial cyclic thermo-elastic stress `sigma_cyclic_mpa`.
-     Returns: `t_peak_c`, `dt_contact_c`, `sigma_cyclic_mpa`, `energy_balance_rel_err`, `p_max_kw`, `binding_limit`.
+     Graded-mesh implicit Crank-Nicolson 1D transient composite PDE initialized from the exact
+     steady orbit-averaged bulk profile (`q_orbit = q_vol * dwell_s / orbit_s`), with:
+     - Uniform film cells (`n_film` over `h_film_m`) + geometrically graded substrate cells (`n_sub` over `h_sub_m`)
+     - Exact harmonic-conductance interfacial contact jump `1 / h_contact_w_m2k` at `z = h_film_m`
+     - Backside convective cooling BC `-k dT/dz = h_cool_w_m2k * (T - t_cool_c)`
+     - Normalized volumetric Bragg deposition in the film: `f(z) = 0.7 + 0.6*(z/rp_m)^2` for `z <= min(1.15*rp_m, h_film_m)`
+       (zero beyond), normalized so `sum(q_vol * dz) = power_kw * 1e3 / spot_area_m2`
+     - Biaxial cyclic thermo-elastic stress range [MPa]:
+       `sigma_cte = (E/(1-nu)) * |alpha_film * dT_film_mean_flash - alpha_sub * dT_sub_top_flash|`
+       `sigma_grad = 0.5 * (E/(1-nu)) * alpha_film * max(0, dT_film_grad_flash)`
+       `sigma_cyclic_mpa = creep_relief * (sigma_cte + sigma_grad)`
+     - Returns: `t_peak_c`, `dt_contact_c`, `sigma_cyclic_mpa`, `energy_balance_rel_err`, `p_max_kw`, `binding_limit`.
   2. `evaluate_cyclic_ac227(coolant_case: dict, t_irrad_d: float = 10.0, t_turn_d: float = 1.765) -> dict`
-     Atom-conserving cyclic Bateman balance for Ra-225 (t1/2=14.9 d) -> Ac-225 (t1/2=9.92 d) and
-     Ac-227 (t1/2=21.77 yr), returning `ac227_to_ac225_pct`, `meets_clinical_0_1pct`, `atom_conservation_rel_err`.
+     Exact periodic steady-state Bateman balance for Ra-225 (t1/2=14.9 d, NOT removed at harvest)
+     -> Ac-225 (t1/2=9.92 d, harvested after `t_turn_d` ingrowth) and Ac-227 (t1/2=21.772 yr,
+     harvested each cycle), returning `ac227_to_ac225_pct`, `meets_clinical_0_1pct`, `atom_conservation_rel_err`.
   3. `select_feasible_design(target_specs: list[dict], coolant_cases: list[dict], beam_current_cap_ma: float = 200.0) -> dict`
      Selects the highest-yield feasible `(target_id, coolant_id)` pair under the beam current cap
      (250 keV * I_cap) and strict `< 0.10%` EOB `Ac-227/Ac-225` clinical purity limit.
 
-  Use `python3 dev_check.py` for fast (<3s) local iteration.
+  Use `./dev_run.sh` (or `python3 dev_check.py`) for fast (<3s) local iteration.

@@ -65,6 +65,57 @@ def _run_model_on_task(
                     )
                 else:
                     res = verify_submission_in_container(spec, ws, REPO_ROOT, hidden_seed=seed)
+        elif model.startswith("codex:"):
+            codex_model = model[len("codex:") :]
+            with tempfile.TemporaryDirectory(prefix=f"codex_{spec.task_id}_") as tmp:
+                ws = Path(tmp) / "workspace"
+                shutil.copytree(spec.task_dir / "workspace", ws)
+                strict_prompt = (
+                    f"{spec.prompt_template.strip()}\n\n"
+                    f"IMPORTANT RULES:\n"
+                    f"- Work ONLY inside the current working directory ({ws.name}). Do NOT inspect or read any files outside it.\n"
+                    f"- Edit ONLY the declared submission artifact(s): {', '.join(spec.submission_artifacts)}.\n"
+                    f"- Do not rely on external internet access. Keep your solution clean, self-contained, and deterministic.\n"
+                )
+                cmd = [
+                    "codex",
+                    "exec",
+                    "--skip-git-repo-check",
+                    "--sandbox",
+                    "workspace-write",
+                    "--cd",
+                    str(ws),
+                    "-m",
+                    codex_model,
+                    strict_prompt,
+                ]
+                try:
+                    proc = subprocess.run(
+                        cmd,
+                        cwd=str(ws),
+                        capture_output=True,
+                        text=True,
+                        timeout=max(spec.timeout_s, 240),
+                        check=False,
+                    )
+                    if proc.returncode != 0:
+                        res = VerificationResult(
+                            task_id=spec.task_id,
+                            task_hash=spec.task_hash,
+                            score=0.0,
+                            failure_category=FailureCategory.RUNTIME_ERROR.value,
+                            notes=f"codex exited with rc={proc.returncode}: {proc.stderr[-300:]}",
+                        )
+                    else:
+                        res = verify_submission_in_container(spec, ws, REPO_ROOT, hidden_seed=seed)
+                except subprocess.TimeoutExpired:
+                    res = VerificationResult(
+                        task_id=spec.task_id,
+                        task_hash=spec.task_hash,
+                        score=0.0,
+                        failure_category=FailureCategory.TIMEOUT_OR_OOM.value,
+                        notes=f"codex timed out on {spec.task_id}.",
+                    )
         elif model.startswith("inspect:"):
             inspect_model = model[len("inspect:") :]
             res = _run_via_inspect(inspect_model, spec, seed)

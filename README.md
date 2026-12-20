@@ -23,6 +23,8 @@ Optional Inspect AI integration (when `inspect-ai` is installed via `uv pip inst
 inspect eval physics_evals/inspect_adapter.py@physics_evals_suite -T tasks=all --model openai/gpt-5
 ```
 
+See [PROPOSAL.md](PROPOSAL.md) for the Kaggle Benchmark Fund RFB proposal, live frontier-model pilot results, and the 36-task expansion roadmap.
+
 ## Task Suite (`tasks/`)
 
 | Task ID | Container Image | Physics / Engineering Failure Mode | Blind Holdout |

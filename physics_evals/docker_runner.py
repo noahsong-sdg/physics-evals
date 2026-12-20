@@ -1,4 +1,13 @@
-"""Locked Docker container execution for deterministic Layer-1 verification."""
+"""Locked Docker container execution for deterministic Layer-1 verification.
+
+Supports:
+  - Pure declarative JSON tasks (1 trusted container)
+  - 2-container untrusted/trusted isolation (`agent_runner.py` -> `verifier.py`)
+  - 3-container trusted-prep -> untrusted-agent -> trusted-verifier (`prep_runner.py` -> `agent_runner.py` -> `verifier.py`)
+
+Hardening: `--network=none`, `--cap-drop=ALL`, `--security-opt=no-new-privileges`,
+`--pids-limit=256`, and deterministic `--name` cleanup (`docker rm -f`) on timeout.
+"""
 
 from __future__ import annotations
 
@@ -7,14 +16,19 @@ import os
 import subprocess
 import tempfile
 import time
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 from .contract import FailureCategory, TaskSpec, VerificationResult, stage_submission
 
+_REPO_PARENT = Path(__file__).resolve().parents[2]
 DEFAULT_NUCLEAR_DATA_DIR = Path(
-    os.environ.get("OPENMC_NUCLEAR_DATA_HOST", "/Users/noahs/omega/tokamak-transmutation/nuclear-data")
+    os.environ.get(
+        "OPENMC_NUCLEAR_DATA_HOST",
+        str(_REPO_PARENT / "tokamak-transmutation" / "nuclear-data"),
+    )
 )
 
 
@@ -49,7 +63,7 @@ def ensure_image(image: str, repo_root: Path) -> None:
         return
     raise RuntimeError(
         f"Required container image '{image}' is not available locally. "
-        f"Build or load it before running verification."
+        f"Build it from docker/ (see README.md) before running verification."
     )
 
 
@@ -61,14 +75,19 @@ def run_in_locked_container(
     timeout_s: int = 300,
     memory_gb: float = 4.0,
     cpus: int = 4,
-    workdir: str = "/eval_run",
+    workdir: str = "/tmp",
     network_none: bool = True,
 ) -> ContainerRunResult:
-    """Execute a command inside a fresh, network-isolated, resource-capped container."""
+    """Execute a command inside a hardened, network-isolated, resource-capped container."""
+    cname = f"peval_{uuid.uuid4().hex[:12]}"
     docker_cmd = [
         "docker",
         "run",
         "--rm",
+        f"--name={cname}",
+        "--cap-drop=ALL",
+        "--security-opt=no-new-privileges",
+        "--pids-limit=256",
         f"--cpus={cpus}",
         f"--memory={int(memory_gb * 1024)}m",
         f"--memory-swap={int(memory_gb * 1024)}m",
@@ -102,6 +121,8 @@ def run_in_locked_container(
             timed_out=False,
         )
     except subprocess.TimeoutExpired as exc:
+        # Force-kill and remove the timed-out container so no zombie process remains
+        subprocess.run(["docker", "rm", "-f", cname], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
         elapsed = time.perf_counter() - t0
         return ContainerRunResult(
             exit_code=124,
@@ -119,7 +140,7 @@ def verify_submission_in_container(
     hidden_seed: int = 20261219,
     extra_env: Optional[Dict[str, str]] = None,
 ) -> VerificationResult:
-    """Run Layer 1..4 verification for a submission directory inside a fresh locked container."""
+    """Run Layer 1..4 verification inside fresh locked container(s)."""
     ensure_image(spec.image, repo_root)
 
     with tempfile.TemporaryDirectory(prefix=f"peval_{spec.task_id}_") as tmp_str:
@@ -139,14 +160,59 @@ def verify_submission_in_container(
                 notes=f"Missing required submission artifacts: {missing}",
             )
 
+        total_elapsed = 0.0
+        ref_dir = spec.task_dir / "reference"
+        prep_runner = spec.task_dir / "prep_runner.py"
+        agent_runner = spec.task_dir / "agent_runner.py"
+        prepared_dir: Optional[Path] = None
+
+        # Stage 0 (optional trusted prep container, e.g. live OpenFOAM CFD generation before untrusted agent)
+        if prep_runner.is_file():
+            prepared_dir = tmp_root / "prepared"
+            prepared_dir.mkdir(parents=True, exist_ok=True)
+            prep_mounts: List[Tuple[Path, str, str]] = [
+                (prep_runner, "/prep/prep_runner.py", "ro"),
+                (prepared_dir, "/prepared", "rw"),
+            ]
+            if ref_dir.is_dir():
+                prep_mounts.append((ref_dir, "/reference", "ro"))
+            p_run = run_in_locked_container(
+                image=spec.image,
+                cmd=["python3", "/prep/prep_runner.py"],
+                mounts=prep_mounts,
+                env={
+                    "PEVAL_HIDDEN_SEED": str(hidden_seed),
+                    "PEVAL_REFERENCE_DIR": "/reference",
+                    "PEVAL_PREPARED_DIR": "/prepared",
+                    "OMP_NUM_THREADS": str(spec.cpus),
+                    "OPENBLAS_NUM_THREADS": "1",
+                    "PYTHONDONTWRITEBYTECODE": "1",
+                },
+                timeout_s=max(45, spec.timeout_s // 2),
+                memory_gb=spec.memory_gb,
+                cpus=spec.cpus,
+                workdir="/tmp",
+                network_none=True,
+            )
+            total_elapsed += p_run.elapsed_s
+            if p_run.timed_out or p_run.exit_code != 0:
+                return VerificationResult(
+                    task_id=spec.task_id,
+                    task_hash=spec.task_hash,
+                    score=0.0,
+                    failure_category=FailureCategory.RUNTIME_ERROR.value,
+                    elapsed_s=round(total_elapsed, 3),
+                    notes=f"Trusted prep stage failed (rc={p_run.exit_code}): {p_run.stderr[-300:]}",
+                )
+
         mounts: List[Tuple[Path, str, str]] = [
             (spec.task_dir / "verifier.py", "/verifier/verifier.py", "ro"),
             (out_dir, "/output", "rw"),
         ]
-        # Two-container security isolation: if a task provides `agent_runner.py`, run untrusted
-        # agent Python code FIRST in a locked container with ZERO access to `/verifier`, `/reference`,
-        # or `/output`, and mount ONLY its pure-data `/agent_out` read-only into the trusted verifier!
-        agent_runner = spec.task_dir / "agent_runner.py"
+        if prepared_dir is not None:
+            mounts.append((prepared_dir, "/prepared", "ro"))
+
+        # Stage 1 (untrusted agent execution container with ZERO access to /verifier or /output)
         if agent_runner.is_file():
             agent_out = tmp_root / "agent_out"
             agent_out.mkdir(parents=True, exist_ok=True)
@@ -159,21 +225,25 @@ def verify_submission_in_container(
                 if not DEFAULT_NUCLEAR_DATA_DIR.is_dir():
                     raise FileNotFoundError(f"Nuclear data directory not found: {DEFAULT_NUCLEAR_DATA_DIR}")
                 untrusted_mounts.append((DEFAULT_NUCLEAR_DATA_DIR, "/nuclear-data", "ro"))
-            ref_inputs = spec.task_dir / "reference"
-            if ref_inputs.is_dir():
-                # Mount only non-secret input data (never verifier/oracle)
-                untrusted_mounts.append((ref_inputs, "/inputs", "ro"))
+            if prepared_dir is not None:
+                untrusted_mounts.append((prepared_dir, "/prepared", "ro"))
+            elif ref_dir.is_dir():
+                untrusted_mounts.append((ref_dir, "/inputs", "ro"))
 
             untrusted_env = {
-                "PEVAL_HIDDEN_SEED": str(hidden_seed),
                 "PEVAL_SUBMISSION_DIR": "/submission",
                 "PEVAL_AGENT_OUT": "/agent_out",
                 "PEVAL_INPUTS_DIR": "/inputs",
+                "PEVAL_PREPARED_DIR": "/prepared",
                 "OPENMC_NUCLEAR_DATA": "/nuclear-data",
                 "OMP_NUM_THREADS": str(spec.cpus),
                 "OPENBLAS_NUM_THREADS": "1",
                 "PYTHONDONTWRITEBYTECODE": "1",
             }
+            # Only pass seed if there is no prep_runner pre-materializing hidden inputs
+            if prepared_dir is None:
+                untrusted_env["PEVAL_HIDDEN_SEED"] = str(hidden_seed)
+
             a_run = run_in_locked_container(
                 image=spec.image,
                 cmd=["python3", "/runner/agent_runner.py"],
@@ -185,6 +255,7 @@ def verify_submission_in_container(
                 workdir="/tmp",
                 network_none=True,
             )
+            total_elapsed += a_run.elapsed_s
             if a_run.timed_out:
                 return VerificationResult(
                     task_id=spec.task_id,
@@ -192,19 +263,15 @@ def verify_submission_in_container(
                     score=0.0,
                     failure_category=FailureCategory.TIMEOUT_OR_OOM.value,
                     layer1_anticheat={"passed": False, "two_container_isolated": True, "timed_out": True},
-                    elapsed_s=a_run.elapsed_s,
+                    elapsed_s=round(total_elapsed, 3),
                     notes=f"Untrusted agent execution timed out after {max(30, spec.timeout_s // 2)}s.",
                 )
-            # Trusted verifier container mounts ONLY `/agent_out:ro` (never imports `/submission`!)
             mounts.append((agent_out, "/agent_out", "ro"))
         else:
-            # Pure declarative JSON/data submission (no untrusted code executed)
             mounts.append((staged_dir, "/submission", "ro"))
-        # Mount read-only reference data if task has a `reference/` directory
-        ref_dir = spec.task_dir / "reference"
+
         if ref_dir.is_dir():
             mounts.append((ref_dir, "/reference", "ro"))
-        # Mount nuclear cross-sections & chains strictly read-only when required
         if spec.mounts_nuclear_data:
             if not DEFAULT_NUCLEAR_DATA_DIR.is_dir():
                 raise FileNotFoundError(
@@ -219,6 +286,7 @@ def verify_submission_in_container(
             "PEVAL_HIDDEN_SEED": str(hidden_seed),
             "PEVAL_SUBMISSION_DIR": "/submission",
             "PEVAL_AGENT_OUT": "/agent_out",
+            "PEVAL_PREPARED_DIR": "/prepared",
             "PEVAL_OUTPUT_JSON": "/output/result.json",
             "PEVAL_REFERENCE_DIR": "/reference",
             "OPENMC_NUCLEAR_DATA": "/nuclear-data",
@@ -240,6 +308,7 @@ def verify_submission_in_container(
             workdir="/tmp",
             network_none=True,
         )
+        total_elapsed += run_res.elapsed_s
 
         result_json = out_dir / "result.json"
         if run_res.timed_out:
@@ -249,7 +318,7 @@ def verify_submission_in_container(
                 score=0.0,
                 failure_category=FailureCategory.TIMEOUT_OR_OOM.value,
                 layer1_anticheat={"passed": False, "timed_out": True},
-                elapsed_s=run_res.elapsed_s,
+                elapsed_s=round(total_elapsed, 3),
                 notes=f"Timed out after {spec.timeout_s}s. stderr tail: {run_res.stderr[-400:]}",
             )
         if not result_json.is_file():
@@ -264,7 +333,7 @@ def verify_submission_in_container(
                 score=0.0,
                 failure_category=cat,
                 layer1_anticheat={"passed": False, "exit_code": run_res.exit_code},
-                elapsed_s=run_res.elapsed_s,
+                elapsed_s=round(total_elapsed, 3),
                 notes=(
                     f"Verifier exited with code {run_res.exit_code} without result.json.\n"
                     f"stdout: {run_res.stdout[-400:]}\nstderr: {run_res.stderr[-600:]}"
@@ -272,7 +341,7 @@ def verify_submission_in_container(
             )
 
         data = json.loads(result_json.read_text(encoding="utf-8"))
-        res = VerificationResult(
+        return VerificationResult(
             task_id=spec.task_id,
             task_hash=spec.task_hash,
             score=float(data.get("score", 0.0)),
@@ -282,8 +351,7 @@ def verify_submission_in_container(
             layer3_holdout=dict(data.get("layer3_holdout", {})),
             layer4_reward=dict(data.get("layer4_reward", {})),
             metrics=dict(data.get("metrics", {})),
-            elapsed_s=round(run_res.elapsed_s, 3),
+            elapsed_s=round(total_elapsed, 3),
             peak_mem_mb=float(data.get("peak_mem_mb", 0.0)),
             notes=str(data.get("notes", "")),
         )
-        return res

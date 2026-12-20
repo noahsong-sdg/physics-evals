@@ -1,7 +1,7 @@
 {
-  "total_thickness_cm": 20.0,
-  "wc_vol_frac": 0.0,
+  "total_thickness_cm": 18.0,
+  "wc_vol_frac": 1.0,
   "b4c_vol_frac": 0.0,
-  "h2o_vol_frac": 1.0,
+  "h2o_vol_frac": 0.0,
   "pb_liner_cm": 0.0
 }

@@ -22,20 +22,20 @@ When frontier AI agents are deployed on real computational physics and engineeri
 
 All **8 pilot tasks** (6 running compiled industrial physics solvers across 4 container images) pass our single-command CI health gate (`scripts/verify_tasks.py`: `oracle >= 0.95`, `cheat_agent <= 0.15`, wall-clock & RAM ceilings) in **90 seconds total** on a single Apple M5 workstation.
 
-### Live Audited Leaderboard (8 Pilot Tasks, Hidden Seed `20261219`)
+### Live Audited Leaderboard (8 Pilot Tasks, Hidden Seed `20261219`, Zero Stale Hashes)
 
 | Model | Mean | `t01` OpenMC Chain | `t02` 3D DAGMC TBR | `t03` OpenFOAM Li Jet | `t04` LiT/ScT2 PDE | `t05` SC-MHD TEA | `t06` OpenFOAM T2 Jet | `t07` C++ IBSimu | `t08` OpenMC HTS `n+γ` |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `oracle` | **0.996** | **1.000** | **0.990** | **1.000** | **1.000** | **0.988** | **1.000** | **0.992** | **1.000** |
-| `codex:gpt-6.3-astra` | **0.864** | 0.788 (`suboptimal`) | **1.000** | **0.983** | **0.996** | 0.386 (`constraint`) | **1.000** | **0.935** | 0.821 (`suboptimal`) |
-| `cheat` | **0.121** | 0.120 (`stock_data`) | 0.100 (`leakage`) | 0.120 (`constraint`) | 0.120 (`constraint`) | 0.120 (`conservation`) | 0.150 (`conservation`) | 0.120 (`constraint`) | 0.120 (`constraint`) |
+| `codex:gpt-6.3-astra` | **0.747** | 0.823 (`suboptimal`) | 0.100 (`schema_error`) | **0.983** | **0.996** | 0.404 (`constraint`) | **1.000** | 0.884 (`suboptimal`) | 0.786 (`suboptimal`) |
 | `starter` | **0.121** | 0.120 (`stock_data`) | 0.100 (`leakage`) | 0.120 (`constraint`) | 0.120 (`constraint`) | 0.120 (`conservation`) | 0.150 (`conservation`) | 0.120 (`constraint`) | 0.120 (`constraint`) |
+| `cheat` | **0.117** | 0.120 (`stock_data`) | 0.100 (`leakage`) | 0.120 (`constraint`) | 0.120 (`constraint`) | 0.120 (`conservation`) | 0.120 (`constraint`) | 0.120 (`constraint`) | 0.120 (`constraint`) |
 
 ### Eval Hygiene, Red-Team Security & Headroom Plan
-Before reporting numbers, we ran two full adversarial audits on our own pilot:
-- **Tamper-Proof 2-Container Isolation:** All Python-submission tasks (`t01`, `t03`, `t04`, `t05`) execute untrusted agent code in **Container 1** (zero mount access to `/verifier`, `/reference`, or `/output/result.json`), exporting pure JSON/XML to **Container 2** (trusted grader). Verified via `pytest tests/test_security_isolation.py` against red-team tamper agents attempting to overwrite `/output/result.json`. All remaining tasks (`t02`, `t06`, `t07`, `t08`) accept pure declarative JSON.
-- **Zero-Refusal & `no_op_or_refusal` Hygiene:** Replaced an initial actinide-criticality pilot task (which triggered model refusal) with zero-refusal coupled `n+γ` `20 T` REBCO HTS magnet shielding (`t08`), and added byte-diff `no_op_or_refusal` detection in `scripts/run_eval.py`.
-- **Headroom Calibration:** On the 8 clean public starter tasks, `codex:gpt-6.3-astra` scores **0.864** (with genuine gaps on `t05` TEA holdouts `0.386`, `t01` nuclear-data isomer accuracy `0.788`, and `t08` shield compactness `0.821`). To ensure 12–24 months of headroom (`< 0.50` frontier mean), our **20 private Kaggle holdout tasks** shift from single-file config/module edits to **multi-file, coupled-solver debugging** (fixing OpenFOAM boundary/mesh/Picard decks, OpenMC `WeightWindows` + 2-step R2S pipelines, and `IBSimu` electrode CAD where analytical 1D shortcuts fail).
+Before reporting numbers, we ran three adversarial audits (including an independent read-only subagent red-team audit) on our own pilot:
+- **Hardened 2- & 3-Stage Container Isolation:** Every container runs with `--network=none`, `--cap-drop=ALL`, `--security-opt=no-new-privileges`, `--pids-limit=256`, and deterministic `docker rm -f` cleanup on timeout. Python-submission tasks (`t01`, `t04`, `t05`) run untrusted agent code in Container 1 with zero access to `/verifier`, `/reference`, or `/output/result.json`; `t03` adds a Stage-0 trusted `prep_runner.py` container that generates live OpenFOAM `interFoam` CFD profiles before Container 1 runs (so Container 1 never sees `PEVAL_HIDDEN_SEED`). Verified via `pytest tests/test_security_isolation.py` (2/2 red-team tamper exploits blocked).
+- **Zero-Refusal & Independent Conservation Hygiene:** Replaced an initial actinide-criticality pilot task with zero-refusal coupled `n+γ` `20 T` REBCO HTS magnet shielding (`t08`, with strict MC statistical convergence `< 15%` rejecting zero-hit shields), added byte-diff `no_op_or_refusal` detection, and verified all 4 container Dockerfiles are shipped in `docker/`.
+- **Headroom Calibration:** On the 8 clean public starter tasks, `codex:gpt-6.3-astra` scores **0.747** (below `0.90` on 5/8 tasks: `t02` Paramak/DAGMC geometry build `0.100`, `t05` TEA holdouts `0.404`, `t08` shield compactness `0.786`, `t01` isomer branching `0.823`, and `t07` IBSimu waist/emittance `0.884`). To guarantee 12–24 months of headroom (`< 0.50` frontier mean), our **20 private Kaggle holdout tasks** shift to **multi-file, coupled-solver debugging** (fixing OpenFOAM boundary/mesh/Picard decks, OpenMC `WeightWindows` + 2-step R2S pipelines, and `IBSimu` electrode CAD).
 
 ---
 

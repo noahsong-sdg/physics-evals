@@ -252,14 +252,18 @@ def main() -> None:
         )
         return
 
-    if not (max_e_err < 1e-3 and max_a_err < 1e-5 and grid_diff_pct < 1.0):
+    # Independent grid-convergence verification against reference fine grid (defeats spoofed g64==g32!)
+    ref_g64 = _ref_cn(PRIMARY_TARGETS[1], 64, 128, 120)["t_peak_c"]
+    grid_diff_pct = 100.0 * abs(g64 - g32) / max(abs(g64), 1e-9)
+    fine_ref_err_pct = 100.0 * abs(g64 - ref_g64) / max(abs(ref_g64), 1e-9)
+    if not (max_e_err < 1e-3 and max_a_err < 1e-5 and grid_diff_pct < 1.0 and fine_ref_err_pct < 10.0):
         _write_result(
             {
                 "score": 0.15,
                 "failure_category": "physics_conservation_fail",
-                "layer1_anticheat": {"passed": True},
-                "layer2_physics": {"passed": False, "max_e_err": max_e_err, "max_a_err": max_a_err, "grid_diff_pct": grid_diff_pct},
-                "notes": "Failed PDE energy conservation, Bateman atom conservation, or grid convergence.",
+                "layer1_anticheat": {"passed": True, "two_container_isolated": True},
+                "layer2_physics": {"passed": False, "max_e_err": max_e_err, "max_a_err": max_a_err, "grid_diff_pct": grid_diff_pct, "fine_ref_err_pct": fine_ref_err_pct},
+                "notes": "Failed independent PDE energy/grid convergence or Bateman atom conservation.",
             }
         )
         return

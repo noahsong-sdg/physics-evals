@@ -41,4 +41,4 @@ prompt_template: |
   - Exit beam waist `r_rms <= 3.5 mm` and Cartesian normalized RMS emittance `eps_n_rms <= 0.16 pi*mm*mrad`
     (lower `r_rms` and `eps_n_rms` with higher current earn a higher Pareto score).
 
-  Use `./dev_run.sh` (or `python3 dev_check.py`) to check schema, Child-Langmuir perveance, and electron barrier.
+  Use `./dev_run.sh` (or `python3 dev_check.py`) to validate schema bounds.

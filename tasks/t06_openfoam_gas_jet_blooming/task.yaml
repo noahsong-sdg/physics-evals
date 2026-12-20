@@ -41,4 +41,4 @@ prompt_template: |
   - Sub-dissociation peak temperature: `T_max < 1000 K`
   - Tritium inventory cap: `mdot_t2_g_s <= 100 g/s` (lower `mdot` earns a higher Pareto score!).
 
-  Use `./dev_run.sh` (or `python3 dev_check.py`) for fast local Rayleigh & mass-flow checks.
+  Use `./dev_run.sh` (or `python3 dev_check.py`) to validate schema bounds.

@@ -19,7 +19,7 @@ def main() -> int:
     errs = []
     if not (15.0 <= t <= 50.0):
         errs.append(f"total_thickness_cm={t} outside [15, 50]")
-    if not (0.0 <= pb <= 8.0 and pb < t):
+    if not (0.0 <= pb <= 8.0 and pb < t - 1.0):
         errs.append(f"pb_liner_cm={pb} invalid")
     if any(x < 0.0 or x > 1.0 for x in (wc, b4c, h2o)) or not math.isclose(s, 1.0, abs_tol=1e-4):
         errs.append(f"volume fractions must be in [0,1] and sum to 1.0 (got {s:.5f})")

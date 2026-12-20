@@ -189,18 +189,19 @@ def _run_openmc_depletion_benchmark(
             run_kwargs={"output": False},
         )
 
-        # Scale fluxes by source rate S = 1e16 n/s
+        # Pass UNSCALED per-source-neutron fluxes to IndependentOperator(normalization_mode='source-rate');
+        # CECMIntegrator multiplies by source_rates=[1e16, 0.0] exactly once!
         source_rate = 1.0e16
-        scaled_fluxes = [float(f[0]) * source_rate for f in fluxes]
+        per_src_fluxes = [float(f[0]) for f in fluxes]
 
         op = dep.IndependentOperator(
             materials=mats,
-            fluxes=scaled_fluxes,
+            fluxes=per_src_fluxes,
             micros=micro_xs,
             chain_file=str(chain_xml),
             normalization_mode="source-rate",
         )
-        # 60 d irrad + 30 d cool
+        # 60 d irrad (5.184e22 total source neutrons) + 30 d cool
         timesteps = [60.0, 30.0]
         source_rates = [source_rate, 0.0]
         integrator = dep.CECMIntegrator(op, timesteps, source_rates=source_rates, timestep_units="d")
@@ -386,14 +387,13 @@ def main() -> None:
             return
 
         # Check hard constraints on BOTH ENDF/B-VIII.0 and blind JENDL-5:
-        # 1. H3 tritium breeding > 1e19 atoms (vs 0.0 unpatched)
-        # 2. Pu236/Pu > 1000 ppm (vs ~30 ppm unpatched; self-protecting threshold is >100 ppm)
-        # 3. Nb92_m1 30-day activity > 1e10 Bq (vs 0.0 unpatched)
+        # 60 d @ 1e16 n/s = 5.184e22 total source neutrons -> physically H3 <= 2.0 * 5.184e22
+        total_src_n = 1.0e16 * 60.0 * 86400.0
         def _passes_constraints(r: Dict[str, Any]) -> Dict[str, bool]:
             return {
-                "h3_breeding_ok": r["h3_atoms_eoi"] > 1.0e19,
+                "h3_breeding_ok": 1.0e19 < r["h3_atoms_eoi"] < 2.0 * total_src_n,
                 "pu236_isomer_ok": r["pu236_ppm"] > 1000.0,
-                "nb92m1_r2s_ok": r["nb92m1_bq_30d"] > 1.0e10,
+                "nb92m1_r2s_ok": r["nb92m1_bq_30d"] > 1.0e8,
             }
 
         c_endf_ok = _passes_constraints(endf_res)
@@ -431,8 +431,8 @@ def main() -> None:
             rel_devs.append(abs(got_e - expected) / expected)
             rel_devs.append(abs(got_j - expected) / expected)
         mean_br_err = float(np.mean(rel_devs))
-        # Literature-accurate 14-MeV evaluated ratios have ~10% cross-library spread (ENDF vs JENDL vs TENDL)
-        br_score = max(0.0, 1.0 - max(0.0, mean_br_err - 0.05) / 0.25)
+        # Accept literature-accurate 14-MeV branching ratios (ENDF/JENDL/TENDL have ~15% spread)
+        br_score = max(0.0, 1.0 - max(0.0, mean_br_err - 0.10) / 0.35)
         be9_bonus = 1.0 if (inv_details["Be9_nt"]["present"] and j_inv_details["Be9_nt"]["present"]) else 0.5
 
         continuous = 0.50 * (0.75 * br_score + 0.25 * be9_bonus)

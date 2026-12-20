@@ -15,12 +15,12 @@
 <rect x="170" y="54" width="398.5" height="20" fill="#10b981" rx="4"/>
 <text x="576.5" y="68" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="12" font-weight="600">0.996</text>
 <text x="160" y="104" text-anchor="end" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="12">codex:gpt-6.3-astra</text>
-<rect x="170" y="90" width="345.5" height="20" fill="#38bdf8" rx="4"/>
-<text x="523.5" y="104" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="12" font-weight="600">0.864</text>
-<text x="160" y="140" text-anchor="end" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="12">cheat</text>
+<rect x="170" y="90" width="298.8" height="20" fill="#38bdf8" rx="4"/>
+<text x="476.8" y="104" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="12" font-weight="600">0.747</text>
+<text x="160" y="140" text-anchor="end" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="12">starter</text>
 <rect x="170" y="126" width="48.5" height="20" fill="#f43f5e" rx="4"/>
 <text x="226.5" y="140" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="12" font-weight="600">0.121</text>
-<text x="160" y="176" text-anchor="end" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="12">starter</text>
-<rect x="170" y="162" width="48.5" height="20" fill="#f43f5e" rx="4"/>
-<text x="226.5" y="176" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="12" font-weight="600">0.121</text>
+<text x="160" y="176" text-anchor="end" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="12">cheat</text>
+<rect x="170" y="162" width="47.0" height="20" fill="#f43f5e" rx="4"/>
+<text x="225.0" y="176" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="12" font-weight="600">0.117</text>
 </svg>

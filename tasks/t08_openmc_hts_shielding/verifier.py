@@ -28,7 +28,7 @@ HIDDEN_SEED = int(os.environ.get("PEVAL_HIDDEN_SEED", "20261219"))
 
 R_CHAMBER_CM = 30.0
 COIL_THICK_CM = 5.0
-Z_HALF_CM = 50.0  # Reflective axial band of height 100 cm -> S_tot = 2.0e14 n/(cm*s) * 100 cm = 2.0e16 n/s
+Z_HALF_CM = 50.0  # Reflective axial band of height 100 cm -> S_tot = S_LINE_N_CM_S * 100 cm
 S_LINE_N_CM_S = 1.0e15
 S_TOT_N_S = S_LINE_N_CM_S * (2.0 * Z_HALF_CM)
 EV_TO_J = 1.602176634e-19
@@ -222,6 +222,28 @@ def main() -> None:
         except Exception as exc:
             _write_result({"score": score, "failure_category": "runtime_error", "layer1_anticheat": {"passed": True}, "notes": str(exc)})
             return
+
+    # Layer 2: Strict MC statistical convergence gate (rejects zero-hit thick shields!)
+    mc_ok = (
+        j5["heating_mw_cm3"] > 0.0
+        and e8["heating_mw_cm3"] > 0.0
+        and 0.0 < j5["heat_rel_err"] < 0.15
+        and 0.0 < e8["heat_rel_err"] < 0.15
+        and 0.0 < j5["fast_rel_err"] < 0.15
+        and 0.0 < e8["fast_rel_err"] < 0.15
+    )
+    if not mc_ok:
+        _write_result(
+            {
+                "score": 0.15,
+                "failure_category": "physics_conservation_fail",
+                "layer1_anticheat": {"passed": True},
+                "layer2_physics": {"passed": False, "mc_ok": False},
+                "metrics": {"jendl5": j5, "endfb80_holdout": e8},
+                "notes": "Coupled n+gamma MC tally failed convergence (<15% rel_err) or hit zero-score floor.",
+            }
+        )
+        return
 
     score = 0.25
     max_heat = max(j5["heating_mw_cm3"], e8["heating_mw_cm3"])

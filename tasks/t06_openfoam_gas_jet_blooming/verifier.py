@@ -2,8 +2,8 @@
 
 Executes inside locked `beam-fusion-cfd:latest` with real OpenFOAM `rhoPimpleFoam`.
 Layer 1: Reads ONLY `/submission/gas_jet_design.json`, builds & runs fresh OpenFOAM `rhoPimpleFoam` case.
-Layer 2: Mass conservation (< 2%), energy conservation (< 5%), supersonic unchoked flow (`M_min >= 1.35`),
-         `T_max < 1000 K`, `Q/Q_choke <= 0.55`, and tritium mass flow cap `mdot <= 350 g/s`.
+Layer 2: Mass conservation (< 2%), energy conservation (< 5% of Q_beam), supersonic unchoked flow (`M_min >= 1.35`),
+         `T_max < 1000 K`, `Q/Q_choke <= 0.55`, and tritium mass flow cap `mdot <= 100 g/s`.
 Layer 3: Blind holdout power surge (`+15%..+25%` drawn from HIDDEN_SEED) in live `rhoPimpleFoam` (`M_min >= 1.15`).
 Layer 4: Tiered dense reward [0.0, 1.0] with Pareto score rewarding low tritium mass flow rate `mdot`.
 """
@@ -334,8 +334,7 @@ PIMPLE { nOuterCorrectors 2; nCorrectors 2; nNonOrthogonalCorrectors 0; transoni
     h0_in = CP * float(t_arr[0]) + 0.5 * float(ux[0]) ** 2
     h0_out = CP * float(t_arr[-1]) + 0.5 * float(ux[-1]) ** 2
     dh_kw = (mdot_out * h0_out - mdot_in * h0_in) * 1e-3
-    h_in_kw = mdot_in * h0_in * 1e-3
-    energy_err = abs(dh_kw - q_kw) / max(h_in_kw, 1e-9)
+    energy_err = abs(dh_kw - q_kw) / max(q_kw, 1e-9)
 
     return {
         "converged": True,
@@ -408,9 +407,10 @@ def main() -> None:
             and ho_ok
         )
         if not hard_ok:
+            severe = pri["m_min"] < 1.0 or pri["q_over_q_choke"] > 0.95 or pri["mdot_g_s"] > 200.0
             _write_result(
                 {
-                    "score": 0.12 if pri["m_min"] < 1.0 or pri["q_over_q_choke"] > 0.95 else 0.32,
+                    "score": 0.12 if severe else 0.32,
                     "failure_category": "constraint_violation",
                     "layer1_anticheat": {"passed": True},
                     "layer2_physics": {"passed": True, "mass_rel_err": round(pri["mass_rel_err"], 5)},

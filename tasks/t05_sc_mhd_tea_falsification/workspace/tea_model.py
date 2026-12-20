@@ -52,6 +52,43 @@ def crf(r: float, n: float) -> float:
     return r * (1.0 + r) ** n / ((1.0 + r) ** n - 1.0)
 
 
+def draw_mc_register(rng: np.random.Generator, n: int) -> Dict[str, np.ndarray]:
+    """Published NETL QGESS + ECONOMICS.md Monte Carlo parameter register (shared market draws, independent tech draws)."""
+    import math
+    tri = lambda lo, mo, hi: rng.triangular(lo, mo, hi, n)
+    logu = lambda lo, hi: np.exp(rng.uniform(math.log(lo), math.log(hi), n))
+    return dict(
+        magnet_factor=np.exp(rng.normal(math.log(3.0), math.log(13.0 / 3.0) / 1.645, n)),
+        tape_scale=tri(12.0, 18.0, 30.0) / 18.0,
+        channel_usd_m2=tri(100e3, 250e3, 600e3),
+        fuel_usd_mmbtu=tri(2.5, 4.0, 8.0),
+        asu_kwh_t=tri(200.0, 230.0, 260.0),
+        asu_usd_tpd=tri(20e3, 30e3, 50e3),
+        contingency=tri(1.2, 1.3, 1.9),
+        cf=tri(0.70, 0.85, 0.90),
+        comp_usd_kw=tri(300.0, 400.0, 600.0),
+        plasma=rng.uniform(0.0, 1.0, n),
+        co2_cpu_usd_tpd=tri(25e3, 40e3, 60e3),
+        eta_comp=tri(0.82, 0.85, 0.88),
+        coal_usd_mmbtu=tri(1.5, 2.3, 4.5),
+        escal=tri(1.2, 1.3, 1.45),
+        eta_b_coal=tri(0.47, 0.51, 0.53),
+        coal_bop_usd_kwth=tri(200.0, 280.0, 380.0),
+        bottoming_coal_usd_kw=tri(1200.0, 1600.0, 2200.0),
+        seed_coal_usd_kwe=tri(80.0, 150.0, 300.0),
+        seed_loss_coal=tri(0.03, 0.08, 0.15),
+        channel_life_coal_h=logu(500.0, 8000.0),
+        netl_capex=tri(0.85, 1.0, 1.30),
+        carbon_usd_t=tri(0.0, 0.0, 100.0),
+        co2_kwh_t=tri(100.0, 118.0, 130.0),
+        econoseed_ch4=tri(1.0, 1.5, 2.0),
+        changeout_h=tri(72.0, 168.0, 336.0),
+        outage_mhd=tri(0.0, 0.02, 0.06),
+        proc_channel=tri(0.2, 0.4, 0.6),
+        proc_magnet=tri(0.1, 0.25, 0.4),
+    )
+
+
 def evaluate_plant(plant_data: Dict[str, Any], p: Dict[str, float], meta: Dict[str, float]) -> Dict[str, Any]:
     """FLAWED STARTER: omits process contingencies, indirects/owner/IDC, and availability penalty."""
     q_fuel = float(plant_data["thermal_MW"])

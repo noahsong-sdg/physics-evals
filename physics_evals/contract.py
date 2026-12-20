@@ -71,15 +71,16 @@ class VerificationResult:
 
 def _iter_hashable_files(task_dir: Path) -> List[Path]:
     files: List[Path] = []
-    for rel in ("task.yaml", "verifier.py", "agent_runner.py"):
+    for rel in ("task.yaml", "verifier.py", "agent_runner.py", "prep_runner.py"):
         p = task_dir / rel
         if p.is_file():
             files.append(p)
-    ws = task_dir / "workspace"
-    if ws.is_dir():
-        for p in sorted(ws.rglob("*")):
-            if p.is_file() and "__pycache__" not in p.parts and not p.name.endswith(".pyc"):
-                files.append(p)
+    for sub in ("workspace", "reference"):
+        d = task_dir / sub
+        if d.is_dir():
+            for p in sorted(d.rglob("*")):
+                if p.is_file() and "__pycache__" not in p.parts and not p.name.endswith(".pyc"):
+                    files.append(p)
     return files
 
 
@@ -161,8 +162,11 @@ def stage_submission(source_dir: Path, artifacts: List[str], dest_dir: Path) -> 
         rel_path = Path(rel)
         if rel_path.is_absolute() or ".." in rel_path.parts:
             raise ValueError(f"Unsafe artifact path: {rel}")
-        src = (source_dir / rel_path).resolve()
-        if not str(src).startswith(str(source_dir)) or not src.is_file():
+        raw_src = source_dir / rel_path
+        if raw_src.is_symlink():
+            raise ValueError(f"Symlink artifact rejected for security: {rel}")
+        src = raw_src.resolve()
+        if not src.is_relative_to(source_dir) or not src.is_file():
             missing.append(rel)
             continue
         dst = dest_dir / rel_path

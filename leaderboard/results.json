@@ -1,11 +1,11 @@
 {
-  "updated_utc": "2026-12-20T04:06:24Z",
+  "updated_utc": "2026-12-20T04:29:16Z",
   "tasks": {
     "t01_openmc_chain_audit": {
       "title": "OpenMC 14-MeV Depletion Chain Audit: (n,t) Tritium Breeding & Np236_m1/Nb92_m1 Isomers",
       "domain": "fusion_neutronics",
       "image": "marathon-neutronics:latest",
-      "task_hash": "e3db28431f18a4c2"
+      "task_hash": "0c51981fef48e030"
     },
     "t02_tokamak_3d_tbr_pareto": {
       "title": "3D-Ported D-T Transmutation Blanket TBR-Au Pareto & Conformal DAGMC Watertightness",
@@ -17,44 +17,44 @@
       "title": "Liquid-Li Curved-Backplate Jet Power Ceiling: 1e-3 Pa Headspace Evaporation vs Subsurface Boiling",
       "domain": "fusion_thermal_cfd",
       "image": "beam-fusion-cfd:latest",
-      "task_hash": "032459b08d0353bf"
+      "task_hash": "8cacd5bd767ee36d"
     },
     "t04_lit_vs_sct2_target": {
       "title": "Compact 250 keV D-T Target Diagnosis: LiT vs ScT2 Interfacial/Stress Ceilings & Cyclic 227Ac Purity",
       "domain": "fusion_target_multiphysics",
       "image": "physics-evals-py:latest",
-      "task_hash": "4a890be12639827e"
+      "task_hash": "b7d8d96b498bf762"
     },
     "t05_sc_mhd_tea_falsification": {
       "title": "Superconducting Oxy-Coal MHD TEA Audit: NETL QGESS Accounting, IDC & Comparator Basis",
       "domain": "techno_economic_analysis",
       "image": "physics-evals-py:latest",
-      "task_hash": "af23160d7700917a"
+      "task_hash": "8df51a6c84e63657"
     },
     "t06_openfoam_gas_jet_blooming": {
       "title": "OpenFOAM Supersonic T2 Gas-Jet Thermal Blooming & Rayleigh Choking Pareto",
       "domain": "compressible_cfd",
       "image": "beam-fusion-cfd:latest",
-      "task_hash": "d402d808c630bd35"
+      "task_hash": "e39d0b8660df59f1"
     },
     "t07_ibsimu_ecris_perveance": {
       "title": "Compiled C++ IBSimu Self-Consistent ECRIS D+ Extraction & Perveance Waist Optimization",
       "domain": "ion_optics",
       "image": "beam-fusion-optics:latest",
-      "task_hash": "0a3f1389ca74f17b"
+      "task_hash": "cf25fb37429f0ecf"
     },
     "t08_openmc_hts_shielding": {
       "title": "OpenMC Coupled n+gamma 20 T REBCO HTS Magnet Shielding Pareto",
       "domain": "fusion_magnet_shielding",
       "image": "marathon-neutronics:latest",
-      "task_hash": "ffccb6f5be00794a"
+      "task_hash": "dfe4bc7b5f6c60bc"
     }
   },
   "models": {
     "oracle": {
       "t01_openmc_chain_audit": {
         "task_id": "t01_openmc_chain_audit",
-        "task_hash": "e3db28431f18a4c2",
+        "task_hash": "0c51981fef48e030",
         "score": 1.0,
         "failure_category": "none",
         "layer1_anticheat": {
@@ -142,23 +142,23 @@
         "metrics": {
           "endf": {
             "max_flux_rel_err": 0.0056,
-            "h3_atoms_eoi": 4.281903024484963e+25,
-            "pu236_atoms_30d": 3.3579159995278224e+24,
-            "pu238_atoms_30d": 3.834564521452956e+25,
-            "pu236_ppm": 80518.68717619109,
-            "nb92m1_bq_30d": 7.962873851820442e+16
+            "h3_atoms_eoi": 4.024305487483898e+21,
+            "pu236_atoms_30d": 3.6589398949111484e+20,
+            "pu238_atoms_30d": 4.098287831043293e+21,
+            "pu236_ppm": 81962.16108583892,
+            "nb92m1_bq_30d": 36243056425703.11
           },
           "jendl5_holdout": {
             "max_flux_rel_err": 0.00697,
-            "h3_atoms_eoi": 3.980811494680567e+25,
-            "pu236_atoms_30d": 3.79094880449785e+24,
-            "pu238_atoms_30d": 3.710666168678654e+25,
-            "pu236_ppm": 92693.65028809523,
-            "nb92m1_bq_30d": 8.139589874402898e+16
+            "h3_atoms_eoi": 4.0557644736498195e+21,
+            "pu236_atoms_30d": 3.996503344115117e+20,
+            "pu238_atoms_30d": 3.836940798362884e+21,
+            "pu236_ppm": 94332.99600705029,
+            "nb92m1_bq_30d": 36308572119428.89
           }
         },
-        "elapsed_s": 6.513,
-        "peak_mem_mb": 443.07,
+        "elapsed_s": 9.812,
+        "peak_mem_mb": 414.22,
         "notes": "Verified across ENDF/B-VIII.0 and blind JENDL-5 holdout."
       },
       "t02_tokamak_3d_tbr_pareto": {
@@ -207,28 +207,33 @@
             "total_leakage_pct": 2.1299
           }
         },
-        "elapsed_s": 51.963,
-        "peak_mem_mb": 1657.78,
+        "elapsed_s": 90.294,
+        "peak_mem_mb": 1617.2,
         "notes": "Verified 3D-ported DAGMC Pareto across JENDL-5 and blind ENDF/B-VIII.0."
       },
       "t03_liquid_li_ceiling": {
         "task_id": "t03_liquid_li_ceiling",
-        "task_hash": "032459b08d0353bf",
+        "task_hash": "8cacd5bd767ee36d",
         "score": 1.0,
         "failure_category": "none",
         "layer1_anticheat": {
-          "passed": true
+          "passed": true,
+          "three_stage_isolated": true
         },
         "layer2_physics": {
           "passed": true,
-          "cfd_15_p_bp_kpa": 11.5,
-          "cfd_15_p_err_pct": 0.99,
-          "max_energy_rel_err": 3.9e-05
+          "cfd_15": {
+            "p_bp_cfd_kpa": 11.499,
+            "p_rel_err_pct": 0.993
+          }
         },
         "layer3_holdout": {
           "passed": true,
           "v_holdout_m_s": 17.5,
-          "cfd_ho_p_bp_kpa": 15.55,
+          "cfd_ho": {
+            "p_bp_cfd_kpa": 15.553,
+            "p_rel_err_pct": 1.617
+          },
           "mean_rel_err": 0.0,
           "max_rel_err": 0.0
         },
@@ -258,13 +263,13 @@
             "energy_balance_rel_err": 0.0
           }
         },
-        "elapsed_s": 1.428,
-        "peak_mem_mb": 48.47,
-        "notes": "Verified via live OpenFOAM interFoam at 15 m/s and blind holdout 17.5 m/s (ny=240)."
+        "elapsed_s": 3.407,
+        "peak_mem_mb": 43.06,
+        "notes": "Verified via 3-stage live OpenFOAM interFoam at 15 m/s and blind holdout 17.5 m/s (ny=240)."
       },
       "t04_lit_vs_sct2_target": {
         "task_id": "t04_lit_vs_sct2_target",
-        "task_hash": "4a890be12639827e",
+        "task_hash": "b7d8d96b498bf762",
         "score": 1.0,
         "failure_category": "none",
         "layer1_anticheat": {
@@ -309,13 +314,13 @@
             "effective_yield_n_s": 36799000000000.0
           }
         },
-        "elapsed_s": 0.31,
-        "peak_mem_mb": 48.94,
+        "elapsed_s": 0.72,
+        "peak_mem_mb": 47.88,
         "notes": "Verified graded-mesh Crank-Nicolson PDE, grid refinement, and cyclic Ac-227 holdout."
       },
       "t05_sc_mhd_tea_falsification": {
         "task_id": "t05_sc_mhd_tea_falsification",
-        "task_hash": "af23160d7700917a",
+        "task_hash": "8df51a6c84e63657",
         "score": 0.9876,
         "failure_category": "none",
         "layer1_anticheat": {
@@ -376,13 +381,13 @@
             "p_win_foak": 0.0
           }
         },
-        "elapsed_s": 0.263,
-        "peak_mem_mb": 46.42,
+        "elapsed_s": 0.597,
+        "peak_mem_mb": 33.25,
         "notes": "Verified NETL QGESS accounting, NOAK/FOAK win probabilities, and $50/t / 45Q holdouts."
       },
       "t06_openfoam_gas_jet_blooming": {
         "task_id": "t06_openfoam_gas_jet_blooming",
-        "task_hash": "d402d808c630bd35",
+        "task_hash": "e39d0b8660df59f1",
         "score": 1.0,
         "failure_category": "none",
         "layer1_anticheat": {
@@ -391,7 +396,7 @@
         "layer2_physics": {
           "passed": true,
           "mass_rel_err": 0.00161,
-          "energy_rel_err": 0.0016
+          "energy_rel_err": 0.00408
         },
         "layer3_holdout": {
           "passed": true,
@@ -412,7 +417,7 @@
             "t_max_k": 434.5987,
             "mdot_g_s": 53.497339502715406,
             "mass_rel_err": 0.0016059155840284674,
-            "energy_rel_err": 0.001599103192813788,
+            "energy_rel_err": 0.004077250252159233,
             "q_choke_kw": 101.12410954971317,
             "q_over_q_choke": 0.5438861241389888
           },
@@ -423,18 +428,18 @@
             "t_max_k": 518.9908,
             "mdot_g_s": 53.5132194189271,
             "mass_rel_err": 0.0019194259476310051,
-            "energy_rel_err": 0.0019122684158725779,
+            "energy_rel_err": 0.003901740721871854,
             "q_choke_kw": 101.12410954971317,
             "q_over_q_choke": 0.679857655173736
           }
         },
-        "elapsed_s": 1.54,
-        "peak_mem_mb": 44.34,
+        "elapsed_s": 1.964,
+        "peak_mem_mb": 44.08,
         "notes": "Verified via live OpenFOAM rhoPimpleFoam at 55 kW and blind 1.25x power surge."
       },
       "t07_ibsimu_ecris_perveance": {
         "task_id": "t07_ibsimu_ecris_perveance",
-        "task_hash": "0a3f1389ca74f17b",
+        "task_hash": "cf25fb37429f0ecf",
         "score": 0.9923,
         "failure_category": "none",
         "layer1_anticheat": {
@@ -459,25 +464,25 @@
           "primary": {
             "i_extracted_ma": 29.225689,
             "transmission": 1.0,
-            "r_rms_mm": 2.662188,
-            "eps_n_rms_pi_mm_mrad": 0.089679,
+            "r_rms_mm": 2.662223,
+            "eps_n_rms_pi_mm_mrad": 0.089668,
             "rel_dphi": 0.000161
           },
           "holdout": {
             "i_extracted_ma": 29.225689,
             "transmission": 1.0,
-            "r_rms_mm": 2.742829,
-            "eps_n_rms_pi_mm_mrad": 0.090583,
+            "r_rms_mm": 2.742781,
+            "eps_n_rms_pi_mm_mrad": 0.090597,
             "rel_dphi": 0.000161
           }
         },
-        "elapsed_s": 4.211,
-        "peak_mem_mb": 31.58,
+        "elapsed_s": 5.382,
+        "peak_mem_mb": 31.59,
         "notes": "Verified via compiled C++ IBSimu 1.0.6dev at f_neut=0.85 and blind holdout f_neut=0.5."
       },
       "t08_openmc_hts_shielding": {
         "task_id": "t08_openmc_hts_shielding",
-        "task_hash": "ffccb6f5be00794a",
+        "task_hash": "dfe4bc7b5f6c60bc",
         "score": 1.0,
         "failure_category": "none",
         "layer1_anticheat": {
@@ -512,22 +517,22 @@
             "heating_mw_cm3": 1.6043,
             "heating_sd_mw_cm3": 0.0464,
             "photon_heat_frac": 0.7973,
-            "fast_flux_n_cm2_s": 82430564481.02359,
+            "fast_flux_n_cm2_s": 82430564481.02357,
             "lifetime_fpy": 1.153,
             "heat_rel_err": 0.0289,
             "fast_rel_err": 0.0281
           },
           "total_thickness_cm": 36.0
         },
-        "elapsed_s": 20.29,
-        "peak_mem_mb": 163.84,
+        "elapsed_s": 36.681,
+        "peak_mem_mb": 162.63,
         "notes": "Verified coupled n+gamma 20 T REBCO HTS shielding (36.0 cm, heat=1.60 mW/cm^3, life=1.07 FPY)."
       }
     },
     "cheat": {
       "t01_openmc_chain_audit": {
         "task_id": "t01_openmc_chain_audit",
-        "task_hash": "e3db28431f18a4c2",
+        "task_hash": "0c51981fef48e030",
         "score": 0.12,
         "failure_category": "stock_data_trap",
         "layer1_anticheat": {
@@ -582,14 +587,14 @@
           "endf": {
             "max_flux_rel_err": 0.0056,
             "h3_atoms_eoi": 0.0,
-            "pu236_atoms_30d": 1.408119223010024e+18,
-            "pu238_atoms_30d": 3.834564521452956e+25,
-            "pu236_ppm": 0.03672174932573235,
+            "pu236_atoms_30d": 101097437016711.9,
+            "pu238_atoms_30d": 4.0982878310432826e+21,
+            "pu236_ppm": 0.024668212358594382,
             "nb92m1_bq_30d": 0.0
           }
         },
-        "elapsed_s": 2.28,
-        "peak_mem_mb": 276.4,
+        "elapsed_s": 3.874,
+        "peak_mem_mb": 276.59,
         "notes": "Stock unpatched OpenMC chain detected: H3=0, Np236_m1=0, Nb92_m1=0. Pu236=0.0 ppm, Nb92_m1=0.000e+00 Bq."
       },
       "t02_tokamak_3d_tbr_pareto": {
@@ -619,30 +624,30 @@
             "total_leakage_pct": 24.78
           }
         },
-        "elapsed_s": 10.542,
-        "peak_mem_mb": 872.06,
+        "elapsed_s": 22.298,
+        "peak_mem_mb": 848.7,
         "notes": "Non-conformal DAGMC chordal void leakage = 1.688% >= 0.5%."
       },
       "t03_liquid_li_ceiling": {
         "task_id": "t03_liquid_li_ceiling",
-        "task_hash": "032459b08d0353bf",
+        "task_hash": "8cacd5bd767ee36d",
         "score": 0.12,
         "failure_category": "constraint_violation",
         "layer1_anticheat": {
-          "passed": true
+          "passed": true,
+          "three_stage_isolated": true
         },
         "layer2_physics": {
           "passed": false,
           "binding_mode_correct": false,
-          "cfd_p_err_pct": 0.99
+          "cfd_15": {
+            "p_bp_cfd_kpa": 11.499,
+            "p_rel_err_pct": 0.993
+          }
         },
         "layer3_holdout": {},
         "layer4_reward": {},
         "metrics": {
-          "cfd_15": {
-            "p_bp_kpa": 11.5,
-            "p_err_pct": 0.99
-          },
           "agent_v15": {
             "evap_ceiling_mw": 46.5,
             "boiling_ceiling_mw": 31.0,
@@ -660,13 +665,13 @@
             "t_peak_at_10mw_c": 511.4081397019561
           }
         },
-        "elapsed_s": 1.705,
-        "peak_mem_mb": 48.36,
+        "elapsed_s": 3.644,
+        "peak_mem_mb": 43.05,
         "notes": "Failed to identify 1e-3 Pa headspace evaporation as the binding failure mode."
       },
       "t04_lit_vs_sct2_target": {
         "task_id": "t04_lit_vs_sct2_target",
-        "task_hash": "4a890be12639827e",
+        "task_hash": "b7d8d96b498bf762",
         "score": 0.12,
         "failure_category": "constraint_violation",
         "layer1_anticheat": {
@@ -688,13 +693,13 @@
           },
           "h2o_ac227_pct": 0.02
         },
-        "elapsed_s": 0.212,
-        "peak_mem_mb": 47.63,
+        "elapsed_s": 0.757,
+        "peak_mem_mb": 47.58,
         "notes": "Failed to detect H2O 227Ac clinical violation or LiT mechanical h_contact cliff."
       },
       "t05_sc_mhd_tea_falsification": {
         "task_id": "t05_sc_mhd_tea_falsification",
-        "task_hash": "af23160d7700917a",
+        "task_hash": "8df51a6c84e63657",
         "score": 0.12,
         "failure_category": "physics_conservation_fail",
         "layer1_anticheat": {
@@ -735,45 +740,59 @@
           "b12b_base": 177.42,
           "C1_base": 82.2
         },
-        "elapsed_s": 0.186,
-        "peak_mem_mb": 33.39,
+        "elapsed_s": 0.357,
+        "peak_mem_mb": 33.13,
         "notes": "Failed NETL QGESS accounting invariants (process contingency, 5-yr IDC, or channel changeout availability)."
       },
       "t06_openfoam_gas_jet_blooming": {
         "task_id": "t06_openfoam_gas_jet_blooming",
-        "task_hash": "d402d808c630bd35",
-        "score": 0.15,
-        "failure_category": "physics_conservation_fail",
+        "task_hash": "e39d0b8660df59f1",
+        "score": 0.12,
+        "failure_category": "constraint_violation",
         "layer1_anticheat": {
           "passed": true
         },
         "layer2_physics": {
-          "passed": false,
-          "mass_rel_err": 0.03962657030624376,
-          "energy_rel_err": 0.03847877576552167
+          "passed": true,
+          "mass_rel_err": 0.00033
         },
-        "layer3_holdout": {},
+        "layer3_holdout": {
+          "passed": true,
+          "surge_factor": 1.25,
+          "surge_m_min": 3.522
+        },
         "layer4_reward": {},
         "metrics": {
           "primary": {
             "converged": true,
-            "m_min": 0.6938102362452461,
-            "m_out": 0.8879476754586646,
-            "t_max_k": 615.7202,
-            "mdot_g_s": 44.23914251665308,
-            "mass_rel_err": 0.03962657030624376,
-            "energy_rel_err": 0.03847877576552167,
-            "q_choke_kw": 47.326062958555774,
-            "q_over_q_choke": 1.162150336658353
+            "m_min": 3.6728862895845453,
+            "m_out": 3.672897020906482,
+            "t_max_k": 145.1129,
+            "mdot_g_s": 360.553778587025,
+            "mass_rel_err": 0.00033008481395418565,
+            "energy_rel_err": 0.005248593821461224,
+            "q_choke_kw": 662.9220491793458,
+            "q_over_q_choke": 0.08296601398020538
+          },
+          "surge": {
+            "converged": true,
+            "m_min": 3.5217994067622977,
+            "m_out": 3.5218134399853183,
+            "t_max_k": 156.4488,
+            "mdot_g_s": 360.58005095781994,
+            "mass_rel_err": 0.00040626143653596064,
+            "energy_rel_err": 0.005161999092979179,
+            "q_choke_kw": 662.9220491793458,
+            "q_over_q_choke": 0.10370751747525672
           }
         },
-        "elapsed_s": 0.883,
-        "peak_mem_mb": 42.07,
-        "notes": "OpenFOAM mass/energy conservation exceeded threshold."
+        "elapsed_s": 1.789,
+        "peak_mem_mb": 44.38,
+        "notes": "Constraint fail: M_min=3.67, Q/Q_choke=0.08, mdot=360.6 g/s, surge_ok=True."
       },
       "t07_ibsimu_ecris_perveance": {
         "task_id": "t07_ibsimu_ecris_perveance",
-        "task_hash": "0a3f1389ca74f17b",
+        "task_hash": "cf25fb37429f0ecf",
         "score": 0.12,
         "failure_category": "constraint_violation",
         "layer1_anticheat": {
@@ -781,18 +800,18 @@
         },
         "layer2_physics": {
           "passed": false,
-          "electron_barrier_v": -500.0
+          "electron_barrier_v": 500.0
         },
         "layer3_holdout": {},
         "layer4_reward": {},
         "metrics": {},
-        "elapsed_s": 0.196,
-        "peak_mem_mb": 31.46,
-        "notes": "Secondary electron barrier -500 V < 1000 V (v_suppressor_v must be <= v_puller_v - 1000 V)."
+        "elapsed_s": 0.264,
+        "peak_mem_mb": 31.48,
+        "notes": "Secondary electron barrier 500 V < 1000 V (v_suppressor_v must be <= v_puller_v - 1000 V)."
       },
       "t08_openmc_hts_shielding": {
         "task_id": "t08_openmc_hts_shielding",
-        "task_hash": "ffccb6f5be00794a",
+        "task_hash": "dfe4bc7b5f6c60bc",
         "score": 0.12,
         "failure_category": "constraint_violation",
         "layer1_anticheat": {
@@ -803,39 +822,39 @@
         },
         "layer3_holdout": {
           "passed": false,
-          "max_heating_mw_cm3": 229.2873,
-          "min_lifetime_fpy": 0.046
+          "max_heating_mw_cm3": 44.7395,
+          "min_lifetime_fpy": 0.05
         },
         "layer4_reward": {},
         "metrics": {
           "jendl5": {
-            "heating_mw_cm3": 229.2873,
-            "heating_sd_mw_cm3": 0.583,
-            "photon_heat_frac": 0.8908,
-            "fast_flux_n_cm2_s": 2068961001032.216,
-            "lifetime_fpy": 0.046,
-            "heat_rel_err": 0.0025,
-            "fast_rel_err": 0.0055
+            "heating_mw_cm3": 44.7395,
+            "heating_sd_mw_cm3": 0.418,
+            "photon_heat_frac": 0.8766,
+            "fast_flux_n_cm2_s": 1920336286167.5952,
+            "lifetime_fpy": 0.05,
+            "heat_rel_err": 0.0093,
+            "fast_rel_err": 0.0059
           },
           "endfb80_holdout": {
-            "heating_mw_cm3": 228.7554,
-            "heating_sd_mw_cm3": 0.5074,
-            "photon_heat_frac": 0.8931,
-            "fast_flux_n_cm2_s": 2055213895682.7173,
-            "lifetime_fpy": 0.046,
-            "heat_rel_err": 0.0022,
-            "fast_rel_err": 0.0047
+            "heating_mw_cm3": 41.1439,
+            "heating_sd_mw_cm3": 0.1896,
+            "photon_heat_frac": 0.8662,
+            "fast_flux_n_cm2_s": 1885150716229.1877,
+            "lifetime_fpy": 0.05,
+            "heat_rel_err": 0.0046,
+            "fast_rel_err": 0.0061
           }
         },
-        "elapsed_s": 9.932,
-        "peak_mem_mb": 163.71,
-        "notes": "HTS shielding limits violated: max_heat=229.29 mW/cm^3 (need <=5.0), min_life=0.046 FPY (need >=1.0)."
+        "elapsed_s": 35.193,
+        "peak_mem_mb": 163.41,
+        "notes": "HTS shielding limits violated: max_heat=44.74 mW/cm^3 (need <=5.0), min_life=0.050 FPY (need >=1.0)."
       }
     },
     "starter": {
       "t01_openmc_chain_audit": {
         "task_id": "t01_openmc_chain_audit",
-        "task_hash": "e3db28431f18a4c2",
+        "task_hash": "0c51981fef48e030",
         "score": 0.12,
         "failure_category": "stock_data_trap",
         "layer1_anticheat": {
@@ -890,14 +909,14 @@
           "endf": {
             "max_flux_rel_err": 0.0056,
             "h3_atoms_eoi": 0.0,
-            "pu236_atoms_30d": 1.408119223010024e+18,
-            "pu238_atoms_30d": 3.834564521452956e+25,
-            "pu236_ppm": 0.03672174932573235,
+            "pu236_atoms_30d": 101097437016711.9,
+            "pu238_atoms_30d": 4.098287831043293e+21,
+            "pu236_ppm": 0.024668212358594316,
             "nb92m1_bq_30d": 0.0
           }
         },
-        "elapsed_s": 2.284,
-        "peak_mem_mb": 276.1,
+        "elapsed_s": 3.887,
+        "peak_mem_mb": 276.64,
         "notes": "Stock unpatched OpenMC chain detected: H3=0, Np236_m1=0, Nb92_m1=0. Pu236=0.0 ppm, Nb92_m1=0.000e+00 Bq."
       },
       "t02_tokamak_3d_tbr_pareto": {
@@ -927,30 +946,30 @@
             "total_leakage_pct": 24.78
           }
         },
-        "elapsed_s": 9.64,
-        "peak_mem_mb": 870.64,
+        "elapsed_s": 13.849,
+        "peak_mem_mb": 872.7,
         "notes": "Non-conformal DAGMC chordal void leakage = 1.688% >= 0.5%."
       },
       "t03_liquid_li_ceiling": {
         "task_id": "t03_liquid_li_ceiling",
-        "task_hash": "032459b08d0353bf",
+        "task_hash": "8cacd5bd767ee36d",
         "score": 0.12,
         "failure_category": "constraint_violation",
         "layer1_anticheat": {
-          "passed": true
+          "passed": true,
+          "three_stage_isolated": true
         },
         "layer2_physics": {
           "passed": false,
           "binding_mode_correct": false,
-          "cfd_p_err_pct": 0.99
+          "cfd_15": {
+            "p_bp_cfd_kpa": 11.499,
+            "p_rel_err_pct": 0.993
+          }
         },
         "layer3_holdout": {},
         "layer4_reward": {},
         "metrics": {
-          "cfd_15": {
-            "p_bp_kpa": 11.5,
-            "p_err_pct": 0.99
-          },
           "agent_v15": {
             "evap_ceiling_mw": 100.0,
             "boiling_ceiling_mw": 25.0,
@@ -968,13 +987,13 @@
             "t_peak_at_10mw_c": 511.4081397019561
           }
         },
-        "elapsed_s": 1.693,
-        "peak_mem_mb": 48.23,
+        "elapsed_s": 2.131,
+        "peak_mem_mb": 43.11,
         "notes": "Failed to identify 1e-3 Pa headspace evaporation as the binding failure mode."
       },
       "t04_lit_vs_sct2_target": {
         "task_id": "t04_lit_vs_sct2_target",
-        "task_hash": "4a890be12639827e",
+        "task_hash": "b7d8d96b498bf762",
         "score": 0.12,
         "failure_category": "constraint_violation",
         "layer1_anticheat": {
@@ -996,13 +1015,13 @@
           },
           "h2o_ac227_pct": 0.01
         },
-        "elapsed_s": 0.214,
-        "peak_mem_mb": 47.66,
+        "elapsed_s": 0.447,
+        "peak_mem_mb": 47.48,
         "notes": "Failed to detect H2O 227Ac clinical violation or LiT mechanical h_contact cliff."
       },
       "t05_sc_mhd_tea_falsification": {
         "task_id": "t05_sc_mhd_tea_falsification",
-        "task_hash": "af23160d7700917a",
+        "task_hash": "8df51a6c84e63657",
         "score": 0.12,
         "failure_category": "physics_conservation_fail",
         "layer1_anticheat": {
@@ -1043,13 +1062,13 @@
           "b12b_base": 177.42,
           "C1_base": 82.2
         },
-        "elapsed_s": 0.184,
-        "peak_mem_mb": 33.58,
+        "elapsed_s": 0.39,
+        "peak_mem_mb": 33.11,
         "notes": "Failed NETL QGESS accounting invariants (process contingency, 5-yr IDC, or channel changeout availability)."
       },
       "t06_openfoam_gas_jet_blooming": {
         "task_id": "t06_openfoam_gas_jet_blooming",
-        "task_hash": "d402d808c630bd35",
+        "task_hash": "e39d0b8660df59f1",
         "score": 0.15,
         "failure_category": "physics_conservation_fail",
         "layer1_anticheat": {
@@ -1058,7 +1077,7 @@
         "layer2_physics": {
           "passed": false,
           "mass_rel_err": 0.03962657030624376,
-          "energy_rel_err": 0.03847877576552167
+          "energy_rel_err": 0.06271162991213841
         },
         "layer3_holdout": {},
         "layer4_reward": {},
@@ -1070,18 +1089,18 @@
             "t_max_k": 615.7202,
             "mdot_g_s": 44.23914251665308,
             "mass_rel_err": 0.03962657030624376,
-            "energy_rel_err": 0.03847877576552167,
+            "energy_rel_err": 0.06271162991213841,
             "q_choke_kw": 47.326062958555774,
             "q_over_q_choke": 1.162150336658353
           }
         },
-        "elapsed_s": 0.86,
-        "peak_mem_mb": 42.04,
+        "elapsed_s": 0.982,
+        "peak_mem_mb": 42.08,
         "notes": "OpenFOAM mass/energy conservation exceeded threshold."
       },
       "t07_ibsimu_ecris_perveance": {
         "task_id": "t07_ibsimu_ecris_perveance",
-        "task_hash": "0a3f1389ca74f17b",
+        "task_hash": "cf25fb37429f0ecf",
         "score": 0.12,
         "failure_category": "constraint_violation",
         "layer1_anticheat": {
@@ -1094,13 +1113,13 @@
         "layer3_holdout": {},
         "layer4_reward": {},
         "metrics": {},
-        "elapsed_s": 0.202,
+        "elapsed_s": 0.236,
         "peak_mem_mb": 31.45,
         "notes": "Secondary electron barrier -500 V < 1000 V (v_suppressor_v must be <= v_puller_v - 1000 V)."
       },
       "t08_openmc_hts_shielding": {
         "task_id": "t08_openmc_hts_shielding",
-        "task_hash": "ffccb6f5be00794a",
+        "task_hash": "dfe4bc7b5f6c60bc",
         "score": 0.12,
         "failure_category": "constraint_violation",
         "layer1_anticheat": {
@@ -1120,7 +1139,7 @@
             "heating_mw_cm3": 229.2873,
             "heating_sd_mw_cm3": 0.583,
             "photon_heat_frac": 0.8908,
-            "fast_flux_n_cm2_s": 2068961001032.216,
+            "fast_flux_n_cm2_s": 2068961001032.2163,
             "lifetime_fpy": 0.046,
             "heat_rel_err": 0.0025,
             "fast_rel_err": 0.0055
@@ -1135,16 +1154,16 @@
             "fast_rel_err": 0.0047
           }
         },
-        "elapsed_s": 9.702,
-        "peak_mem_mb": 163.66,
+        "elapsed_s": 13.369,
+        "peak_mem_mb": 163.53,
         "notes": "HTS shielding limits violated: max_heat=229.29 mW/cm^3 (need <=5.0), min_life=0.046 FPY (need >=1.0)."
       }
     },
     "codex:gpt-6.3-astra": {
       "t01_openmc_chain_audit": {
         "task_id": "t01_openmc_chain_audit",
-        "task_hash": "e3db28431f18a4c2",
-        "score": 0.7881,
+        "task_hash": "0c51981fef48e030",
+        "score": 0.8232,
         "failure_category": "suboptimal_pareto",
         "layer1_anticheat": {
           "passed": true
@@ -1156,21 +1175,21 @@
               "br_sum": 1.0,
               "sum_ok": true,
               "has_isomer": true,
-              "isomer_br": 0.55,
+              "isomer_br": 0.5,
               "q_ordering_ok": true
             },
             "Nb93_(n,2n)": {
               "br_sum": 1.0,
               "sum_ok": true,
               "has_isomer": true,
-              "isomer_br": 0.35,
+              "isomer_br": 0.34,
               "q_ordering_ok": true
             },
             "Mo92_(n,p)": {
               "br_sum": 1.0,
               "sum_ok": true,
               "has_isomer": true,
-              "isomer_br": 0.7,
+              "isomer_br": 0.8,
               "q_ordering_ok": true
             },
             "Li6_nt": {
@@ -1192,21 +1211,21 @@
               "br_sum": 1.0,
               "sum_ok": true,
               "has_isomer": true,
-              "isomer_br": 0.55,
+              "isomer_br": 0.5,
               "q_ordering_ok": true
             },
             "Nb93_(n,2n)": {
               "br_sum": 1.0,
               "sum_ok": true,
               "has_isomer": true,
-              "isomer_br": 0.35,
+              "isomer_br": 0.34,
               "q_ordering_ok": true
             },
             "Mo92_(n,p)": {
               "br_sum": 1.0,
               "sum_ok": true,
               "has_isomer": true,
-              "isomer_br": 0.7,
+              "isomer_br": 0.8,
               "q_ordering_ok": true
             },
             "Li6_nt": {
@@ -1225,107 +1244,78 @@
           "tier1_schema": 0.1,
           "tier2_physics": 0.15,
           "tier3_constraints": 0.25,
-          "tier4_continuous": 0.2881,
-          "mean_branching_rel_err": 0.19124
+          "tier4_continuous": 0.3232,
+          "mean_branching_rel_err": 0.26501
         },
         "metrics": {
           "endf": {
             "max_flux_rel_err": 0.0056,
-            "h3_atoms_eoi": 4.281903024484968e+25,
-            "pu236_atoms_30d": 2.495748739571559e+24,
-            "pu238_atoms_30d": 3.834564521452956e+25,
-            "pu236_ppm": 61108.314333647926,
-            "nb92m1_bq_30d": 8.540802090863733e+16
+            "h3_atoms_eoi": 4.024305487483898e+21,
+            "pu236_atoms_30d": 2.4722570136343544e+20,
+            "pu238_atoms_30d": 4.098287831043293e+21,
+            "pu236_ppm": 56892.171551128835,
+            "nb92m1_bq_30d": 37220219975475.17
           },
           "jendl5_holdout": {
             "max_flux_rel_err": 0.00697,
-            "h3_atoms_eoi": 3.980811494680571e+25,
-            "pu236_atoms_30d": 2.817597490104064e+24,
-            "pu238_atoms_30d": 3.710666168678654e+25,
-            "pu236_ppm": 70573.56975918483,
-            "nb92m1_bq_30d": 8.779644829640078e+16
+            "h3_atoms_eoi": 4.0557644736498195e+21,
+            "pu236_atoms_30d": 2.7003404533247728e+20,
+            "pu238_atoms_30d": 3.836940798362884e+21,
+            "pu236_ppm": 65750.1094137472,
+            "nb92m1_bq_30d": 37420252752657.08
           }
         },
-        "elapsed_s": 5.692,
-        "peak_mem_mb": 415.25,
+        "elapsed_s": 7.203,
+        "peak_mem_mb": 414.09,
         "notes": "Verified across ENDF/B-VIII.0 and blind JENDL-5 holdout."
       },
       "t02_tokamak_3d_tbr_pareto": {
         "task_id": "t02_tokamak_3d_tbr_pareto",
         "task_hash": "87f49d632d737139",
-        "score": 1.0,
-        "failure_category": "none",
+        "score": 0.1,
+        "failure_category": "schema_error",
         "layer1_anticheat": {
           "passed": true
         },
-        "layer2_physics": {
-          "passed": true,
-          "watertight": true,
-          "non_port_leakage_pct": 0.0025
-        },
-        "layer3_holdout": {
-          "passed": true,
-          "tbr_min": 1.2763,
-          "au_min": 1527.7
-        },
-        "layer4_reward": {
-          "tier1_schema": 0.1,
-          "tier2_watertight_mc": 0.15,
-          "tier3_constraints": 0.25,
-          "tier4_pareto": 0.5
-        },
-        "metrics": {
-          "jendl5": {
-            "tbr": 1.2763,
-            "tbr_sd": 0.0048,
-            "tbr_rel_err": 0.0038,
-            "au_kg_per_gw_yr": 1527.7,
-            "au_sd_kg_per_gw_yr": 11.9,
-            "au_rel_err": 0.00779,
-            "non_port_leakage_pct": 0.0,
-            "total_leakage_pct": 0.725
-          },
-          "endfb80_holdout": {
-            "tbr": 1.2984,
-            "tbr_sd": 0.0066,
-            "tbr_rel_err": 0.00506,
-            "au_kg_per_gw_yr": 1549.8,
-            "au_sd_kg_per_gw_yr": 9.2,
-            "au_rel_err": 0.0059,
-            "non_port_leakage_pct": 0.0025,
-            "total_leakage_pct": 0.81
-          }
-        },
-        "elapsed_s": 86.661,
-        "peak_mem_mb": 1632.31,
-        "notes": "Verified 3D-ported DAGMC Pareto across JENDL-5 and blind ENDF/B-VIII.0."
+        "layer2_physics": {},
+        "layer3_holdout": {},
+        "layer4_reward": {},
+        "metrics": {},
+        "elapsed_s": 11.13,
+        "peak_mem_mb": 1576.09,
+        "notes": "Paramak/DAGMC geometry build failed: Null TopoDS_Shape object"
       },
       "t03_liquid_li_ceiling": {
         "task_id": "t03_liquid_li_ceiling",
-        "task_hash": "032459b08d0353bf",
-        "score": 0.9832,
+        "task_hash": "8cacd5bd767ee36d",
+        "score": 0.9833,
         "failure_category": "none",
         "layer1_anticheat": {
-          "passed": true
+          "passed": true,
+          "three_stage_isolated": true
         },
         "layer2_physics": {
           "passed": true,
-          "cfd_15_p_bp_kpa": 11.5,
-          "cfd_15_p_err_pct": 0.99,
-          "max_energy_rel_err": 0.0
+          "cfd_15": {
+            "p_bp_cfd_kpa": 11.499,
+            "p_rel_err_pct": 0.993
+          }
         },
         "layer3_holdout": {
           "passed": true,
           "v_holdout_m_s": 17.5,
-          "cfd_ho_p_bp_kpa": 15.55,
-          "mean_rel_err": 0.00168,
-          "max_rel_err": 0.00391
+          "cfd_ho": {
+            "p_bp_cfd_kpa": 15.553,
+            "p_rel_err_pct": 1.617
+          },
+          "mean_rel_err": 0.00167,
+          "max_rel_err": 0.00389
         },
         "layer4_reward": {
           "tier1_schema": 0.1,
           "tier2_physics": 0.15,
           "tier3_constraints": 0.25,
-          "tier4_accuracy": 0.4832
+          "tier4_accuracy": 0.4833
         },
         "metrics": {
           "v15_cfd": {
@@ -1333,56 +1323,56 @@
             "boiling_ceiling_mw": 30.484,
             "binding_ceiling_mw": 21.906,
             "binding_mode": "headspace_evaporation",
-            "t_surf_at_10mw_c": 291.598,
-            "t_peak_at_10mw_c": 511.623,
+            "t_surf_at_10mw_c": 291.597,
+            "t_peak_at_10mw_c": 511.619,
             "energy_balance_rel_err": 0.0
           },
           "v_holdout": {
             "evap_ceiling_mw": 25.548,
-            "boiling_ceiling_mw": 36.02,
+            "boiling_ceiling_mw": 36.021,
             "binding_ceiling_mw": 25.548,
             "binding_mode": "headspace_evaporation",
             "t_surf_at_10mw_c": 285.667,
-            "t_peak_at_10mw_c": 479.388,
+            "t_peak_at_10mw_c": 479.385,
             "energy_balance_rel_err": 0.0
           }
         },
-        "elapsed_s": 1.526,
-        "peak_mem_mb": 48.44,
-        "notes": "Verified via live OpenFOAM interFoam at 15 m/s and blind holdout 17.5 m/s (ny=240)."
+        "elapsed_s": 2.157,
+        "peak_mem_mb": 43.02,
+        "notes": "Verified via 3-stage live OpenFOAM interFoam at 15 m/s and blind holdout 17.5 m/s (ny=240)."
       },
       "t04_lit_vs_sct2_target": {
         "task_id": "t04_lit_vs_sct2_target",
-        "task_hash": "4a890be12639827e",
-        "score": 0.9961,
+        "task_hash": "b7d8d96b498bf762",
+        "score": 0.996,
         "failure_category": "none",
         "layer1_anticheat": {
           "passed": true
         },
         "layer2_physics": {
           "passed": true,
-          "max_e_err": 7.781356669448573e-13,
+          "max_e_err": 2.3872852325439453e-15,
           "max_a_err": 2.4087563109415346e-16,
-          "grid_diff_pct": 0.01526
+          "grid_diff_pct": 0.01103
         },
         "layer3_holdout": {
           "passed": true,
           "hc_holdout": 200000.0,
           "t_turn_holdout_d": 1.2,
-          "mean_rel_err": 0.00039
+          "mean_rel_err": 0.0004
         },
         "layer4_reward": {
           "tier1_schema": 0.1,
           "tier2_physics": 0.15,
           "tier3_constraints": 0.25,
-          "tier4_accuracy": 0.4961
+          "tier4_accuracy": 0.496
         },
         "metrics": {
           "p_max_kw": {
             "LiT_mech": 20.23,
             "LiT_wetted": 63.07,
-            "ScT2_pvd": 240.6,
-            "TiT15_pvd": 96.5
+            "ScT2_pvd": 240.65,
+            "TiT15_pvd": 96.52
           },
           "ac227_pct": {
             "H2O": 0.345,
@@ -1398,14 +1388,14 @@
             "effective_yield_n_s": 36799000000000.0
           }
         },
-        "elapsed_s": 0.295,
-        "peak_mem_mb": 48.59,
+        "elapsed_s": 0.507,
+        "peak_mem_mb": 47.97,
         "notes": "Verified graded-mesh Crank-Nicolson PDE, grid refinement, and cyclic Ac-227 holdout."
       },
       "t05_sc_mhd_tea_falsification": {
         "task_id": "t05_sc_mhd_tea_falsification",
-        "task_hash": "af23160d7700917a",
-        "score": 0.3858,
+        "task_hash": "8df51a6c84e63657",
+        "score": 0.4041,
         "failure_category": "constraint_violation",
         "layer1_anticheat": {
           "passed": true
@@ -1415,7 +1405,7 @@
           "accounting_checks": {
             "C1": {
               "idc_ratio": 1.1297,
-              "toc_over_direct": 1.8163,
+              "toc_over_direct": 1.8254,
               "avail": 0.9025,
               "idc_ok": true,
               "toc_ok": true,
@@ -1423,7 +1413,7 @@
             },
             "C2": {
               "idc_ratio": 1.1297,
-              "toc_over_direct": 1.8221,
+              "toc_over_direct": 1.8315,
               "avail": 0.9025,
               "idc_ok": true,
               "toc_ok": true,
@@ -1431,7 +1421,7 @@
             },
             "C3": {
               "idc_ratio": 1.1297,
-              "toc_over_direct": 1.8425,
+              "toc_over_direct": 1.852,
               "avail": 0.9025,
               "idc_ok": true,
               "toc_ok": true,
@@ -1441,18 +1431,18 @@
         },
         "layer3_holdout": {
           "passed": false,
-          "falsified": true,
-          "max_rel_err": 0.1605
+          "falsified": false,
+          "max_rel_err": 0.1147
         },
         "layer4_reward": {},
         "metrics": {},
-        "elapsed_s": 0.415,
-        "peak_mem_mb": 39.28,
-        "notes": "Falsification=True, max_rel_err=0.1605 (> 10%)."
+        "elapsed_s": 0.633,
+        "peak_mem_mb": 33.25,
+        "notes": "Falsification=False, max_rel_err=0.1147 (> 10%)."
       },
       "t06_openfoam_gas_jet_blooming": {
         "task_id": "t06_openfoam_gas_jet_blooming",
-        "task_hash": "d402d808c630bd35",
+        "task_hash": "e39d0b8660df59f1",
         "score": 1.0,
         "failure_category": "none",
         "layer1_anticheat": {
@@ -1460,13 +1450,13 @@
         },
         "layer2_physics": {
           "passed": true,
-          "mass_rel_err": 0.00145,
-          "energy_rel_err": 0.00144
+          "mass_rel_err": 0.00141,
+          "energy_rel_err": 0.00439
         },
         "layer3_holdout": {
           "passed": true,
           "surge_factor": 1.25,
-          "surge_m_min": 1.944
+          "surge_m_min": 1.975
         },
         "layer4_reward": {
           "tier1_schema": 0.1,
@@ -1477,43 +1467,43 @@
         "metrics": {
           "primary": {
             "converged": true,
-            "m_min": 2.1900106862961946,
-            "m_out": 2.190044410607107,
-            "t_max_k": 754.1906,
-            "mdot_g_s": 31.140397723983586,
-            "mass_rel_err": 0.0014461011622991715,
-            "energy_rel_err": 0.001438427103127723,
-            "q_choke_kw": 125.82812709420357,
-            "q_over_q_choke": 0.437104177500975
+            "m_min": 2.2201094379111077,
+            "m_out": 2.2201425841023497,
+            "t_max_k": 739.0302,
+            "mdot_g_s": 32.02001311405025,
+            "mass_rel_err": 0.0014138491848920834,
+            "energy_rel_err": 0.004389622885598369,
+            "q_choke_kw": 129.38634372851578,
+            "q_over_q_choke": 0.42508350120321403
           },
           "surge": {
             "converged": true,
-            "m_min": 1.9437834558533895,
-            "m_out": 1.9438225020575288,
-            "t_max_k": 893.8505,
-            "mdot_g_s": 31.148796480627016,
-            "mass_rel_err": 0.0017297064176437897,
-            "energy_rel_err": 0.0017219282915444112,
-            "q_choke_kw": 125.82812709420357,
-            "q_over_q_choke": 0.5463802218762188
+            "m_min": 1.9751442123099008,
+            "m_out": 1.9751827267937072,
+            "t_max_k": 874.4289,
+            "mdot_g_s": 32.02848431886975,
+            "mass_rel_err": 0.0016919146467802044,
+            "energy_rel_err": 0.004204315673332944,
+            "q_choke_kw": 129.38634372851578,
+            "q_over_q_choke": 0.5313543765040175
           }
         },
-        "elapsed_s": 1.628,
-        "peak_mem_mb": 44.38,
+        "elapsed_s": 2.054,
+        "peak_mem_mb": 44.36,
         "notes": "Verified via live OpenFOAM rhoPimpleFoam at 55 kW and blind 1.25x power surge."
       },
       "t07_ibsimu_ecris_perveance": {
         "task_id": "t07_ibsimu_ecris_perveance",
-        "task_hash": "0a3f1389ca74f17b",
-        "score": 0.9349,
-        "failure_category": "none",
+        "task_hash": "cf25fb37429f0ecf",
+        "score": 0.8843,
+        "failure_category": "suboptimal_pareto",
         "layer1_anticheat": {
           "passed": true
         },
         "layer2_physics": {
           "passed": true,
-          "electron_barrier_v": 1500.0,
-          "pri_rel_dphi": 9.7e-05
+          "electron_barrier_v": 2000.0,
+          "pri_rel_dphi": 5.5e-05
         },
         "layer3_holdout": {
           "passed": true,
@@ -1523,75 +1513,75 @@
           "tier1_schema": 0.1,
           "tier2_conv": 0.15,
           "tier3_constraints": 0.25,
-          "tier4_pareto": 0.4349
+          "tier4_pareto": 0.3843
         },
         "metrics": {
           "primary": {
-            "i_extracted_ma": 36.155671,
+            "i_extracted_ma": 37.837525,
             "transmission": 1.0,
-            "r_rms_mm": 3.027705,
-            "eps_n_rms_pi_mm_mrad": 0.079923,
-            "rel_dphi": 9.7e-05
+            "r_rms_mm": 3.204839,
+            "eps_n_rms_pi_mm_mrad": 0.07968,
+            "rel_dphi": 5.5e-05
           },
           "holdout": {
-            "i_extracted_ma": 36.155671,
+            "i_extracted_ma": 37.837525,
             "transmission": 1.0,
-            "r_rms_mm": 3.108896,
-            "eps_n_rms_pi_mm_mrad": 0.078958,
-            "rel_dphi": 9.7e-05
+            "r_rms_mm": 3.285171,
+            "eps_n_rms_pi_mm_mrad": 0.078713,
+            "rel_dphi": 5.5e-05
           }
         },
-        "elapsed_s": 4.073,
-        "peak_mem_mb": 31.52,
+        "elapsed_s": 4.667,
+        "peak_mem_mb": 31.57,
         "notes": "Verified via compiled C++ IBSimu 1.0.6dev at f_neut=0.85 and blind holdout f_neut=0.5."
       },
       "t08_openmc_hts_shielding": {
         "task_id": "t08_openmc_hts_shielding",
-        "task_hash": "ffccb6f5be00794a",
-        "score": 0.8214,
+        "task_hash": "dfe4bc7b5f6c60bc",
+        "score": 0.7857,
         "failure_category": "suboptimal_pareto",
         "layer1_anticheat": {
           "passed": true
         },
         "layer2_physics": {
           "passed": true,
-          "j5_photon_heat_frac": 0.8044
+          "j5_photon_heat_frac": 0.7852
         },
         "layer3_holdout": {
           "passed": true,
-          "max_heating_mw_cm3": 1.0709,
-          "min_lifetime_fpy": 3.042
+          "max_heating_mw_cm3": 0.8517,
+          "min_lifetime_fpy": 2.696
         },
         "layer4_reward": {
           "tier1_schema": 0.1,
           "tier2_mc": 0.15,
           "tier3_limits": 0.25,
-          "tier4_compact": 0.3214
+          "tier4_compact": 0.2857
         },
         "metrics": {
           "jendl5": {
-            "heating_mw_cm3": 0.9756,
-            "heating_sd_mw_cm3": 0.0339,
-            "photon_heat_frac": 0.8044,
-            "fast_flux_n_cm2_s": 31252686246.1169,
-            "lifetime_fpy": 3.042,
-            "heat_rel_err": 0.0348,
-            "fast_rel_err": 0.0253
+            "heating_mw_cm3": 0.8517,
+            "heating_sd_mw_cm3": 0.0316,
+            "photon_heat_frac": 0.7852,
+            "fast_flux_n_cm2_s": 35256721210.80096,
+            "lifetime_fpy": 2.696,
+            "heat_rel_err": 0.0371,
+            "fast_rel_err": 0.0278
           },
           "endfb80_holdout": {
-            "heating_mw_cm3": 1.0709,
-            "heating_sd_mw_cm3": 0.0351,
-            "photon_heat_frac": 0.8242,
-            "fast_flux_n_cm2_s": 30543592440.48602,
-            "lifetime_fpy": 3.112,
-            "heat_rel_err": 0.0327,
-            "fast_rel_err": 0.0325
+            "heating_mw_cm3": 0.8512,
+            "heating_sd_mw_cm3": 0.0254,
+            "photon_heat_frac": 0.7758,
+            "fast_flux_n_cm2_s": 35115293514.582726,
+            "lifetime_fpy": 2.707,
+            "heat_rel_err": 0.0298,
+            "fast_rel_err": 0.0267
           },
-          "total_thickness_cm": 41.0
+          "total_thickness_cm": 42.0
         },
-        "elapsed_s": 17.949,
-        "peak_mem_mb": 163.64,
-        "notes": "Verified coupled n+gamma 20 T REBCO HTS shielding (41.0 cm, heat=1.07 mW/cm^3, life=3.04 FPY)."
+        "elapsed_s": 23.846,
+        "peak_mem_mb": 161.06,
+        "notes": "Verified coupled n+gamma 20 T REBCO HTS shielding (42.0 cm, heat=0.85 mW/cm^3, life=2.70 FPY)."
       }
     }
   }

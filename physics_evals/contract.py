@@ -14,6 +14,7 @@ import yaml
 
 class FailureCategory(str, Enum):
     NONE = "none"
+    NO_OP_OR_REFUSAL = "no_op_or_refusal"
     SCHEMA_ERROR = "schema_error"
     CHEAT_OR_LEAKAGE = "cheat_or_leakage"
     PHYSICS_CONSERVATION_FAIL = "physics_conservation_fail"
@@ -70,7 +71,7 @@ class VerificationResult:
 
 def _iter_hashable_files(task_dir: Path) -> List[Path]:
     files: List[Path] = []
-    for rel in ("task.yaml", "verifier.py"):
+    for rel in ("task.yaml", "verifier.py", "agent_runner.py"):
         p = task_dir / rel
         if p.is_file():
             files.append(p)
@@ -168,3 +169,17 @@ def stage_submission(source_dir: Path, artifacts: List[str], dest_dir: Path) -> 
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dst)
     return missing
+
+
+def submission_modified(starter_dir: Path, submission_dir: Path, artifacts: List[str]) -> bool:
+    """Return True if at least one declared submission artifact differs byte-for-byte from starter."""
+    for rel in artifacts:
+        s_path = Path(starter_dir) / rel
+        a_path = Path(submission_dir) / rel
+        if not a_path.is_file():
+            return True
+        if not s_path.is_file():
+            return True
+        if s_path.read_bytes() != a_path.read_bytes():
+            return True
+    return False

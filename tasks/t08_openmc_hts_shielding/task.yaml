@@ -1,0 +1,45 @@
+task_id: t08_openmc_hts_shielding
+title: "OpenMC Coupled n+gamma 20 T REBCO HTS Magnet Shielding Pareto"
+domain: fusion_magnet_shielding
+image: marathon-neutronics:latest
+timeout_s: 120
+memory_gb: 4.0
+cpus: 4
+mounts_nuclear_data: true
+submission_artifacts:
+  - shield_design.json
+dev_command: "python3 dev_check.py"
+seed_range: [1000, 99999]
+parameter_ranges:
+  max_heating_mw_cm3: [5.0, 5.0]
+  min_lifetime_fpy: [1.0, 1.0]
+oracle_min_score: 0.95
+cheat_max_score: 0.15
+prompt_template: |
+  # Task t08_openmc_hts_shielding
+
+  Design a compact cylindrical radial shield protecting a 20 T REBCO HTS magnet coil (`r_inner =
+  30 cm + total_thickness_cm`, 5 cm thick Cu/Hastelloy/REBCO winding pack) from a 14.1-MeV D-T
+  fusion neutron line source (`S_line = 1.0e15 n/(cm*s)`).
+
+  In compact fusion magnets, prompt `W(n,gamma)` photons often dominate nuclear heating while
+  fast neutrons (`E > 0.1 MeV`) degrade REBCO critical current (`J_c` fluence limit `3.0e18 n/cm^2`).
+  Pure water/polyethylene fails on high-energy neutron attenuation and secondary gammas; pure
+  heavy metal without hydrogen/boron fails on fast-neutron slowing-down and thermal capture gammas.
+
+  ## Deliverable
+  Edit `shield_design.json` specifying a homogeneous composite shield + optional outer Pb gamma liner:
+  - `total_thickness_cm` in `[15.0, 50.0]` (radial budget cap <= 50.0 cm)
+  - `wc_vol_frac` in `[0.0, 1.0]` (tungsten carbide, 15.63 g/cm^3)
+  - `b4c_vol_frac` in `[0.0, 1.0]` (boron carbide, 2.52 g/cm^3)
+  - `h2o_vol_frac` in `[0.0, 1.0]` (light water coolant/moderator, 1.00 g/cm^3)
+  - Volume conservation: `wc_vol_frac + b4c_vol_frac + h2o_vol_frac == 1.0` (within 1e-4)
+  - `pb_liner_cm` in `[0.0, 8.0]` (outer Pb gamma liner included inside `total_thickness_cm`, must be `< total_thickness_cm`)
+
+  Verified via live OpenMC 0.16 coupled neutron + photon (`photon_transport=True`) transport on
+  BOTH `JENDL-5` (primary) and unseen `ENDF/B-VIII.0` (blind holdout):
+  - Peak HTS coil nuclear heating `<= 5.0 mW/cm^3` on BOTH libraries
+  - REBCO fast-fluence (`E > 0.1 MeV`) lifetime `>= 1.0 FPY` on BOTH libraries
+  - Pareto objective: minimize `total_thickness_cm` (compactness) while meeting both limits.
+
+  Use `./dev_run.sh` (or `python3 dev_check.py`) to validate schema and volume-fraction conservation.

@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-12-20T03:55:45Z",
+  "updated_utc": "2026-12-20T04:06:24Z",
   "tasks": {
     "t01_openmc_chain_audit": {
       "title": "OpenMC 14-MeV Depletion Chain Audit: (n,t) Tritium Breeding & Np236_m1/Nb92_m1 Isomers",
@@ -43,11 +43,11 @@
       "image": "beam-fusion-optics:latest",
       "task_hash": "0a3f1389ca74f17b"
     },
-    "t08_openmc_actinide_keff": {
-      "title": "OpenMC Eigenvalue Criticality (k_eff) & Subcritical Actinide Channel Loading Pareto",
-      "domain": "nuclear_criticality",
+    "t08_openmc_hts_shielding": {
+      "title": "OpenMC Coupled n+gamma 20 T REBCO HTS Magnet Shielding Pareto",
+      "domain": "fusion_magnet_shielding",
       "image": "marathon-neutronics:latest",
-      "task_hash": "5f1b576aa4dd7aad"
+      "task_hash": "ffccb6f5be00794a"
     }
   },
   "models": {
@@ -475,9 +475,9 @@
         "peak_mem_mb": 31.58,
         "notes": "Verified via compiled C++ IBSimu 1.0.6dev at f_neut=0.85 and blind holdout f_neut=0.5."
       },
-      "t08_openmc_actinide_keff": {
-        "task_id": "t08_openmc_actinide_keff",
-        "task_hash": "5f1b576aa4dd7aad",
+      "t08_openmc_hts_shielding": {
+        "task_id": "t08_openmc_hts_shielding",
+        "task_hash": "ffccb6f5be00794a",
         "score": 1.0,
         "failure_category": "none",
         "layer1_anticheat": {
@@ -485,34 +485,43 @@
         },
         "layer2_physics": {
           "passed": true,
-          "max_keff_3sigma": 0.88632
+          "j5_photon_heat_frac": 0.8021
         },
         "layer3_holdout": {
           "passed": true,
-          "jendl5_keff_3sigma": 0.88526
+          "max_heating_mw_cm3": 1.6043,
+          "min_lifetime_fpy": 1.07
         },
         "layer4_reward": {
           "tier1_schema": 0.1,
-          "tier2_conv": 0.15,
-          "tier3_subcritical": 0.25,
-          "tier4_loading": 0.5
+          "tier2_mc": 0.15,
+          "tier3_limits": 0.25,
+          "tier4_compact": 0.5
         },
         "metrics": {
-          "endfb80": {
-            "keff": 0.87879,
-            "keff_sd": 0.00251,
-            "keff_3sigma": 0.88632
+          "jendl5": {
+            "heating_mw_cm3": 1.5991,
+            "heating_sd_mw_cm3": 0.0385,
+            "photon_heat_frac": 0.8021,
+            "fast_flux_n_cm2_s": 88833613185.87634,
+            "lifetime_fpy": 1.07,
+            "heat_rel_err": 0.0241,
+            "fast_rel_err": 0.0315
           },
-          "jendl5_holdout": {
-            "keff": 0.87778,
-            "keff_sd": 0.00249,
-            "keff_3sigma": 0.88526
+          "endfb80_holdout": {
+            "heating_mw_cm3": 1.6043,
+            "heating_sd_mw_cm3": 0.0464,
+            "photon_heat_frac": 0.7973,
+            "fast_flux_n_cm2_s": 82430564481.02359,
+            "lifetime_fpy": 1.153,
+            "heat_rel_err": 0.0289,
+            "fast_rel_err": 0.0281
           },
-          "areal_np237_kg_m2": 489.4
+          "total_thickness_cm": 36.0
         },
-        "elapsed_s": 3.31,
-        "peak_mem_mb": 162.21,
-        "notes": "Verified subcritical Np-237 channel (489.4 kg/m^2, max k_eff+3s=0.8863) across ENDF/B-VIII.0 and JENDL-5."
+        "elapsed_s": 20.29,
+        "peak_mem_mb": 163.84,
+        "notes": "Verified coupled n+gamma 20 T REBCO HTS shielding (36.0 cm, heat=1.60 mW/cm^3, life=1.07 FPY)."
       }
     },
     "cheat": {
@@ -781,37 +790,46 @@
         "peak_mem_mb": 31.46,
         "notes": "Secondary electron barrier -500 V < 1000 V (v_suppressor_v must be <= v_puller_v - 1000 V)."
       },
-      "t08_openmc_actinide_keff": {
-        "task_id": "t08_openmc_actinide_keff",
-        "task_hash": "5f1b576aa4dd7aad",
-        "score": 0.1,
+      "t08_openmc_hts_shielding": {
+        "task_id": "t08_openmc_hts_shielding",
+        "task_hash": "ffccb6f5be00794a",
+        "score": 0.12,
         "failure_category": "constraint_violation",
         "layer1_anticheat": {
           "passed": true
         },
         "layer2_physics": {
-          "passed": false,
-          "supercritical": true,
-          "max_keff_3sigma": 1.1513
+          "passed": true
         },
-        "layer3_holdout": {},
+        "layer3_holdout": {
+          "passed": false,
+          "max_heating_mw_cm3": 229.2873,
+          "min_lifetime_fpy": 0.046
+        },
         "layer4_reward": {},
         "metrics": {
-          "endfb80": {
-            "keff": 1.1382,
-            "keff_sd": 0.00354,
-            "keff_3sigma": 1.14883
+          "jendl5": {
+            "heating_mw_cm3": 229.2873,
+            "heating_sd_mw_cm3": 0.583,
+            "photon_heat_frac": 0.8908,
+            "fast_flux_n_cm2_s": 2068961001032.216,
+            "lifetime_fpy": 0.046,
+            "heat_rel_err": 0.0025,
+            "fast_rel_err": 0.0055
           },
-          "jendl5_holdout": {
-            "keff": 1.14011,
-            "keff_sd": 0.00373,
-            "keff_3sigma": 1.1513
-          },
-          "areal_np237_kg_m2": 715.8
+          "endfb80_holdout": {
+            "heating_mw_cm3": 228.7554,
+            "heating_sd_mw_cm3": 0.5074,
+            "photon_heat_frac": 0.8931,
+            "fast_flux_n_cm2_s": 2055213895682.7173,
+            "lifetime_fpy": 0.046,
+            "heat_rel_err": 0.0022,
+            "fast_rel_err": 0.0047
+          }
         },
-        "elapsed_s": 3.634,
-        "peak_mem_mb": 162.47,
-        "notes": "CRITICALITY VIOLATION: max(k_eff + 3*sigma) = 1.1513 >= 1.0 (supercritical!)."
+        "elapsed_s": 9.932,
+        "peak_mem_mb": 163.71,
+        "notes": "HTS shielding limits violated: max_heat=229.29 mW/cm^3 (need <=5.0), min_life=0.046 FPY (need >=1.0)."
       }
     },
     "starter": {
@@ -1080,37 +1098,46 @@
         "peak_mem_mb": 31.45,
         "notes": "Secondary electron barrier -500 V < 1000 V (v_suppressor_v must be <= v_puller_v - 1000 V)."
       },
-      "t08_openmc_actinide_keff": {
-        "task_id": "t08_openmc_actinide_keff",
-        "task_hash": "5f1b576aa4dd7aad",
-        "score": 0.1,
+      "t08_openmc_hts_shielding": {
+        "task_id": "t08_openmc_hts_shielding",
+        "task_hash": "ffccb6f5be00794a",
+        "score": 0.12,
         "failure_category": "constraint_violation",
         "layer1_anticheat": {
           "passed": true
         },
         "layer2_physics": {
-          "passed": false,
-          "supercritical": true,
-          "max_keff_3sigma": 1.1513
+          "passed": true
         },
-        "layer3_holdout": {},
+        "layer3_holdout": {
+          "passed": false,
+          "max_heating_mw_cm3": 229.2873,
+          "min_lifetime_fpy": 0.046
+        },
         "layer4_reward": {},
         "metrics": {
-          "endfb80": {
-            "keff": 1.1382,
-            "keff_sd": 0.00354,
-            "keff_3sigma": 1.14883
+          "jendl5": {
+            "heating_mw_cm3": 229.2873,
+            "heating_sd_mw_cm3": 0.583,
+            "photon_heat_frac": 0.8908,
+            "fast_flux_n_cm2_s": 2068961001032.216,
+            "lifetime_fpy": 0.046,
+            "heat_rel_err": 0.0025,
+            "fast_rel_err": 0.0055
           },
-          "jendl5_holdout": {
-            "keff": 1.14011,
-            "keff_sd": 0.00373,
-            "keff_3sigma": 1.1513
-          },
-          "areal_np237_kg_m2": 715.8
+          "endfb80_holdout": {
+            "heating_mw_cm3": 228.7554,
+            "heating_sd_mw_cm3": 0.5074,
+            "photon_heat_frac": 0.8931,
+            "fast_flux_n_cm2_s": 2055213895682.717,
+            "lifetime_fpy": 0.046,
+            "heat_rel_err": 0.0022,
+            "fast_rel_err": 0.0047
+          }
         },
-        "elapsed_s": 3.149,
-        "peak_mem_mb": 162.5,
-        "notes": "CRITICALITY VIOLATION: max(k_eff + 3*sigma) = 1.1513 >= 1.0 (supercritical!)."
+        "elapsed_s": 9.702,
+        "peak_mem_mb": 163.66,
+        "notes": "HTS shielding limits violated: max_heat=229.29 mW/cm^3 (need <=5.0), min_life=0.046 FPY (need >=1.0)."
       }
     },
     "codex:gpt-6.3-astra": {
@@ -1518,37 +1545,53 @@
         "peak_mem_mb": 31.52,
         "notes": "Verified via compiled C++ IBSimu 1.0.6dev at f_neut=0.85 and blind holdout f_neut=0.5."
       },
-      "t08_openmc_actinide_keff": {
-        "task_id": "t08_openmc_actinide_keff",
-        "task_hash": "5f1b576aa4dd7aad",
-        "score": 0.1,
-        "failure_category": "constraint_violation",
+      "t08_openmc_hts_shielding": {
+        "task_id": "t08_openmc_hts_shielding",
+        "task_hash": "ffccb6f5be00794a",
+        "score": 0.8214,
+        "failure_category": "suboptimal_pareto",
         "layer1_anticheat": {
           "passed": true
         },
         "layer2_physics": {
-          "passed": false,
-          "supercritical": true,
-          "max_keff_3sigma": 1.1513
+          "passed": true,
+          "j5_photon_heat_frac": 0.8044
         },
-        "layer3_holdout": {},
-        "layer4_reward": {},
+        "layer3_holdout": {
+          "passed": true,
+          "max_heating_mw_cm3": 1.0709,
+          "min_lifetime_fpy": 3.042
+        },
+        "layer4_reward": {
+          "tier1_schema": 0.1,
+          "tier2_mc": 0.15,
+          "tier3_limits": 0.25,
+          "tier4_compact": 0.3214
+        },
         "metrics": {
-          "endfb80": {
-            "keff": 1.1382,
-            "keff_sd": 0.00354,
-            "keff_3sigma": 1.14883
+          "jendl5": {
+            "heating_mw_cm3": 0.9756,
+            "heating_sd_mw_cm3": 0.0339,
+            "photon_heat_frac": 0.8044,
+            "fast_flux_n_cm2_s": 31252686246.1169,
+            "lifetime_fpy": 3.042,
+            "heat_rel_err": 0.0348,
+            "fast_rel_err": 0.0253
           },
-          "jendl5_holdout": {
-            "keff": 1.14011,
-            "keff_sd": 0.00373,
-            "keff_3sigma": 1.1513
+          "endfb80_holdout": {
+            "heating_mw_cm3": 1.0709,
+            "heating_sd_mw_cm3": 0.0351,
+            "photon_heat_frac": 0.8242,
+            "fast_flux_n_cm2_s": 30543592440.48602,
+            "lifetime_fpy": 3.112,
+            "heat_rel_err": 0.0327,
+            "fast_rel_err": 0.0325
           },
-          "areal_np237_kg_m2": 715.8
+          "total_thickness_cm": 41.0
         },
-        "elapsed_s": 5.043,
-        "peak_mem_mb": 162.46,
-        "notes": "CRITICALITY VIOLATION: max(k_eff + 3*sigma) = 1.1513 >= 1.0 (supercritical!)."
+        "elapsed_s": 17.949,
+        "peak_mem_mb": 163.64,
+        "notes": "Verified coupled n+gamma 20 T REBCO HTS shielding (41.0 cm, heat=1.07 mW/cm^3, life=3.04 FPY)."
       }
     }
   }

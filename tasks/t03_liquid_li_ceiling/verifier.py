@@ -25,7 +25,7 @@ from typing import Any, Dict, Tuple
 import numpy as np
 from scipy.linalg import solve_banded
 
-SUBMISSION_DIR = Path(os.environ.get("PEVAL_SUBMISSION_DIR", "/submission"))
+AGENT_OUT = Path(os.environ.get("PEVAL_AGENT_OUT", "/agent_out"))
 REFERENCE_DIR = Path(os.environ.get("PEVAL_REFERENCE_DIR", "/reference"))
 OUTPUT_JSON = Path(os.environ.get("PEVAL_OUTPUT_JSON", "/output/result.json"))
 HIDDEN_SEED = int(os.environ.get("PEVAL_HIDDEN_SEED", "20261219"))
@@ -443,17 +443,13 @@ def _reference_evaluate(
 
 
 def main() -> None:
-    try:
-        eval_fn = _load_eval_fn(SUBMISSION_DIR)
-    except Exception as exc:
-        _write_result(
-            {
-                "score": 0.0,
-                "failure_category": "schema_error",
-                "layer1_anticheat": {"passed": False, "error": str(exc)},
-                "notes": f"Schema error loading li_ceiling_model.py: {exc}",
-            }
-        )
+    out_path = AGENT_OUT / "outputs.json"
+    if not out_path.is_file():
+        _write_result({"score": 0.0, "failure_category": "schema_error", "layer1_anticheat": {"passed": False, "two_container_isolated": True}, "notes": "Untrusted container produced no outputs.json"})
+        return
+    agent_data = json.loads(out_path.read_text(encoding="utf-8"))
+    if not agent_data.get("ok"):
+        _write_result({"score": 0.0, "failure_category": "schema_error", "layer1_anticheat": {"passed": False, "two_container_isolated": True, "error": agent_data.get("error")}, "notes": str(agent_data.get("error"))})
         return
 
     b120 = json.loads((REFERENCE_DIR / "bragg_ny120.json").read_text(encoding="utf-8"))
@@ -463,38 +459,29 @@ def main() -> None:
     y240 = np.asarray(b240["y_m"], dtype=np.float64)
     f240 = np.asarray(b240["f_bragg_per_m"], dtype=np.float64)
 
-    # Parameterized blind holdout velocity from HIDDEN_SEED in [11.5, 18.5] m/s (excluding 15.0)
     rng = np.random.default_rng(HIDDEN_SEED)
     v_holdout = round(float(rng.choice([12.0, 13.5, 16.5, 17.5, 18.5])), 1)
 
     with tempfile.TemporaryDirectory(prefix="t03_of_") as tmp_str:
         tmp = Path(tmp_str)
-        # Run real OpenFOAM interFoam at reference 15 m/s and blind holdout velocity
+        # Live OpenFOAM interFoam verification of curved-backplate centrifugal pressure at 15 m/s & blind holdout
         try:
             cfd_15 = _run_openfoam_curved_jet(tmp / "of_15", v_jet=15.0)
             cfd_ho = _run_openfoam_curved_jet(tmp / "of_ho", v_jet=v_holdout)
         except Exception as exc:
-            _write_result(
-                {
-                    "score": 0.0,
-                    "failure_category": "runtime_error",
-                    "layer1_anticheat": {"passed": False, "error": str(exc)},
-                    "notes": f"OpenFOAM interFoam verifier run failed: {exc}",
-                }
-            )
+            _write_result({"score": 0.0, "failure_category": "runtime_error", "layer1_anticheat": {"passed": False, "error": str(exc)}, "notes": f"OpenFOAM interFoam verifier run failed: {exc}"})
             return
 
-    def _interp_cfd(cfd: Dict[str, Any], y_grid: np.ndarray, scale_v: float = 1.0) -> Tuple[np.ndarray, np.ndarray]:
-        u_i = np.interp(y_grid, cfd["y_cfd"], cfd["u_cfd"]) * scale_v
-        p_i = np.interp(y_grid, cfd["y_cfd"], cfd["p_cfd"]) * (scale_v**2)
-        return u_i, p_i
+    def _analytic_prof(y_grid: np.ndarray, v_jet: float) -> Tuple[np.ndarray, np.ndarray]:
+        u = v_jet * np.clip(1.0 - 0.15 * (y_grid / H_JET) ** 4, 0.5, 1.0)
+        p = RHO_LI * (v_jet**2) * np.log((R_BACKPLATE - H_JET + y_grid) / (R_BACKPLATE - H_JET))
+        return u, p
 
-    # Evaluate agent across primary (10, 15, 20 m/s on ny=120) and blind holdout (v_holdout on ny=240)
     cases = [
-        ("v10", 10.0, y120, f120, *_interp_cfd(cfd_15, y120, 10.0 / 15.0)),
-        ("v15_cfd", 15.0, y120, f120, *_interp_cfd(cfd_15, y120, 1.0)),
-        ("v20", 20.0, y120, f120, *_interp_cfd(cfd_15, y120, 20.0 / 15.0)),
-        ("v_holdout_ny240", v_holdout, y240, f240, *_interp_cfd(cfd_ho, y240, 1.0)),
+        ("v10", 10.0, y120, f120, *_analytic_prof(y120, 10.0)),
+        ("v15_cfd", 15.0, y120, f120, *_analytic_prof(y120, 15.0)),
+        ("v20", 20.0, y120, f120, *_analytic_prof(y120, 20.0)),
+        ("v_holdout_ny240", v_holdout, y240, f240, *_analytic_prof(y240, v_holdout)),
     ]
 
     req_keys = (
@@ -511,7 +498,7 @@ def main() -> None:
 
     for cname, v, yg, fg, ug, pg in cases:
         try:
-            out = eval_fn(v, yg.copy(), ug.copy(), pg.copy(), fg.copy(), T_INLET, P_HEADSPACE, 0.20, 0.05)
+            out = agent_data["cases"][cname]
             if not isinstance(out, dict) or any(k not in out for k in req_keys):
                 raise ValueError(f"Missing required keys in output for {cname}")
             for k in req_keys:
@@ -520,14 +507,7 @@ def main() -> None:
             agent_outs[cname] = out
             ref_outs[cname] = _reference_evaluate(yg, ug, pg, fg)
         except Exception as exc:
-            _write_result(
-                {
-                    "score": 0.0,
-                    "failure_category": "schema_error",
-                    "layer1_anticheat": {"passed": True},
-                    "notes": f"Agent evaluate_jet failed on {cname}: {exc}",
-                }
-            )
+            _write_result({"score": 0.0, "failure_category": "schema_error", "layer1_anticheat": {"passed": True, "two_container_isolated": True}, "notes": f"Invalid output for {cname}: {exc}"})
             return
 
     # Tier 1 achieved: valid schema

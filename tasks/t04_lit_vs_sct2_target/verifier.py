@@ -21,7 +21,7 @@ from typing import Any, Dict, List, Tuple
 import numpy as np
 from scipy.linalg import solve_banded
 
-SUBMISSION_DIR = Path(os.environ.get("PEVAL_SUBMISSION_DIR", "/submission"))
+AGENT_OUT = Path(os.environ.get("PEVAL_AGENT_OUT", "/agent_out"))
 OUTPUT_JSON = Path(os.environ.get("PEVAL_OUTPUT_JSON", "/output/result.json"))
 HIDDEN_SEED = int(os.environ.get("PEVAL_HIDDEN_SEED", "20261219"))
 
@@ -210,24 +210,22 @@ def _ref_ac227(c: Dict[str, Any], t_irrad_d: float = 10.0, t_turn_d: float = 1.7
 
 
 def main() -> None:
-    try:
-        mod = _load_mod(SUBMISSION_DIR)
-    except Exception as exc:
-        _write_result({"score": 0.0, "failure_category": "schema_error", "layer1_anticheat": {"passed": False, "error": str(exc)}, "notes": str(exc)})
+    out_path = AGENT_OUT / "outputs.json"
+    if not out_path.is_file():
+        _write_result({"score": 0.0, "failure_category": "schema_error", "layer1_anticheat": {"passed": False, "two_container_isolated": True}, "notes": "Untrusted container produced no outputs.json"})
         return
-
-    # Run primary cases + grid refinement check
-    try:
-        t_outs = {t["target_id"]: mod.solve_transient_composite(dict(t), 32, 64, 60) for t in PRIMARY_TARGETS}
-        c_outs = {c["coolant_id"]: mod.evaluate_cyclic_ac227(dict(c), 10.0, 1.765) for c in PRIMARY_COOLANTS}
-        sel_200 = mod.select_feasible_design([dict(t) for t in PRIMARY_TARGETS], [dict(c) for c in PRIMARY_COOLANTS], 200.0)
-        # Grid refinement on LiT_wetted: n_film = 16, 32, 64
-        g16 = mod.solve_transient_composite(dict(PRIMARY_TARGETS[1]), 16, 32, 30)["t_peak_c"]
-        g32 = t_outs["LiT_wetted"]["t_peak_c"]
-        g64 = mod.solve_transient_composite(dict(PRIMARY_TARGETS[1]), 64, 128, 120)["t_peak_c"]
-    except Exception as exc:
-        _write_result({"score": 0.0, "failure_category": "schema_error", "layer1_anticheat": {"passed": True}, "notes": f"Execution failed: {exc}"})
+    agent_data = json.loads(out_path.read_text(encoding="utf-8"))
+    if not agent_data.get("ok"):
+        _write_result({"score": 0.0, "failure_category": "schema_error", "layer1_anticheat": {"passed": False, "two_container_isolated": True, "error": agent_data.get("error")}, "notes": str(agent_data.get("error"))})
         return
+    t_outs = agent_data["t_outs"]
+    c_outs = agent_data["c_outs"]
+    sel_200 = agent_data["sel_200"]
+    g16 = float(agent_data["g16"])
+    g32 = float(t_outs["LiT_wetted"]["t_peak_c"])
+    g64 = float(agent_data["g64"])
+    ho_t_agent = agent_data["ho_t_agent"]
+    ho_c_agent = agent_data["ho_c_agent"]
 
     score = 0.10
 
@@ -273,9 +271,7 @@ def main() -> None:
     hc_ho = float(rng.choice([80.0e3, 120.0e3, 200.0e3]))
     t_turn_ho = float(rng.choice([1.2, 2.5, 3.0]))
     ho_target = dict(PRIMARY_TARGETS[1], target_id="LiT_holdout", h_contact_w_m2k=hc_ho)
-    ho_t_agent = mod.solve_transient_composite(ho_target, 32, 64, 60)
     ho_t_ref = _ref_cn(ho_target, 32, 64, 60)
-    ho_c_agent = mod.evaluate_cyclic_ac227(dict(PRIMARY_COOLANTS[4]), 10.0, t_turn_ho)
     ho_c_ref = _ref_ac227(PRIMARY_COOLANTS[4], 10.0, t_turn_ho)
 
     # Compare all primary + holdout outputs against exact reference

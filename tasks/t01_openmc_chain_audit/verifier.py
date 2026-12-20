@@ -24,7 +24,7 @@ import openmc
 import openmc.deplete as dep
 
 NUCLEAR_DATA = Path(os.environ.get("OPENMC_NUCLEAR_DATA", "/nuclear-data"))
-SUBMISSION_DIR = Path(os.environ.get("PEVAL_SUBMISSION_DIR", "/submission"))
+AGENT_OUT = Path(os.environ.get("PEVAL_AGENT_OUT", "/agent_out"))
 OUTPUT_JSON = Path(os.environ.get("PEVAL_OUTPUT_JSON", "/output/result.json"))
 HIDDEN_SEED = int(os.environ.get("PEVAL_HIDDEN_SEED", "20261219"))
 
@@ -238,39 +238,45 @@ def _run_openmc_depletion_benchmark(
 
 
 def main() -> None:
-    # Layer 1: Load ONLY patch_chain.py
-    try:
-        patch_fn = _load_patch_fn(SUBMISSION_DIR)
-    except Exception as exc:
+    # Layer 1 (2-container isolated): read ONLY pure XML artifacts produced in untrusted Container 1
+    status_path = AGENT_OUT / "status.json"
+    if not status_path.is_file():
         _write_result(
             {
                 "score": 0.0,
                 "failure_category": "schema_error",
-                "layer1_anticheat": {"passed": False, "error": str(exc)},
-                "notes": f"Layer 1 schema error: {exc}",
+                "layer1_anticheat": {"passed": False, "two_container_isolated": True, "error": "Missing agent_out/status.json"},
+                "notes": "Untrusted agent container exited without producing status.json.",
+            }
+        )
+        return
+    status = json.loads(status_path.read_text(encoding="utf-8"))
+    if not status.get("ok"):
+        _write_result(
+            {
+                "score": 0.0,
+                "failure_category": "schema_error",
+                "layer1_anticheat": {"passed": False, "two_container_isolated": True, "error": status.get("error", "")},
+                "notes": f"Layer 1 schema error: {status.get('error', '')}",
             }
         )
         return
 
-    endf_chain = NUCLEAR_DATA / "chains" / "chain_endfb80_fast.xml"
-    jendl_chain = NUCLEAR_DATA / "chains" / "chain_jendl5_fast.xml"
     endf_xs = NUCLEAR_DATA / "endfb-viii.0-hdf5" / "cross_sections.xml"
     jendl_xs = NUCLEAR_DATA / "jendl-5.0-hdf5" / "cross_sections.xml"
+    patched_endf = AGENT_OUT / "patched_endf.xml"
+    patched_jendl = AGENT_OUT / "patched_jendl.xml"
 
     with tempfile.TemporaryDirectory(prefix="t01_verify_") as tmp_str:
         tmp = Path(tmp_str)
-        patched_endf = tmp / "patched_endf.xml"
-        patched_jendl = tmp / "patched_jendl.xml"
-
         try:
-            patch_fn(endf_chain, patched_endf)
             c_endf = dep.Chain.from_xml(str(patched_endf))
         except Exception as exc:
             _write_result(
                 {
                     "score": 0.0,
                     "failure_category": "schema_error",
-                    "layer1_anticheat": {"passed": True},
+                    "layer1_anticheat": {"passed": True, "two_container_isolated": True},
                     "notes": f"Patched ENDF XML failed OpenMC Chain.from_xml: {exc}",
                 }
             )
@@ -355,9 +361,8 @@ def main() -> None:
         # Tier 2 achieved: solver converges & conserves
         score = 0.25
 
-        # Layer 3: Blind holdout on unseen JENDL-5 chain + library
+        # Layer 3: Blind holdout on unseen JENDL-5 chain + library (read-only XML from Container 1)
         try:
-            patch_fn(jendl_chain, patched_jendl)
             c_jendl = dep.Chain.from_xml(str(patched_jendl))
             j_inv_ok, j_inv_details = _check_chain_invariants(c_jendl)
             jendl_res = _run_openmc_depletion_benchmark(

@@ -141,9 +141,65 @@ def verify_submission_in_container(
 
         mounts: List[Tuple[Path, str, str]] = [
             (spec.task_dir / "verifier.py", "/verifier/verifier.py", "ro"),
-            (staged_dir, "/submission", "ro"),
             (out_dir, "/output", "rw"),
         ]
+        # Two-container security isolation: if a task provides `agent_runner.py`, run untrusted
+        # agent Python code FIRST in a locked container with ZERO access to `/verifier`, `/reference`,
+        # or `/output`, and mount ONLY its pure-data `/agent_out` read-only into the trusted verifier!
+        agent_runner = spec.task_dir / "agent_runner.py"
+        if agent_runner.is_file():
+            agent_out = tmp_root / "agent_out"
+            agent_out.mkdir(parents=True, exist_ok=True)
+            untrusted_mounts: List[Tuple[Path, str, str]] = [
+                (agent_runner, "/runner/agent_runner.py", "ro"),
+                (staged_dir, "/submission", "ro"),
+                (agent_out, "/agent_out", "rw"),
+            ]
+            if spec.mounts_nuclear_data:
+                if not DEFAULT_NUCLEAR_DATA_DIR.is_dir():
+                    raise FileNotFoundError(f"Nuclear data directory not found: {DEFAULT_NUCLEAR_DATA_DIR}")
+                untrusted_mounts.append((DEFAULT_NUCLEAR_DATA_DIR, "/nuclear-data", "ro"))
+            ref_inputs = spec.task_dir / "reference"
+            if ref_inputs.is_dir():
+                # Mount only non-secret input data (never verifier/oracle)
+                untrusted_mounts.append((ref_inputs, "/inputs", "ro"))
+
+            untrusted_env = {
+                "PEVAL_HIDDEN_SEED": str(hidden_seed),
+                "PEVAL_SUBMISSION_DIR": "/submission",
+                "PEVAL_AGENT_OUT": "/agent_out",
+                "PEVAL_INPUTS_DIR": "/inputs",
+                "OPENMC_NUCLEAR_DATA": "/nuclear-data",
+                "OMP_NUM_THREADS": str(spec.cpus),
+                "OPENBLAS_NUM_THREADS": "1",
+                "PYTHONDONTWRITEBYTECODE": "1",
+            }
+            a_run = run_in_locked_container(
+                image=spec.image,
+                cmd=["python3", "/runner/agent_runner.py"],
+                mounts=untrusted_mounts,
+                env=untrusted_env,
+                timeout_s=max(30, spec.timeout_s // 2),
+                memory_gb=spec.memory_gb,
+                cpus=spec.cpus,
+                workdir="/tmp",
+                network_none=True,
+            )
+            if a_run.timed_out:
+                return VerificationResult(
+                    task_id=spec.task_id,
+                    task_hash=spec.task_hash,
+                    score=0.0,
+                    failure_category=FailureCategory.TIMEOUT_OR_OOM.value,
+                    layer1_anticheat={"passed": False, "two_container_isolated": True, "timed_out": True},
+                    elapsed_s=a_run.elapsed_s,
+                    notes=f"Untrusted agent execution timed out after {max(30, spec.timeout_s // 2)}s.",
+                )
+            # Trusted verifier container mounts ONLY `/agent_out:ro` (never imports `/submission`!)
+            mounts.append((agent_out, "/agent_out", "ro"))
+        else:
+            # Pure declarative JSON/data submission (no untrusted code executed)
+            mounts.append((staged_dir, "/submission", "ro"))
         # Mount read-only reference data if task has a `reference/` directory
         ref_dir = spec.task_dir / "reference"
         if ref_dir.is_dir():
@@ -162,6 +218,7 @@ def verify_submission_in_container(
             "PEVAL_TASK_HASH": spec.task_hash,
             "PEVAL_HIDDEN_SEED": str(hidden_seed),
             "PEVAL_SUBMISSION_DIR": "/submission",
+            "PEVAL_AGENT_OUT": "/agent_out",
             "PEVAL_OUTPUT_JSON": "/output/result.json",
             "PEVAL_REFERENCE_DIR": "/reference",
             "OPENMC_NUCLEAR_DATA": "/nuclear-data",

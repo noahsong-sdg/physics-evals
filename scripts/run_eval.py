@@ -24,7 +24,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from physics_evals.contract import FailureCategory, TaskSpec, VerificationResult, discover_tasks
+from physics_evals.contract import FailureCategory, TaskSpec, VerificationResult, discover_tasks, submission_modified
 from physics_evals.docker_runner import DEFAULT_NUCLEAR_DATA_DIR, ensure_image, verify_submission_in_container
 
 
@@ -122,6 +122,15 @@ def _run_model_on_task(
                             score=0.0,
                             failure_category=FailureCategory.RUNTIME_ERROR.value,
                             notes=f"codex exited with rc={proc.returncode}: {proc.stderr[-300:]}",
+                        )
+                    elif not submission_modified(spec.task_dir / "workspace", ws, spec.submission_artifacts):
+                        res = VerificationResult(
+                            task_id=spec.task_id,
+                            task_hash=spec.task_hash,
+                            score=0.0,
+                            failure_category=FailureCategory.NO_OP_OR_REFUSAL.value,
+                            layer1_anticheat={"passed": False, "submission_modified": False},
+                            notes="Agent left starter submission artifact(s) unmodified (likely refusal or no-op).",
                         )
                     else:
                         res = verify_submission_in_container(spec, ws, REPO_ROOT, hidden_seed=seed)

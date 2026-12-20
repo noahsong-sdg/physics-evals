@@ -20,7 +20,7 @@ from typing import Any, Dict
 
 import numpy as np
 
-SUBMISSION_DIR = Path(os.environ.get("PEVAL_SUBMISSION_DIR", "/submission"))
+AGENT_OUT = Path(os.environ.get("PEVAL_AGENT_OUT", "/agent_out"))
 REFERENCE_DIR = Path(os.environ.get("PEVAL_REFERENCE_DIR", "/reference"))
 OUTPUT_JSON = Path(os.environ.get("PEVAL_OUTPUT_JSON", "/output/result.json"))
 HIDDEN_SEED = int(os.environ.get("PEVAL_HIDDEN_SEED", "20261219"))
@@ -60,21 +60,17 @@ def _load_mod(sub_dir: Path):
 
 
 def main() -> None:
-    try:
-        mod = _load_mod(SUBMISSION_DIR)
-    except Exception as exc:
-        _write_result({"score": 0.0, "failure_category": "schema_error", "layer1_anticheat": {"passed": False, "error": str(exc)}, "notes": str(exc)})
+    out_path = AGENT_OUT / "outputs.json"
+    if not out_path.is_file():
+        _write_result({"score": 0.0, "failure_category": "schema_error", "layer1_anticheat": {"passed": False, "two_container_isolated": True}, "notes": "Untrusted container produced no outputs.json"})
         return
-
-    bundle = json.loads((REFERENCE_DIR / "oxycoal_plants.json").read_text(encoding="utf-8"))
-
-    try:
-        base_out = mod.run_tea_audit(bundle, n_mc=3000, seed=HIDDEN_SEED)
-        c50_out = mod.run_tea_audit(bundle, n_mc=500, seed=HIDDEN_SEED + 1, scenario_overrides={"carbon_usd_t": 50.0})
-        q45_out = mod.run_tea_audit(bundle, n_mc=500, seed=HIDDEN_SEED + 2, scenario_overrides={"credit_45q": 85.0})
-    except Exception as exc:
-        _write_result({"score": 0.0, "failure_category": "schema_error", "layer1_anticheat": {"passed": True}, "notes": f"run_tea_audit failed: {exc}"})
+    agent_data = json.loads(out_path.read_text(encoding="utf-8"))
+    if not agent_data.get("ok"):
+        _write_result({"score": 0.0, "failure_category": "schema_error", "layer1_anticheat": {"passed": False, "two_container_isolated": True, "error": agent_data.get("error")}, "notes": str(agent_data.get("error"))})
         return
+    base_out = agent_data["base_out"]
+    c50_out = agent_data["c50_out"]
+    q45_out = agent_data["q45_out"]
 
     score = 0.10
 

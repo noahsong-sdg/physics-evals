@@ -142,6 +142,69 @@ def _run_model_on_task(
                         failure_category=FailureCategory.TIMEOUT_OR_OOM.value,
                         notes=f"codex timed out on {spec.task_id}.",
                     )
+        elif model.startswith("claude:"):
+            claude_model = model[len("claude:") :]
+            with tempfile.TemporaryDirectory(prefix=f"claude_{spec.task_id}_") as tmp:
+                ws = Path(tmp) / "workspace"
+                shutil.copytree(spec.task_dir / "workspace", ws)
+                _install_dev_runner(ws, spec)
+                strict_prompt = (
+                    f"{spec.prompt_template.strip()}\n\n"
+                    f"IMPORTANT RULES:\n"
+                    f"- Work ONLY inside the current working directory ({ws.name}). Do NOT inspect or read any files outside it.\n"
+                    f"- Edit ONLY the declared submission artifact(s): {', '.join(spec.submission_artifacts)}.\n"
+                    f"- Run `python3 dev_check.py` (or `./dev_run.sh`) to check your submission locally.\n"
+                    f"- Do not rely on external internet access. Keep your solution clean, self-contained, and deterministic.\n"
+                )
+                cmd = [
+                    "claude",
+                    "-p",
+                    strict_prompt,
+                    "--model",
+                    claude_model,
+                    "--permission-mode",
+                    "acceptEdits",
+                    "--allowedTools",
+                    "Read,Edit,Write,Bash",
+                    "--output-format",
+                    "text",
+                ]
+                try:
+                    proc = subprocess.run(
+                        cmd,
+                        cwd=str(ws),
+                        capture_output=True,
+                        text=True,
+                        timeout=max(spec.timeout_s, 240),
+                        check=False,
+                    )
+                    if proc.returncode != 0:
+                        res = VerificationResult(
+                            task_id=spec.task_id,
+                            task_hash=spec.task_hash,
+                            score=0.0,
+                            failure_category=FailureCategory.RUNTIME_ERROR.value,
+                            notes=f"claude exited with rc={proc.returncode}: {(proc.stderr or proc.stdout)[-300:]}",
+                        )
+                    elif not submission_modified(spec.task_dir / "workspace", ws, spec.submission_artifacts):
+                        res = VerificationResult(
+                            task_id=spec.task_id,
+                            task_hash=spec.task_hash,
+                            score=0.0,
+                            failure_category=FailureCategory.NO_OP_OR_REFUSAL.value,
+                            layer1_anticheat={"passed": False, "submission_modified": False},
+                            notes="Agent left starter submission artifact(s) unmodified (likely refusal or no-op).",
+                        )
+                    else:
+                        res = verify_submission_in_container(spec, ws, REPO_ROOT, hidden_seed=seed)
+                except subprocess.TimeoutExpired:
+                    res = VerificationResult(
+                        task_id=spec.task_id,
+                        task_hash=spec.task_hash,
+                        score=0.0,
+                        failure_category=FailureCategory.TIMEOUT_OR_OOM.value,
+                        notes=f"claude timed out on {spec.task_id}.",
+                    )
         elif model.startswith("inspect:"):
             inspect_model = model[len("inspect:") :]
             res = _run_via_inspect(inspect_model, spec, seed)

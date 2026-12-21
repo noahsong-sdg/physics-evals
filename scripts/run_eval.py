@@ -38,7 +38,7 @@ def _install_dev_runner(ws: Path, spec: TaskSpec) -> None:
         "set -euo pipefail\n"
         f'docker run --rm --network=none --cpus={spec.cpus} --memory={int(spec.memory_gb * 1024)}m '
         f'-v "$(pwd):/workspace:rw" {nd_mount}-w /workspace '
-        f'"{spec.image}" bash -lc "{spec.dev_command}"\n'
+        f'"{spec.image}" bash -c "{spec.dev_command}"\n'
     )
     p = ws / "dev_run.sh"
     p.write_text(script, encoding="utf-8")
@@ -143,10 +143,11 @@ def _run_model_on_task(
                     "workspace-write",
                     "--cd",
                     str(ws),
-                    "-m",
-                    codex_model,
-                    strict_prompt,
                 ]
+                sock = Path("/var/run/docker.sock")
+                if sock.exists():
+                    cmd.extend(["--add-dir", str(sock.resolve().parent)])
+                cmd.extend(["-m", codex_model, strict_prompt])
                 try:
                     proc = subprocess.run(
                         cmd,

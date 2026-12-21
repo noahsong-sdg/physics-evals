@@ -149,8 +149,8 @@ def _build_dagmc(cfg: Dict[str, Any], out_dir: Path) -> Tuple[Path, float]:
 
     # Upper/lower divertor cut & equatorial port cut
     r_max = MAJOR_R_CM + MINOR_A_CM + ob_sum + 80.0
-    upper = cq.Workplane("XY").workplane(offset=DIVERTOR_Z_CUT_CM).circle(r_max).extrude(300.0)
-    lower = cq.Workplane("XY").workplane(offset=-(DIVERTOR_Z_CUT_CM + 300.0)).circle(r_max).extrude(300.0)
+    upper = cq.Workplane("XY").workplane(offset=DIVERTOR_Z_CUT_CM).circle(r_max).extrude(600.0)
+    lower = cq.Workplane("XY").workplane(offset=-(DIVERTOR_Z_CUT_CM + 600.0)).circle(r_max).extrude(600.0)
     div_cut = upper.union(lower)
 
     phi_mid = math.radians(0.5 * SECTOR_ANGLE_DEG)

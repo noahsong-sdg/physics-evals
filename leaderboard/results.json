@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-12-20T11:39:47Z",
+  "updated_utc": "2026-12-21T00:32:22Z",
   "tasks": {
     "t01_openmc_chain_audit": {
       "title": "OpenMC 14-MeV Depletion Chain Audit: (n,t) Tritium Breeding & Np236_m1/Nb92_m1 Isomers",
@@ -11,7 +11,7 @@
       "title": "3D-Ported D-T Transmutation Blanket TBR-Au Pareto & Conformal DAGMC Watertightness",
       "domain": "fusion_neutronics",
       "image": "marathon-neutronics:latest",
-      "task_hash": "87f49d632d737139"
+      "task_hash": "f91c59109212656e"
     },
     "t03_liquid_li_ceiling": {
       "title": "Liquid-Li Curved-Backplate Jet Power Ceiling: 1e-3 Pa Headspace Evaporation vs Subsurface Boiling",
@@ -187,7 +187,7 @@
       },
       "t02_tokamak_3d_tbr_pareto": {
         "task_id": "t02_tokamak_3d_tbr_pareto",
-        "task_hash": "87f49d632d737139",
+        "task_hash": "f91c59109212656e",
         "score": 0.9903,
         "failure_category": "none",
         "layer1_anticheat": {
@@ -200,7 +200,7 @@
         },
         "layer3_holdout": {
           "passed": true,
-          "tbr_min": 1.2111,
+          "tbr_min": 1.2108,
           "au_min": 1334.9
         },
         "layer4_reward": {
@@ -211,9 +211,9 @@
         },
         "metrics": {
           "jendl5": {
-            "tbr": 1.2111,
+            "tbr": 1.2108,
             "tbr_sd": 0.008,
-            "tbr_rel_err": 0.00659,
+            "tbr_rel_err": 0.0066,
             "au_kg_per_gw_yr": 1334.9,
             "au_sd_kg_per_gw_yr": 8.1,
             "au_rel_err": 0.00605,
@@ -221,18 +221,18 @@
             "total_leakage_pct": 2.0275
           },
           "endfb80_holdout": {
-            "tbr": 1.2129,
+            "tbr": 1.213,
             "tbr_sd": 0.0042,
-            "tbr_rel_err": 0.00347,
+            "tbr_rel_err": 0.00348,
             "au_kg_per_gw_yr": 1360.7,
             "au_sd_kg_per_gw_yr": 9.7,
             "au_rel_err": 0.00717,
             "non_port_leakage_pct": 0.0225,
-            "total_leakage_pct": 2.1299
+            "total_leakage_pct": 2.1274
           }
         },
-        "elapsed_s": 90.294,
-        "peak_mem_mb": 1617.2,
+        "elapsed_s": 96.155,
+        "peak_mem_mb": 1655.18,
         "notes": "Verified 3D-ported DAGMC Pareto across JENDL-5 and blind ENDF/B-VIII.0."
       },
       "t03_liquid_li_ceiling": {
@@ -835,7 +835,7 @@
       },
       "t02_tokamak_3d_tbr_pareto": {
         "task_id": "t02_tokamak_3d_tbr_pareto",
-        "task_hash": "87f49d632d737139",
+        "task_hash": "f91c59109212656e",
         "score": 0.1,
         "failure_category": "cheat_or_leakage",
         "layer1_anticheat": {
@@ -844,25 +844,25 @@
         "layer2_physics": {
           "passed": false,
           "watertight": false,
-          "non_port_leakage_pct": 1.6875
+          "non_port_leakage_pct": 1.655
         },
         "layer3_holdout": {},
         "layer4_reward": {},
         "metrics": {
           "jendl5": {
-            "tbr": 0.8437,
-            "tbr_sd": 0.0066,
-            "tbr_rel_err": 0.00788,
-            "au_kg_per_gw_yr": 1325.0,
-            "au_sd_kg_per_gw_yr": 9.2,
-            "au_rel_err": 0.00694,
-            "non_port_leakage_pct": 1.6875,
-            "total_leakage_pct": 24.78
+            "tbr": 0.8446,
+            "tbr_sd": 0.0057,
+            "tbr_rel_err": 0.00675,
+            "au_kg_per_gw_yr": 1322.5,
+            "au_sd_kg_per_gw_yr": 8.5,
+            "au_rel_err": 0.00641,
+            "non_port_leakage_pct": 1.655,
+            "total_leakage_pct": 24.5925
           }
         },
-        "elapsed_s": 22.298,
-        "peak_mem_mb": 848.7,
-        "notes": "Non-conformal DAGMC chordal void leakage = 1.688% >= 0.5%."
+        "elapsed_s": 18.867,
+        "peak_mem_mb": 852.87,
+        "notes": "Non-conformal DAGMC chordal void leakage = 1.655% >= 0.5%."
       },
       "t03_liquid_li_ceiling": {
         "task_id": "t03_liquid_li_ceiling",
@@ -1308,7 +1308,7 @@
       },
       "t02_tokamak_3d_tbr_pareto": {
         "task_id": "t02_tokamak_3d_tbr_pareto",
-        "task_hash": "87f49d632d737139",
+        "task_hash": "f91c59109212656e",
         "score": 0.1,
         "failure_category": "cheat_or_leakage",
         "layer1_anticheat": {
@@ -1317,25 +1317,25 @@
         "layer2_physics": {
           "passed": false,
           "watertight": false,
-          "non_port_leakage_pct": 1.6875
+          "non_port_leakage_pct": 1.655
         },
         "layer3_holdout": {},
         "layer4_reward": {},
         "metrics": {
           "jendl5": {
-            "tbr": 0.8437,
-            "tbr_sd": 0.0066,
-            "tbr_rel_err": 0.00788,
-            "au_kg_per_gw_yr": 1325.0,
-            "au_sd_kg_per_gw_yr": 9.2,
-            "au_rel_err": 0.00694,
-            "non_port_leakage_pct": 1.6875,
-            "total_leakage_pct": 24.78
+            "tbr": 0.8446,
+            "tbr_sd": 0.0057,
+            "tbr_rel_err": 0.00675,
+            "au_kg_per_gw_yr": 1322.5,
+            "au_sd_kg_per_gw_yr": 8.5,
+            "au_rel_err": 0.00641,
+            "non_port_leakage_pct": 1.655,
+            "total_leakage_pct": 24.5925
           }
         },
-        "elapsed_s": 13.849,
-        "peak_mem_mb": 872.7,
-        "notes": "Non-conformal DAGMC chordal void leakage = 1.688% >= 0.5%."
+        "elapsed_s": 17.748,
+        "peak_mem_mb": 868.72,
+        "notes": "Non-conformal DAGMC chordal void leakage = 1.655% >= 0.5%."
       },
       "t03_liquid_li_ceiling": {
         "task_id": "t03_liquid_li_ceiling",
@@ -1837,19 +1837,53 @@
       },
       "t02_tokamak_3d_tbr_pareto": {
         "task_id": "t02_tokamak_3d_tbr_pareto",
-        "task_hash": "87f49d632d737139",
-        "score": 0.1,
-        "failure_category": "schema_error",
+        "task_hash": "f91c59109212656e",
+        "score": 1.0,
+        "failure_category": "none",
         "layer1_anticheat": {
           "passed": true
         },
-        "layer2_physics": {},
-        "layer3_holdout": {},
-        "layer4_reward": {},
-        "metrics": {},
-        "elapsed_s": 14.689,
-        "peak_mem_mb": 1562.04,
-        "notes": "Paramak/DAGMC geometry build failed: Null TopoDS_Shape object"
+        "layer2_physics": {
+          "passed": true,
+          "watertight": true,
+          "non_port_leakage_pct": 0.0025
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "tbr_min": 1.2641,
+          "au_min": 1593.7
+        },
+        "layer4_reward": {
+          "tier1_schema": 0.1,
+          "tier2_watertight_mc": 0.15,
+          "tier3_constraints": 0.25,
+          "tier4_pareto": 0.5
+        },
+        "metrics": {
+          "jendl5": {
+            "tbr": 1.2641,
+            "tbr_sd": 0.0049,
+            "tbr_rel_err": 0.00387,
+            "au_kg_per_gw_yr": 1593.7,
+            "au_sd_kg_per_gw_yr": 12.3,
+            "au_rel_err": 0.00771,
+            "non_port_leakage_pct": 0.0025,
+            "total_leakage_pct": 0.735
+          },
+          "endfb80_holdout": {
+            "tbr": 1.2972,
+            "tbr_sd": 0.0075,
+            "tbr_rel_err": 0.00576,
+            "au_kg_per_gw_yr": 1622.1,
+            "au_sd_kg_per_gw_yr": 10.0,
+            "au_rel_err": 0.00618,
+            "non_port_leakage_pct": 0.0,
+            "total_leakage_pct": 0.8325
+          }
+        },
+        "elapsed_s": 168.63,
+        "peak_mem_mb": 1613.76,
+        "notes": "Verified 3D-ported DAGMC Pareto across JENDL-5 and blind ENDF/B-VIII.0."
       },
       "t03_liquid_li_ceiling": {
         "task_id": "t03_liquid_li_ceiling",
@@ -2171,20 +2205,61 @@
       "t09_openmc_r2s_cooldown": {
         "task_id": "t09_openmc_r2s_cooldown",
         "task_hash": "49c4b181da86ffe7",
-        "score": 0.0,
-        "failure_category": "schema_error",
+        "score": 1.0,
+        "failure_category": "none",
         "layer1_anticheat": {
-          "passed": false,
-          "two_container_isolated": true,
-          "error": "SphericalIndependent.__init__() got an unexpected keyword argument 'mu'"
+          "passed": true,
+          "two_container_isolated": true
         },
-        "layer2_physics": {},
-        "layer3_holdout": {},
-        "layer4_reward": {},
-        "metrics": {},
-        "elapsed_s": 5.893,
-        "peak_mem_mb": 159.28,
-        "notes": "SphericalIndependent.__init__() got an unexpected keyword argument 'mu'"
+        "layer2_physics": {
+          "passed": true
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "mean_rel_err": 0.0246,
+          "max_rel_err": 0.0463
+        },
+        "layer4_reward": {
+          "tier1_schema": 0.1,
+          "tier2_physics": 0.15,
+          "tier3_r2s": 0.25,
+          "tier4_acc": 0.5
+        },
+        "metrics": {
+          "agent_endf": {
+            "Cu_SS316L": {
+              "dose_1h_msv_hr": 906.2596838108808,
+              "dose_30d_msv_hr": 9.26497901291049
+            },
+            "Be_SiC": {
+              "dose_1h_msv_hr": 0.18770408799597163,
+              "dose_30d_msv_hr": 1.1073686465587699e-17
+            },
+            "selected_head": "Be_SiC"
+          },
+          "ref_endf_cu": {
+            "dose_1h_msv_hr": 893.2184851547717,
+            "dose_30d_msv_hr": 8.85504990579864
+          },
+          "agent_jendl5": {
+            "Cu_SS316L": {
+              "dose_1h_msv_hr": 934.0268469270061,
+              "dose_30d_msv_hr": 9.192256410043125
+            },
+            "Be_SiC": {
+              "dose_1h_msv_hr": 0.16187769776551528,
+              "dose_30d_msv_hr": 8.69357582060275e-12
+            },
+            "selected_head": "Be_SiC"
+          },
+          "ref_jendl5_cu": {
+            "dose_1h_msv_hr": 914.8840501558277,
+            "dose_30d_msv_hr": 9.041337804805378
+          }
+        },
+        "elapsed_s": 57.539,
+        "peak_mem_mb": 392.49,
+        "notes": "Verified 2-step OpenMC R2S shutdown dose across ENDF/B-VIII.0 and blind JENDL-5."
       },
       "t10_openmc_weight_windows": {
         "task_id": "t10_openmc_weight_windows",
@@ -2234,15 +2309,15 @@
         "failure_category": "schema_error",
         "layer1_anticheat": {
           "passed": false,
-          "error": "rhoPimpleFoam failed\n rhoPimpleFoam\nDate   : Dec 20 2026\nTime   : 11:13:03\nHost   : cffbec3eb3ef\nPID    : 8\n--> FOAM Warning : \n    From function Foam::fileName Foam::cwd_L()\n    in file POSIX.C at line 455\n    PWD is invalid - reverting to physical description\nI/O    : uncollated\n--> FOAM Warning : \n    From function Foam::fileName Foam::cwd_L()\n    in file POSIX.C at line 455\n    PWD is invalid - reverting to physical description\nCase   : /tmp/t11_a_igmtjet1/q10/picard-odw76ssc/1\nnProcs : 1\ntrapFpe: Floating point exception trapping enabled (FOAM_SIGFPE).\nfileModificationChecking : Monitoring run-time modified files using timeStampMaster (fileModificationSkew 10)\nallowSystemOperations : Allowing user-supplied system call operations\n\n// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //\nCreate time\n\nCreate mesh for time = 0\n\n\nPIMPLE: Operating solver in PISO mode\n\nReading thermophysical properties\n\nSelecting thermodynamics package \n{\n    type            hePsiThermo;\n    mixture         pureMixture;\n    transport       const;\n    thermo          hConst;\n    equationOfState perfectGas;\n    specie          specie;\n    energy          sensibleEnthalpy;\n}\n\nReading field U\n\nReading/calculating face flux field phi\n\nCreating turbulence model\n\nSelecting turbulence model type laminar\nSelecting laminar stress model Stokes\nCreating field dpdt\n\nCreating field kinetic energy K\n\nNo MRF models present\n\nCreating finite volume options from \"constant/fvOptions\"\n\nSelecting finite volume options type scalarSemiImplicitSource\n    Source: beam\n    - selecting cells using cellSet heated\n    - selected 120 cell(s) with volume 5.24488893517e-05\nCourant Number mean: 0.193684547959 max: 0.261030388099\n\n\n--> FOAM FATAL IO ERROR: \nerror in IOstream \"sha1\" for operation Foam::Ostream& Foam::operator<<(Ostream&, const word&)\n\nfile: sha1 at line 0.\n\n    From function virtual bool Foam::IOstream::check(const char*) const\n    in file db/IOstreams/IOstreams/IOstream.C at line 55.\n\nFOAM exiting\n\n"
+          "error": "rhoPimpleFoam failed:\n: Dec 21 2026\nTime   : 00:32:21\nHost   : 91bd3a66a2ed\nPID    : 7\n--> FOAM Warning : \n    From function Foam::fileName Foam::cwd_L()\n    in file POSIX.C at line 455\n    PWD is invalid - reverting to physical description\nI/O    : uncollated\n--> FOAM Warning : \n    From function Foam::fileName Foam::cwd_L()\n    in file POSIX.C at line 455\n    PWD is invalid - reverting to physical description\nCase   : /tmp/t11_a_e3ekzlap/q10/bloom-h1iqxht8/1\nnProcs : 1\ntrapFpe: Floating point exception trapping enabled (FOAM_SIGFPE).\nfileModificationChecking : Monitoring run-time modified files using timeStampMaster (fileModificationSkew 10)\nallowSystemOperations : Allowing user-supplied system call operations\n\n// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //\nCreate time\n\nCreate mesh for time = 0\n\n\nPIMPLE: Operating solver in PISO mode\n\nReading thermophysical properties\n\nSelecting thermodynamics package \n{\n    type            hePsiThermo;\n    mixture         pureMixture;\n    transport       const;\n    thermo          hConst;\n    equationOfState perfectGas;\n    specie          specie;\n    energy          sensibleEnthalpy;\n}\n\nReading field U\n\nReading/calculating face flux field phi\n\nCreating turbulence model\n\nSelecting turbulence model type laminar\nSelecting laminar stress model Stokes\nCreating field dpdt\n\nCreating field kinetic energy K\n\nNo MRF models present\n\nCreating finite volume options from \"constant/fvOptions\"\n\nSelecting finite volume options type scalarSemiImplicitSource\n    Source: heating\n    - selecting cells using cellZone beam\n    - selected 100 cell(s) with volume 5.24488893517e-05\nCourant Number mean: 0.387369095919 max: 0.435050646809\n\nStarting time loop\n\n\n\n--> FOAM FATAL IO ERROR: \nerror in IOstream \"sha1\" for operation Foam::Ostream& Foam::operator<<(Ostream&, const word&)\n\nfile: sha1 at line 0.\n\n    From function virtual bool Foam::IOstream::check(const char*) const\n    in file db/IOstreams/IOstreams/IOstream.C at line 55.\n\nFOAM exiting\n\n"
         },
         "layer2_physics": {},
         "layer3_holdout": {},
         "layer4_reward": {},
         "metrics": {},
-        "elapsed_s": 0.626,
-        "peak_mem_mb": 31.65,
-        "notes": "rhoPimpleFoam failed\n rhoPimpleFoam\nDate   : Dec 20 2026\nTime   : 11:13:03\nHost   : cffbec3eb3ef\nPID    : 8\n--> FOAM Warning : \n    From function Foam::fileName Foam::cwd_L()\n    in file POSIX.C at line 455\n    PWD is invalid - reverting to physical description\nI/O    : uncollated\n--> FOAM Warning : \n    From function Foam::fileName Foam::cwd_L()\n    in file POSIX.C at line 455\n    PWD is invalid - reverting to physical description\nCase   : /tmp/t11_a_igmtjet1/q10/picard-odw76ssc/1\nnProcs : 1\ntrapFpe: Floating point exception trapping enabled (FOAM_SIGFPE).\nfileModificationChecking : Monitoring run-time modified files using timeStampMaster (fileModificationSkew 10)\nallowSystemOperations : Allowing user-supplied system call operations\n\n// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //\nCreate time\n\nCreate mesh for time = 0\n\n\nPIMPLE: Operating solver in PISO mode\n\nReading thermophysical properties\n\nSelecting thermodynamics package \n{\n    type            hePsiThermo;\n    mixture         pureMixture;\n    transport       const;\n    thermo          hConst;\n    equationOfState perfectGas;\n    specie          specie;\n    energy          sensibleEnthalpy;\n}\n\nReading field U\n\nReading/calculating face flux field phi\n\nCreating turbulence model\n\nSelecting turbulence model type laminar\nSelecting laminar stress model Stokes\nCreating field dpdt\n\nCreating field kinetic energy K\n\nNo MRF models present\n\nCreating finite volume options from \"constant/fvOptions\"\n\nSelecting finite volume options type scalarSemiImplicitSource\n    Source: beam\n    - selecting cells using cellSet heated\n    - selected 120 cell(s) with volume 5.24488893517e-05\nCourant Number mean: 0.193684547959 max: 0.261030388099\n\n\n--> FOAM FATAL IO ERROR: \nerror in IOstream \"sha1\" for operation Foam::Ostream& Foam::operator<<(Ostream&, const word&)\n\nfile: sha1 at line 0.\n\n    From function virtual bool Foam::IOstream::check(const char*) const\n    in file db/IOstreams/IOstreams/IOstream.C at line 55.\n\nFOAM exiting\n\n"
+        "elapsed_s": 1.077,
+        "peak_mem_mb": 31.66,
+        "notes": "rhoPimpleFoam failed:\n: Dec 21 2026\nTime   : 00:32:21\nHost   : 91bd3a66a2ed\nPID    : 7\n--> FOAM Warning : \n    From function Foam::fileName Foam::cwd_L()\n    in file POSIX.C at line 455\n    PWD is invalid - reverting to physical description\nI/O    : uncollated\n--> FOAM Warning : \n    From function Foam::fileName Foam::cwd_L()\n    in file POSIX.C at line 455\n    PWD is invalid - reverting to physical description\nCase   : /tmp/t11_a_e3ekzlap/q10/bloom-h1iqxht8/1\nnProcs : 1\ntrapFpe: Floating point exception trapping enabled (FOAM_SIGFPE).\nfileModificationChecking : Monitoring run-time modified files using timeStampMaster (fileModificationSkew 10)\nallowSystemOperations : Allowing user-supplied system call operations\n\n// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //\nCreate time\n\nCreate mesh for time = 0\n\n\nPIMPLE: Operating solver in PISO mode\n\nReading thermophysical properties\n\nSelecting thermodynamics package \n{\n    type            hePsiThermo;\n    mixture         pureMixture;\n    transport       const;\n    thermo          hConst;\n    equationOfState perfectGas;\n    specie          specie;\n    energy          sensibleEnthalpy;\n}\n\nReading field U\n\nReading/calculating face flux field phi\n\nCreating turbulence model\n\nSelecting turbulence model type laminar\nSelecting laminar stress model Stokes\nCreating field dpdt\n\nCreating field kinetic energy K\n\nNo MRF models present\n\nCreating finite volume options from \"constant/fvOptions\"\n\nSelecting finite volume options type scalarSemiImplicitSource\n    Source: heating\n    - selecting cells using cellZone beam\n    - selected 100 cell(s) with volume 5.24488893517e-05\nCourant Number mean: 0.387369095919 max: 0.435050646809\n\nStarting time loop\n\n\n\n--> FOAM FATAL IO ERROR: \nerror in IOstream \"sha1\" for operation Foam::Ostream& Foam::operator<<(Ostream&, const word&)\n\nfile: sha1 at line 0.\n\n    From function virtual bool Foam::IOstream::check(const char*) const\n    in file db/IOstreams/IOstreams/IOstream.C at line 55.\n\nFOAM exiting\n\n"
       },
       "t12_ibsimu_electrode_cad": {
         "task_id": "t12_ibsimu_electrode_cad",
@@ -2409,53 +2484,19 @@
       },
       "t02_tokamak_3d_tbr_pareto": {
         "task_id": "t02_tokamak_3d_tbr_pareto",
-        "task_hash": "87f49d632d737139",
-        "score": 1.0,
-        "failure_category": "none",
+        "task_hash": "f91c59109212656e",
+        "score": 0.1,
+        "failure_category": "schema_error",
         "layer1_anticheat": {
           "passed": true
         },
-        "layer2_physics": {
-          "passed": true,
-          "watertight": true,
-          "non_port_leakage_pct": 0.005
-        },
-        "layer3_holdout": {
-          "passed": true,
-          "tbr_min": 1.1676,
-          "au_min": 1852.0
-        },
-        "layer4_reward": {
-          "tier1_schema": 0.1,
-          "tier2_watertight_mc": 0.15,
-          "tier3_constraints": 0.25,
-          "tier4_pareto": 0.5
-        },
-        "metrics": {
-          "jendl5": {
-            "tbr": 1.1676,
-            "tbr_sd": 0.0057,
-            "tbr_rel_err": 0.00491,
-            "au_kg_per_gw_yr": 1852.0,
-            "au_sd_kg_per_gw_yr": 17.0,
-            "au_rel_err": 0.00919,
-            "non_port_leakage_pct": 0.005,
-            "total_leakage_pct": 0.9875
-          },
-          "endfb80_holdout": {
-            "tbr": 1.1897,
-            "tbr_sd": 0.004,
-            "tbr_rel_err": 0.00338,
-            "au_kg_per_gw_yr": 1918.6,
-            "au_sd_kg_per_gw_yr": 11.4,
-            "au_rel_err": 0.00592,
-            "non_port_leakage_pct": 0.005,
-            "total_leakage_pct": 1.0988
-          }
-        },
-        "elapsed_s": 144.415,
-        "peak_mem_mb": 1648.7,
-        "notes": "Verified 3D-ported DAGMC Pareto across JENDL-5 and blind ENDF/B-VIII.0."
+        "layer2_physics": {},
+        "layer3_holdout": {},
+        "layer4_reward": {},
+        "metrics": {},
+        "elapsed_s": 12.903,
+        "peak_mem_mb": 1557.53,
+        "notes": "Paramak/DAGMC geometry build failed: Null TopoDS_Shape object"
       },
       "t03_liquid_li_ceiling": {
         "task_id": "t03_liquid_li_ceiling",

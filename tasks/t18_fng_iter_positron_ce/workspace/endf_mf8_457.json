@@ -1,0 +1,51 @@
+{
+  "_comment": "Evaluated ENDF-6 MF=8 MT=457 EC+beta+ discrete spectrum records (RI = total EC+beta+ branch intensity; RIS = true beta+ positron intensity; annihilation_line_keV = 510.999).",
+  "Cr51": {
+    "mode": "EC",
+    "RI_ec_plus_bp": 1.0,
+    "RIS_bp": 0.0,
+    "has_eval_511": false
+  },
+  "Fe55": {
+    "mode": "EC",
+    "RI_ec_plus_bp": 1.0,
+    "RIS_bp": 0.0,
+    "has_eval_511": false
+  },
+  "Co58": {
+    "mode": "EC+beta+",
+    "RI_ec_plus_bp": 1.0001,
+    "RIS_bp": 0.1490,
+    "has_eval_511": true
+  },
+  "Cu64": {
+    "mode": "EC+beta+/beta-",
+    "RI_ec_plus_bp": 0.6127,
+    "RIS_bp": 0.1760,
+    "has_eval_511": true
+  },
+  "Ni57": {
+    "mode": "EC+beta+",
+    "RI_ec_plus_bp": 1.0,
+    "RIS_bp": 0.4360,
+    "has_eval_511": true
+  },
+  "Cu62": {
+    "mode": "EC+beta+",
+    "RI_ec_plus_bp": 1.0,
+    "RIS_bp": 0.9783,
+    "has_eval_511": true
+  },
+  "Mn54": {
+    "mode": "EC",
+    "RI_ec_plus_bp": 1.0,
+    "RIS_bp": 0.0,
+    "has_eval_511": false
+  },
+  "Co60": {
+    "mode": "beta-",
+    "RI_ec_plus_bp": 0.0,
+    "RIS_bp": 0.0,
+    "has_eval_511": false
+  }
+}

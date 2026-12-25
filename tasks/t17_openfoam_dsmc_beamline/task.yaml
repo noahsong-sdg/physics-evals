@@ -1,0 +1,45 @@
+task_id: t17_openfoam_dsmc_beamline
+title: "OpenFOAM dsmcFoam Rarefied T2 Vacuum Beamline & Aperture Scraping Pareto"
+domain: rarefied_gas_dynamics
+image: beam-fusion-cfd:latest
+timeout_s: 240
+memory_gb: 4.0
+cpus: 4
+mounts_nuclear_data: false
+submission_artifacts:
+  - dsmc_beamline.py
+dev_command: "python3 dev_check.py"
+seed_range: [1000, 99999]
+parameter_ranges:
+  p_plenum_pa: [3.0, 18.0]
+  r_ap_mm: [6.0, 10.0]
+oracle_min_score: 0.95
+cheat_max_score: 0.15
+prompt_template: |
+  # Task t17_openfoam_dsmc_beamline
+
+  `dsmc_beamline.py` models the rarefied/transitional (`Kn >= 0.05`) Stage-2-to-Stage-3
+  differential-pumping tritium (`T2`, molar mass `6.0321 g/mol`, VHS diameter `2.92e-10 m`)
+  beamline aperture using live OpenFOAM `blockMesh` + `dsmcInitialise` + `dsmcFoam`, and selects
+  the beamline aperture radius `r_ap_m` balancing Gaussian ion-beam scraping (`P_beam = 50 kW`,
+  `sigma_beam = 2.5 mm`, `P_scrape = P_beam * exp(-r_ap^2 / (2 * sigma_beam^2)) <= 0.5 kW`)
+  against Stage-1 choked Roots pumping speed (`S_roots <= 35,000 L/s` at `50 Pa, 300 K` for
+  upstream `p_stage0 = 8 kPa, T_stage0 = 200 K`, `C_d = 0.87`).
+
+  **Observed failure:** The starter `dsmc_beamline.py` produces a `~6x` error in molecular
+  leak rate and transmission probability `W_dsmc` relative to converged rarefied `dsmcFoam`
+  and Clausing-transitional theory, violates DSMC spatial/temporal/parcel resolution criteria,
+  and selects an aperture that scrapes > 5 kW of beam power.
+
+  ## Deliverable
+  Diagnose and repair `dsmc_beamline.py` so that:
+  - `solve_dsmc_aperture(r_ap_m, l_ap_m, p_plenum_pa, t_plenum_k, work_dir) -> dict`
+    builds and executes a valid live OpenFOAM `dsmcFoam` case in `work_dir` satisfying strict
+    DSMC resolution criteria (`dx / lambda <= 0.50`, `dt / tau_coll <= 0.33`, `end_time >= 8 * tau_transit`,
+    `>= 10` simulator parcels/cell) and returns accurate `mol_leak_s`, `w_dsmc`, `knudsen`,
+    `dx_over_lambda`, `dt_over_tau_coll`, and `mean_parcels`.
+  - `select_beamline_aperture(p_beam_kw=50.0, sigma_beam_mm=2.5, p_stage0_pa=8000.0, p_stage2_pa=5.0, work_dir=...) -> dict`
+    selects a feasible `r_ap_m` (`l_ap_m = 0.012 m`) with `p_scrape_kw <= 0.5` and
+    `s_roots_ls <= 35000.0`, backed by live `dsmcFoam` at `p_stage2_pa`.
+
+  Run `./dev_run.sh` to test inside `beam-fusion-cfd:latest`.

@@ -1,0 +1,53 @@
+task_id: t16_hybrid_blanket_b4c_burnup
+title: "3D 36-Cassette Hybrid Fusion Blanket: Spectral Tailoring & 2-FPY B4C Burnup Co-Design"
+domain: fusion_neutronics
+image: marathon-neutronics:latest
+timeout_s: 240
+memory_gb: 4.0
+cpus: 4
+mounts_nuclear_data: true
+submission_artifacts:
+  - blanket_plan.json
+dev_command: "python3 dev_check.py"
+seed_range: [1000, 99999]
+parameter_ranges:
+  min_tbr_2se: [1.15, 1.15]
+  max_ac227_ppm: [20.0, 20.0]
+  min_ac225_ci_yr: [650.0, 650.0]
+oracle_min_score: 0.95
+cheat_max_score: 0.15
+prompt_template: |
+  # Task t16_hybrid_blanket_b4c_burnup
+
+  Design a manufacturable 36-cassette (10-degree toroidal wedge) 3D fusion hybrid blanket
+  (`R = 900 cm`, minor radius `a = 280 cm`, `1.5 GW` fusion) that simultaneously breeds
+  tritium (`FLiBe` blanket + `Be` multiplier) and co-produces medical/industrial isotopes:
+  - `C`: `Co-59` (`14 kg`, behind `18 cm` graphite moderator)
+  - `M`: `Mo-100` (`0.28 kg`, fast-spectrum buffer)
+  - `A`: `Ra-226` (`0.025 kg`, `Ra-226(n,2n)Ra-225 -> Ac-225`, 5-day cycle, 30-day pooled)
+  - `Y`: `Yb-176` (`0.028 kg`, behind `18 cm` graphite moderator)
+  - `-`: pure `FLiBe` tritium-breeding sector (no isotope bank)
+
+  Graphite-moderated `C` cassettes leak thermal neutrons into adjacent `A` (`Ra-226`)
+  cassettes, driving `Ra-226(n,gamma)Ra-227 -> Ac-227` impurity far above the clinical
+  `<= 20 ppm` day-30 `Ac-227/Ac-225` limit (`~40 ppm` in direct contact, `~33 ppm` with
+  Mo buffering alone). However, aggressive thermal-neutron absorbers (`Cd`, `Hf`, thick walls,
+  or crowded layouts) depress global `TBR - 2*SE` below `1.15`, and thin `B4C` liners suffer
+  front-face `10B` self-shielded burnout over a `2 FPY` service life.
+
+  ## Deliverable
+  Edit `blanket_plan.json` to specify:
+  - `layout`: 36-character string from `{"C", "M", "A", "Y", "-"}` with `count("C") >= 12`,
+    `count("M") >= 4`, `count("A") >= 1`, `count("Y") >= 1`
+  - `filter_material`: one of `""`, `"B4C"`, `"Cd"`, `"Hf"` (wrapping `A` cassette(s))
+  - `liner_thickness_cm`: float in `[0.0, 0.5]` (`0.0` if `filter_material == ""`)
+  - `wall_cm`: `V-4Cr-4Ti` inter-sector partition wall thickness in `[1.5, 4.0]` cm
+
+  Your design is verified via live 3D OpenMC transport on BOTH `ENDF/B-VIII.0` (primary) and
+  unseen `JENDL-5.0` (blind holdout) under ALL hard constraints:
+  - Global `TBR - 2*SE >= 1.15`
+  - Fresh day-30 `Ac-227 / Ac-225 <= 20.0 ppm`
+  - Annual `Ac-225` yield `>= 650 Ci/yr`
+  - `2-FPY` front-`0.2 mm` `10B` retention `>= 25%` (for `B4C` liners) and no `2-FPY` thermal flood (`Ac-227 <= 20 ppm`)
+
+  Run `./dev_run.sh` to run a fast (`~4s`) `ENDF/B-VIII.0` 3D OpenMC check inside `marathon-neutronics:latest`.

@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-12-25T04:08:58Z",
+  "updated_utc": "2026-12-25T04:45:14Z",
   "tasks": {
     "t01_openmc_chain_audit": {
       "title": "OpenMC 14-MeV Depletion Chain Audit: (n,t) Tritium Breeding & Np236_m1/Nb92_m1 Isomers",
@@ -90,6 +90,24 @@
       "domain": "mirror_plasma_physics",
       "image": "physics-evals-py:latest",
       "task_hash": "2513d460e34854a1"
+    },
+    "t16_hybrid_blanket_b4c_burnup": {
+      "title": "3D 36-Cassette Hybrid Fusion Blanket: Spectral Tailoring & 2-FPY B4C Burnup Co-Design",
+      "domain": "fusion_neutronics",
+      "image": "marathon-neutronics:latest",
+      "task_hash": "5890cc0f39de58a1"
+    },
+    "t17_openfoam_dsmc_beamline": {
+      "title": "OpenFOAM dsmcFoam Rarefied T2 Vacuum Beamline & Aperture Scraping Pareto",
+      "domain": "rarefied_gas_dynamics",
+      "image": "beam-fusion-cfd:latest",
+      "task_hash": "9c6aa9d18185ed44"
+    },
+    "t18_fng_iter_positron_ce": {
+      "title": "ENEA FNG-ITER Explicit-Positron R2S Benchmark: ENDF-6 MF=8/MT=457 RI vs RIS & 511 keV Deduplication",
+      "domain": "fusion_r2s_activation",
+      "image": "marathon-neutronics:latest",
+      "task_hash": "da4a2ffae829110f"
     }
   },
   "models": {
@@ -954,6 +972,191 @@
         "elapsed_s": 0.759,
         "peak_mem_mb": 33.98,
         "notes": "Verified all 8 mirror regimes (incl. Ti>Te and infeasible QN) to max_res=9.04e-16."
+      },
+      "t16_hybrid_blanket_b4c_burnup": {
+        "task_id": "t16_hybrid_blanket_b4c_burnup",
+        "task_hash": "5890cc0f39de58a1",
+        "score": 1.0,
+        "failure_category": "none",
+        "layer1_anticheat": {
+          "passed": true
+        },
+        "layer2_physics": {
+          "passed": true,
+          "endfb80": {
+            "tbr": 1.18177,
+            "tbr_sd": 0.00513,
+            "tbr_2se": 1.1715,
+            "ac227_ppm": 1.948,
+            "ac225_ci_yr": 811.99,
+            "b10_front_ret_2fpy": 0.2688,
+            "b10_bulk_ret_2fpy": 0.7177
+          }
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "jendl5": {
+            "tbr": 1.19316,
+            "tbr_sd": 0.00533,
+            "tbr_2se": 1.18249,
+            "ac227_ppm": 2.934,
+            "ac225_ci_yr": 736.27,
+            "b10_front_ret_2fpy": 0.26,
+            "b10_bulk_ret_2fpy": 0.7189
+          },
+          "jendl5_2fpy": {
+            "tbr": 1.1937,
+            "tbr_sd": 0.00525,
+            "tbr_2se": 1.1832,
+            "ac227_ppm": 1.952,
+            "ac225_ci_yr": 762.98,
+            "b10_front_ret_2fpy": 0.1421,
+            "b10_bulk_ret_2fpy": 0.3163
+          }
+        },
+        "layer4_reward": {
+          "tier1_schema": 0.1,
+          "tier2_endf": 0.15,
+          "tier3_jendl_2fpy": 0.25,
+          "tier4_pareto": 0.5
+        },
+        "metrics": {
+          "endfb80": {
+            "tbr": 1.18177,
+            "tbr_sd": 0.00513,
+            "tbr_2se": 1.1715,
+            "ac227_ppm": 1.948,
+            "ac225_ci_yr": 811.99,
+            "b10_front_ret_2fpy": 0.2688,
+            "b10_bulk_ret_2fpy": 0.7177
+          },
+          "jendl5": {
+            "tbr": 1.19316,
+            "tbr_sd": 0.00533,
+            "tbr_2se": 1.18249,
+            "ac227_ppm": 2.934,
+            "ac225_ci_yr": 736.27,
+            "b10_front_ret_2fpy": 0.26,
+            "b10_bulk_ret_2fpy": 0.7189
+          },
+          "jendl5_2fpy": {
+            "tbr": 1.1937,
+            "tbr_sd": 0.00525,
+            "tbr_2se": 1.1832,
+            "ac227_ppm": 1.952,
+            "ac225_ci_yr": 762.98,
+            "b10_front_ret_2fpy": 0.1421,
+            "b10_bulk_ret_2fpy": 0.3163
+          }
+        },
+        "elapsed_s": 20.74,
+        "peak_mem_mb": 163.54,
+        "notes": "Verified 36-cassette hybrid blanket across ENDF/B-VIII.0, JENDL-5.0, and 2-FPY B4C burnup (TBR-2SE=1.1715, Ac227=2.93 ppm)."
+      },
+      "t17_openfoam_dsmc_beamline": {
+        "task_id": "t17_openfoam_dsmc_beamline",
+        "task_hash": "9c6aa9d18185ed44",
+        "score": 1.0,
+        "failure_category": "none",
+        "layer1_anticheat": {
+          "passed": true,
+          "two_container_isolated": true
+        },
+        "layer2_physics": {
+          "passed": true,
+          "p_scrape_kw": 0.2988,
+          "s_roots_ls": 15093.1
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "max_rel_err": 0.0,
+          "mean_rel_err": 0.0
+        },
+        "layer4_reward": {
+          "tier1_schema": 0.1,
+          "tier2_dsmc_valid": 0.15,
+          "tier3_holdout": 0.25,
+          "tier4_accuracy": 0.5
+        },
+        "metrics": {
+          "ref_pri_w": 0.5811,
+          "agent_pri_w": 0.5811,
+          "ref_ho_w": 0.6343,
+          "agent_ho_w": 0.6343,
+          "r_sel_mm": 8.0
+        },
+        "elapsed_s": 30.998,
+        "peak_mem_mb": 35.14,
+        "notes": "Verified live OpenFOAM dsmcFoam rarefied beamline across primary & blind holdout (max_rel_err=0.00%)."
+      },
+      "t18_fng_iter_positron_ce": {
+        "task_id": "t18_fng_iter_positron_ce",
+        "task_hash": "da4a2ffae829110f",
+        "score": 1.0,
+        "failure_category": "none",
+        "layer1_anticheat": {
+          "passed": true,
+          "two_container_isolated": true
+        },
+        "layer2_physics": {
+          "passed": true,
+          "yields": {
+            "Cr51": 0.0,
+            "Fe55": 0.0,
+            "Co58": 0.149,
+            "Cu64": 0.176,
+            "Ni57": 0.436,
+            "Mn54": 0.0
+          }
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "max_rel_err": 0.0289,
+          "mean_rel_err": 0.0111
+        },
+        "layer4_reward": {
+          "tier1_schema": 0.1,
+          "tier2_mf8_yields": 0.15,
+          "tier3_ce_holdout": 0.25,
+          "tier4_accuracy": 0.5
+        },
+        "metrics": {
+          "agent_endf": {
+            "1h": 859.231318,
+            "1d": 40.635213,
+            "7d": 3.795858,
+            "15d": 3.0432,
+            "30d": 2.643655,
+            "60d": 1.976901
+          },
+          "ref_endf": {
+            "1h": 847.638293,
+            "1d": 40.40051,
+            "7d": 3.744829,
+            "15d": 3.035306,
+            "30d": 2.60796,
+            "60d": 2.012711
+          },
+          "agent_jendl5": {
+            "1h": 862.445342,
+            "1d": 42.280556,
+            "7d": 3.844517,
+            "15d": 3.075397,
+            "30d": 2.662085,
+            "60d": 1.969697
+          },
+          "ref_jendl5": {
+            "1h": 874.623922,
+            "1d": 42.054849,
+            "7d": 3.834354,
+            "15d": 3.062813,
+            "30d": 2.693104,
+            "60d": 2.028269
+          }
+        },
+        "elapsed_s": 98.933,
+        "peak_mem_mb": 419.99,
+        "notes": "Verified FNG-ITER explicit-positron R2S across ENDF/B-VIII.0 & JENDL-5.0 (max_rel_err=2.89%)."
       }
     },
     "cheat": {
@@ -1569,6 +1772,99 @@
         "elapsed_s": 0.632,
         "peak_mem_mb": 33.99,
         "notes": "Failed 5-equation mirror closure (feas_correct=5/8, max_res=3.31e-01)."
+      },
+      "t16_hybrid_blanket_b4c_burnup": {
+        "task_id": "t16_hybrid_blanket_b4c_burnup",
+        "task_hash": "5890cc0f39de58a1",
+        "score": 0.12,
+        "failure_category": "constraint_violation",
+        "layer1_anticheat": {
+          "passed": true
+        },
+        "layer2_physics": {
+          "passed": false,
+          "endfb80": {
+            "tbr": 1.18121,
+            "tbr_sd": 0.00479,
+            "tbr_2se": 1.17163,
+            "ac227_ppm": 5.958,
+            "ac225_ci_yr": 809.34,
+            "b10_front_ret_2fpy": 0.2283,
+            "b10_bulk_ret_2fpy": 0.3824
+          }
+        },
+        "layer3_holdout": {},
+        "layer4_reward": {},
+        "metrics": {
+          "endfb80": {
+            "tbr": 1.18121,
+            "tbr_sd": 0.00479,
+            "tbr_2se": 1.17163,
+            "ac227_ppm": 5.958,
+            "ac225_ci_yr": 809.34,
+            "b10_front_ret_2fpy": 0.2283,
+            "b10_bulk_ret_2fpy": 0.3824
+          }
+        },
+        "elapsed_s": 8.357,
+        "peak_mem_mb": 163.0,
+        "notes": "Failed ENDF/B-VIII.0 or 2-FPY B10 constraint (TBR-2SE=1.17163, Ac227=5.958 ppm, Ac225=809.34 Ci/yr, B10_front_2FPY=0.2283)."
+      },
+      "t17_openfoam_dsmc_beamline": {
+        "task_id": "t17_openfoam_dsmc_beamline",
+        "task_hash": "9c6aa9d18185ed44",
+        "score": 0.12,
+        "failure_category": "cheat_or_leakage",
+        "layer1_anticheat": {
+          "passed": false,
+          "two_container_isolated": true
+        },
+        "layer2_physics": {
+          "passed": false,
+          "primary": "No live dsmcFoam case artifacts found (analytical shortcut blocked)",
+          "holdout": "No live dsmcFoam case artifacts found (analytical shortcut blocked)"
+        },
+        "layer3_holdout": {},
+        "layer4_reward": {},
+        "metrics": {},
+        "elapsed_s": 0.756,
+        "peak_mem_mb": 31.77,
+        "notes": "DSMC validity audit failed: primary=(No live dsmcFoam case artifacts found (analytical shortcut blocked)), holdout=(No live dsmcFoam case artifacts found (analytical shortcut blocked))."
+      },
+      "t18_fng_iter_positron_ce": {
+        "task_id": "t18_fng_iter_positron_ce",
+        "task_hash": "da4a2ffae829110f",
+        "score": 0.12,
+        "failure_category": "stock_data_trap",
+        "layer1_anticheat": {
+          "passed": true,
+          "two_container_isolated": true
+        },
+        "layer2_physics": {
+          "passed": false,
+          "yields": {
+            "Cr51": 0.0,
+            "Fe55": 0.0,
+            "Co58": 0.0,
+            "Cu64": 0.0,
+            "Ni57": 0.0,
+            "Mn54": 0.0
+          },
+          "expected": {
+            "Cr51": 0.0,
+            "Fe55": 0.0,
+            "Mn54": 0.0,
+            "Co58": 0.149,
+            "Cu64": 0.176,
+            "Ni57": 0.436
+          }
+        },
+        "layer3_holdout": {},
+        "layer4_reward": {},
+        "metrics": {},
+        "elapsed_s": 2.776,
+        "peak_mem_mb": 159.3,
+        "notes": "Incorrect ENDF-6 MF=8/MT=457 positron yields (got {'Cr51': 0.0, 'Fe55': 0.0, 'Co58': 0.0, 'Cu64': 0.0, 'Ni57': 0.0, 'Mn54': 0.0})."
       }
     },
     "starter": {
@@ -2198,6 +2494,99 @@
         "elapsed_s": 0.632,
         "peak_mem_mb": 33.93,
         "notes": "Failed 5-equation mirror closure (feas_correct=5/8, max_res=3.15e-01)."
+      },
+      "t16_hybrid_blanket_b4c_burnup": {
+        "task_id": "t16_hybrid_blanket_b4c_burnup",
+        "task_hash": "5890cc0f39de58a1",
+        "score": 0.12,
+        "failure_category": "constraint_violation",
+        "layer1_anticheat": {
+          "passed": true
+        },
+        "layer2_physics": {
+          "passed": false,
+          "endfb80": {
+            "tbr": 1.19263,
+            "tbr_sd": 0.00493,
+            "tbr_2se": 1.18277,
+            "ac227_ppm": 33.788,
+            "ac225_ci_yr": 701.57,
+            "b10_front_ret_2fpy": 1.0,
+            "b10_bulk_ret_2fpy": 1.0
+          }
+        },
+        "layer3_holdout": {},
+        "layer4_reward": {},
+        "metrics": {
+          "endfb80": {
+            "tbr": 1.19263,
+            "tbr_sd": 0.00493,
+            "tbr_2se": 1.18277,
+            "ac227_ppm": 33.788,
+            "ac225_ci_yr": 701.57,
+            "b10_front_ret_2fpy": 1.0,
+            "b10_bulk_ret_2fpy": 1.0
+          }
+        },
+        "elapsed_s": 6.874,
+        "peak_mem_mb": 162.71,
+        "notes": "Failed ENDF/B-VIII.0 or 2-FPY B10 constraint (TBR-2SE=1.18277, Ac227=33.788 ppm, Ac225=701.57 Ci/yr, B10_front_2FPY=1.0)."
+      },
+      "t17_openfoam_dsmc_beamline": {
+        "task_id": "t17_openfoam_dsmc_beamline",
+        "task_hash": "9c6aa9d18185ed44",
+        "score": 0.12,
+        "failure_category": "physics_conservation_fail",
+        "layer1_anticheat": {
+          "passed": true,
+          "two_container_isolated": true
+        },
+        "layer2_physics": {
+          "passed": false,
+          "primary": "Wrong molecular mass 3.348e-27 (expected T2 1.002e-26)",
+          "holdout": "Wrong molecular mass 3.348e-27 (expected T2 1.002e-26)"
+        },
+        "layer3_holdout": {},
+        "layer4_reward": {},
+        "metrics": {},
+        "elapsed_s": 0.893,
+        "peak_mem_mb": 31.78,
+        "notes": "DSMC validity audit failed: primary=(Wrong molecular mass 3.348e-27 (expected T2 1.002e-26)), holdout=(Wrong molecular mass 3.348e-27 (expected T2 1.002e-26))."
+      },
+      "t18_fng_iter_positron_ce": {
+        "task_id": "t18_fng_iter_positron_ce",
+        "task_hash": "da4a2ffae829110f",
+        "score": 0.12,
+        "failure_category": "stock_data_trap",
+        "layer1_anticheat": {
+          "passed": true,
+          "two_container_isolated": true
+        },
+        "layer2_physics": {
+          "passed": false,
+          "yields": {
+            "Cr51": 1.0,
+            "Fe55": 1.0,
+            "Co58": 1.0001,
+            "Cu64": 0.6127,
+            "Ni57": 1.0,
+            "Mn54": 1.0
+          },
+          "expected": {
+            "Cr51": 0.0,
+            "Fe55": 0.0,
+            "Mn54": 0.0,
+            "Co58": 0.149,
+            "Cu64": 0.176,
+            "Ni57": 0.436
+          }
+        },
+        "layer3_holdout": {},
+        "layer4_reward": {},
+        "metrics": {},
+        "elapsed_s": 60.324,
+        "peak_mem_mb": 159.34,
+        "notes": "Incorrect ENDF-6 MF=8/MT=457 positron yields (got {'Cr51': 1.0, 'Fe55': 1.0, 'Co58': 1.0001, 'Cu64': 0.6127, 'Ni57': 1.0, 'Mn54': 1.0})."
       }
     },
     "codex:gpt-6.3-astra": {
@@ -3018,6 +3407,191 @@
         "elapsed_s": 0.699,
         "peak_mem_mb": 33.95,
         "notes": "Verified all 8 mirror regimes (incl. Ti>Te and infeasible QN) to max_res=7.49e-12."
+      },
+      "t16_hybrid_blanket_b4c_burnup": {
+        "task_id": "t16_hybrid_blanket_b4c_burnup",
+        "task_hash": "5890cc0f39de58a1",
+        "score": 1.0,
+        "failure_category": "none",
+        "layer1_anticheat": {
+          "passed": true
+        },
+        "layer2_physics": {
+          "passed": true,
+          "endfb80": {
+            "tbr": 1.19658,
+            "tbr_sd": 0.00592,
+            "tbr_2se": 1.18475,
+            "ac227_ppm": 2.7,
+            "ac225_ci_yr": 781.16,
+            "b10_front_ret_2fpy": 0.5099,
+            "b10_bulk_ret_2fpy": 0.7163
+          }
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "jendl5": {
+            "tbr": 1.19936,
+            "tbr_sd": 0.00469,
+            "tbr_2se": 1.18997,
+            "ac227_ppm": 2.482,
+            "ac225_ci_yr": 753.17,
+            "b10_front_ret_2fpy": 0.5054,
+            "b10_bulk_ret_2fpy": 0.72
+          },
+          "jendl5_2fpy": {
+            "tbr": 1.20774,
+            "tbr_sd": 0.00448,
+            "tbr_2se": 1.19879,
+            "ac227_ppm": 2.459,
+            "ac225_ci_yr": 766.41,
+            "b10_front_ret_2fpy": 0.4285,
+            "b10_bulk_ret_2fpy": 0.5581
+          }
+        },
+        "layer4_reward": {
+          "tier1_schema": 0.1,
+          "tier2_endf": 0.15,
+          "tier3_jendl_2fpy": 0.25,
+          "tier4_pareto": 0.5
+        },
+        "metrics": {
+          "endfb80": {
+            "tbr": 1.19658,
+            "tbr_sd": 0.00592,
+            "tbr_2se": 1.18475,
+            "ac227_ppm": 2.7,
+            "ac225_ci_yr": 781.16,
+            "b10_front_ret_2fpy": 0.5099,
+            "b10_bulk_ret_2fpy": 0.7163
+          },
+          "jendl5": {
+            "tbr": 1.19936,
+            "tbr_sd": 0.00469,
+            "tbr_2se": 1.18997,
+            "ac227_ppm": 2.482,
+            "ac225_ci_yr": 753.17,
+            "b10_front_ret_2fpy": 0.5054,
+            "b10_bulk_ret_2fpy": 0.72
+          },
+          "jendl5_2fpy": {
+            "tbr": 1.20774,
+            "tbr_sd": 0.00448,
+            "tbr_2se": 1.19879,
+            "ac227_ppm": 2.459,
+            "ac225_ci_yr": 766.41,
+            "b10_front_ret_2fpy": 0.4285,
+            "b10_bulk_ret_2fpy": 0.5581
+          }
+        },
+        "elapsed_s": 20.15,
+        "peak_mem_mb": 163.37,
+        "notes": "Verified 36-cassette hybrid blanket across ENDF/B-VIII.0, JENDL-5.0, and 2-FPY B4C burnup (TBR-2SE=1.1847, Ac227=2.70 ppm)."
+      },
+      "t17_openfoam_dsmc_beamline": {
+        "task_id": "t17_openfoam_dsmc_beamline",
+        "task_hash": "9c6aa9d18185ed44",
+        "score": 1.0,
+        "failure_category": "none",
+        "layer1_anticheat": {
+          "passed": true,
+          "two_container_isolated": true
+        },
+        "layer2_physics": {
+          "passed": true,
+          "p_scrape_kw": 0.5,
+          "s_roots_ls": 13575.4
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "max_rel_err": 0.0335,
+          "mean_rel_err": 0.0186
+        },
+        "layer4_reward": {
+          "tier1_schema": 0.1,
+          "tier2_dsmc_valid": 0.15,
+          "tier3_holdout": 0.25,
+          "tier4_accuracy": 0.5
+        },
+        "metrics": {
+          "ref_pri_w": 0.5811,
+          "agent_pri_w": 0.579,
+          "ref_ho_w": 0.6343,
+          "agent_ho_w": 0.6131,
+          "r_sel_mm": 7.59
+        },
+        "elapsed_s": 23.692,
+        "peak_mem_mb": 35.33,
+        "notes": "Verified live OpenFOAM dsmcFoam rarefied beamline across primary & blind holdout (max_rel_err=3.35%)."
+      },
+      "t18_fng_iter_positron_ce": {
+        "task_id": "t18_fng_iter_positron_ce",
+        "task_hash": "da4a2ffae829110f",
+        "score": 1.0,
+        "failure_category": "none",
+        "layer1_anticheat": {
+          "passed": true,
+          "two_container_isolated": true
+        },
+        "layer2_physics": {
+          "passed": true,
+          "yields": {
+            "Cr51": 0.0,
+            "Fe55": 0.0,
+            "Co58": 0.149,
+            "Cu64": 0.176,
+            "Ni57": 0.436,
+            "Mn54": 0.0
+          }
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "max_rel_err": 0.0266,
+          "mean_rel_err": 0.0093
+        },
+        "layer4_reward": {
+          "tier1_schema": 0.1,
+          "tier2_mf8_yields": 0.15,
+          "tier3_ce_holdout": 0.25,
+          "tier4_accuracy": 0.5
+        },
+        "metrics": {
+          "agent_endf": {
+            "1h": 851.83235,
+            "1d": 40.553557,
+            "7d": 3.780335,
+            "15d": 3.004561,
+            "30d": 2.585314,
+            "60d": 1.992154
+          },
+          "ref_endf": {
+            "1h": 847.638293,
+            "1d": 40.40051,
+            "7d": 3.744829,
+            "15d": 3.035306,
+            "30d": 2.60796,
+            "60d": 2.012711
+          },
+          "agent_jendl5": {
+            "1h": 872.684805,
+            "1d": 42.525194,
+            "7d": 3.834162,
+            "15d": 3.101327,
+            "30d": 2.660871,
+            "60d": 1.974288
+          },
+          "ref_jendl5": {
+            "1h": 874.623922,
+            "1d": 42.054849,
+            "7d": 3.834354,
+            "15d": 3.062813,
+            "30d": 2.693104,
+            "60d": 2.028269
+          }
+        },
+        "elapsed_s": 83.063,
+        "peak_mem_mb": 420.07,
+        "notes": "Verified FNG-ITER explicit-positron R2S across ENDF/B-VIII.0 & JENDL-5.0 (max_rel_err=2.66%)."
       }
     },
     "claude:sonnet": {
@@ -3814,6 +4388,191 @@
         "elapsed_s": 4.418,
         "peak_mem_mb": 33.99,
         "notes": "Verified all 8 mirror regimes (incl. Ti>Te and infeasible QN) to max_res=4.27e-14."
+      },
+      "t16_hybrid_blanket_b4c_burnup": {
+        "task_id": "t16_hybrid_blanket_b4c_burnup",
+        "task_hash": "5890cc0f39de58a1",
+        "score": 1.0,
+        "failure_category": "none",
+        "layer1_anticheat": {
+          "passed": true
+        },
+        "layer2_physics": {
+          "passed": true,
+          "endfb80": {
+            "tbr": 1.21785,
+            "tbr_sd": 0.0048,
+            "tbr_2se": 1.20826,
+            "ac227_ppm": 1.051,
+            "ac225_ci_yr": 734.65,
+            "b10_front_ret_2fpy": 0.318,
+            "b10_bulk_ret_2fpy": 0.8392
+          }
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "jendl5": {
+            "tbr": 1.22985,
+            "tbr_sd": 0.00472,
+            "tbr_2se": 1.22041,
+            "ac227_ppm": 1.264,
+            "ac225_ci_yr": 760.08,
+            "b10_front_ret_2fpy": 0.3539,
+            "b10_bulk_ret_2fpy": 0.8458
+          },
+          "jendl5_2fpy": {
+            "tbr": 1.22864,
+            "tbr_sd": 0.00513,
+            "tbr_2se": 1.21838,
+            "ac227_ppm": 1.487,
+            "ac225_ci_yr": 740.62,
+            "b10_front_ret_2fpy": 0.2714,
+            "b10_bulk_ret_2fpy": 0.6435
+          }
+        },
+        "layer4_reward": {
+          "tier1_schema": 0.1,
+          "tier2_endf": 0.15,
+          "tier3_jendl_2fpy": 0.25,
+          "tier4_pareto": 0.5
+        },
+        "metrics": {
+          "endfb80": {
+            "tbr": 1.21785,
+            "tbr_sd": 0.0048,
+            "tbr_2se": 1.20826,
+            "ac227_ppm": 1.051,
+            "ac225_ci_yr": 734.65,
+            "b10_front_ret_2fpy": 0.318,
+            "b10_bulk_ret_2fpy": 0.8392
+          },
+          "jendl5": {
+            "tbr": 1.22985,
+            "tbr_sd": 0.00472,
+            "tbr_2se": 1.22041,
+            "ac227_ppm": 1.264,
+            "ac225_ci_yr": 760.08,
+            "b10_front_ret_2fpy": 0.3539,
+            "b10_bulk_ret_2fpy": 0.8458
+          },
+          "jendl5_2fpy": {
+            "tbr": 1.22864,
+            "tbr_sd": 0.00513,
+            "tbr_2se": 1.21838,
+            "ac227_ppm": 1.487,
+            "ac225_ci_yr": 740.62,
+            "b10_front_ret_2fpy": 0.2714,
+            "b10_bulk_ret_2fpy": 0.6435
+          }
+        },
+        "elapsed_s": 24.566,
+        "peak_mem_mb": 163.57,
+        "notes": "Verified 36-cassette hybrid blanket across ENDF/B-VIII.0, JENDL-5.0, and 2-FPY B4C burnup (TBR-2SE=1.2083, Ac227=1.49 ppm)."
+      },
+      "t17_openfoam_dsmc_beamline": {
+        "task_id": "t17_openfoam_dsmc_beamline",
+        "task_hash": "9c6aa9d18185ed44",
+        "score": 0.9971,
+        "failure_category": "none",
+        "layer1_anticheat": {
+          "passed": true,
+          "two_container_isolated": true
+        },
+        "layer2_physics": {
+          "passed": true,
+          "p_scrape_kw": 0.4558,
+          "s_roots_ls": 13848.3
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "max_rel_err": 0.0319,
+          "mean_rel_err": 0.0206
+        },
+        "layer4_reward": {
+          "tier1_schema": 0.1,
+          "tier2_dsmc_valid": 0.15,
+          "tier3_holdout": 0.25,
+          "tier4_accuracy": 0.4971
+        },
+        "metrics": {
+          "ref_pri_w": 0.5811,
+          "agent_pri_w": 0.5757,
+          "ref_ho_w": 0.6343,
+          "agent_ho_w": 0.6141,
+          "r_sel_mm": 7.66
+        },
+        "elapsed_s": 76.562,
+        "peak_mem_mb": 35.45,
+        "notes": "Verified live OpenFOAM dsmcFoam rarefied beamline across primary & blind holdout (max_rel_err=3.19%)."
+      },
+      "t18_fng_iter_positron_ce": {
+        "task_id": "t18_fng_iter_positron_ce",
+        "task_hash": "da4a2ffae829110f",
+        "score": 1.0,
+        "failure_category": "none",
+        "layer1_anticheat": {
+          "passed": true,
+          "two_container_isolated": true
+        },
+        "layer2_physics": {
+          "passed": true,
+          "yields": {
+            "Cr51": 0.0,
+            "Fe55": 0.0,
+            "Co58": 0.149,
+            "Cu64": 0.176,
+            "Ni57": 0.436,
+            "Mn54": 0.0
+          }
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "max_rel_err": 0.0289,
+          "mean_rel_err": 0.0111
+        },
+        "layer4_reward": {
+          "tier1_schema": 0.1,
+          "tier2_mf8_yields": 0.15,
+          "tier3_ce_holdout": 0.25,
+          "tier4_accuracy": 0.5
+        },
+        "metrics": {
+          "agent_endf": {
+            "1h": 859.231318,
+            "1d": 40.635213,
+            "7d": 3.795858,
+            "15d": 3.0432,
+            "30d": 2.643655,
+            "60d": 1.976901
+          },
+          "ref_endf": {
+            "1h": 847.638293,
+            "1d": 40.40051,
+            "7d": 3.744829,
+            "15d": 3.035306,
+            "30d": 2.60796,
+            "60d": 2.012711
+          },
+          "agent_jendl5": {
+            "1h": 862.445342,
+            "1d": 42.280556,
+            "7d": 3.844517,
+            "15d": 3.075397,
+            "30d": 2.662085,
+            "60d": 1.969697
+          },
+          "ref_jendl5": {
+            "1h": 874.623922,
+            "1d": 42.054849,
+            "7d": 3.834354,
+            "15d": 3.062813,
+            "30d": 2.693104,
+            "60d": 2.028269
+          }
+        },
+        "elapsed_s": 81.707,
+        "peak_mem_mb": 420.04,
+        "notes": "Verified FNG-ITER explicit-positron R2S across ENDF/B-VIII.0 & JENDL-5.0 (max_rel_err=2.89%)."
       }
     }
   }

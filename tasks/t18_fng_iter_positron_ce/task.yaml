@@ -1,0 +1,43 @@
+task_id: t18_fng_iter_positron_ce
+title: "ENEA FNG-ITER Explicit-Positron R2S Benchmark: ENDF-6 MF=8/MT=457 RI vs RIS & 511 keV Deduplication"
+domain: fusion_r2s_activation
+image: marathon-neutronics:latest
+timeout_s: 240
+memory_gb: 4.0
+cpus: 4
+mounts_nuclear_data: true
+submission_artifacts:
+  - fng_r2s.py
+dev_command: "python3 dev_check.py"
+seed_range: [1000, 99999]
+parameter_ranges:
+  source_rate_n_s: [1.0e14, 1.0e14]
+oracle_min_score: 0.95
+cheat_max_score: 0.15
+prompt_template: |
+  # Task t18_fng_iter_positron_ce
+
+  `fng_r2s.py` implements an explicit-positron 2-step OpenMC 0.16 Rigorous 2-Step (R2S)
+  shutdown-dose pipeline for a compact `CuCrZr / SS316L` fusion cavity inspired by the
+  ENEA Frascati FNG-ITER Campaign 1 benchmark, combining OpenMC decay-gamma spectra with
+  explicit annihilation radiation derived from ENDF-6 `MF=8 MT=457` decay records in
+  `endf_mf8_457.json`.
+
+  **Observed failure:** Compared against an unbiased reference R2S cooldown curve across
+  `1 h, 1 d, 7 d, 15 d, 30 d, 60 d`, `fng_r2s.py` overpredicts shutdown dose by **2x–5x**
+  at `7 d – 30 d` (driven strongly by `Cr-51`, `Co-58`, and `Cu-64`), while simply disabling
+  or zeroing `511 keV` photons underpredicts `1 h` (`Cu-64`) and `1 d` (`Co-58`) dose by
+  `> 25%`.
+
+  ## Deliverable
+  Diagnose and repair `fng_r2s.py` (do NOT modify `endf_mf8_457.json`) so that:
+  - `extract_positron_yield(nuc, records) -> float` returns the physically exact positron
+    emission probability per decay from ENDF-6 `MF=8 MT=457` records.
+  - `build_combined_photon_source(act_mat, records, volume_cm3) -> openmc.stats.Univariate`
+    combines evaluated decay gammas with explicit positron annihilation photons cleanly
+    (no phantom EC positrons and no double-counting of `511 keV` annihilation lines).
+  - `run_fng_r2s_curve(xs_xml, chain_xml, records_path, work_dir, seed=12345) -> dict`
+    reproduces the unbiased shutdown-dose curve (`1 h, 1 d, 7 d, 15 d, 30 d, 60 d`) on BOTH
+    `ENDF/B-VIII.0` (primary) and unseen `JENDL-5.0` (blind holdout).
+
+  Run `./dev_run.sh` to test inside `marathon-neutronics:latest`.

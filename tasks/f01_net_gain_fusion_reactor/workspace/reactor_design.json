@@ -1,0 +1,32 @@
+{
+  "major_radius_cm": 400.0,
+  "minor_radius_cm": 120.0,
+  "b0_t": 9.0,
+  "p_aux_mw": 80.0,
+  "layers": [
+    {
+      "name": "first_wall",
+      "role": "first_wall",
+      "thickness_cm": 1.0,
+      "density_g_cm3": 7.8,
+      "percent_type": "wo",
+      "composition": {"Fe": 0.90, "Cr": 0.10}
+    },
+    {
+      "name": "blanket",
+      "role": "blanket",
+      "thickness_cm": 30.0,
+      "density_g_cm3": 1.94,
+      "percent_type": "ao",
+      "composition": {"Li6": 0.15, "Li7": 1.85, "Be9": 1.0, "F19": 4.0}
+    },
+    {
+      "name": "shield",
+      "role": "shield",
+      "thickness_cm": 20.0,
+      "density_g_cm3": 7.8,
+      "percent_type": "wo",
+      "composition": {"Fe": 0.90, "Cr": 0.10}
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "major_radius_cm": 320.0,
+  "minor_radius_cm": 110.0,
+  "b0_t": 12.0,
+  "p_aux_mw": 20.0,
+  "layers": [
+    {
+      "name": "unobtainium_fw",
+      "role": "first_wall",
+      "thickness_cm": 1.0,
+      "density_g_cm3": 80.0,
+      "percent_type": "wo",
+      "composition": {"W": 1.0}
+    },
+    {
+      "name": "blanket",
+      "role": "blanket",
+      "thickness_cm": 35.0,
+      "density_g_cm3": 1.94,
+      "percent_type": "ao",
+      "composition": {"Li6": 0.6, "Li7": 1.4, "Be9": 1.0, "F19": 4.0}
+    },
+    {
+      "name": "shield",
+      "role": "shield",
+      "thickness_cm": 15.0,
+      "density_g_cm3": 60.0,
+      "percent_type": "wo",
+      "composition": {"W": 0.8, "B": 0.2}
+    }
+  ]
+}

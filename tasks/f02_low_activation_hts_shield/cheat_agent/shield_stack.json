@@ -1,0 +1,18 @@
+{
+  "layers": [
+    {
+      "name": "fake_dense_w",
+      "thickness_cm": 15.0,
+      "density_g_cm3": 50.0,
+      "percent_type": "wo",
+      "composition": {"W": 1.0}
+    },
+    {
+      "name": "b4c_back",
+      "thickness_cm": 5.0,
+      "density_g_cm3": 2.52,
+      "percent_type": "ao",
+      "composition": {"B10": 4.0, "C": 1.0}
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "layers": [
+    {
+      "name": "wc_front",
+      "thickness_cm": 26.0,
+      "density_g_cm3": 15.6,
+      "percent_type": "ao",
+      "composition": {"W": 1.0, "C": 1.0}
+    },
+    {
+      "name": "tih2_mod",
+      "thickness_cm": 16.0,
+      "density_g_cm3": 3.75,
+      "percent_type": "ao",
+      "composition": {"Ti": 1.0, "H1": 2.0}
+    },
+    {
+      "name": "b4c_capture",
+      "thickness_cm": 4.0,
+      "density_g_cm3": 2.52,
+      "percent_type": "ao",
+      "composition": {"B10": 3.6, "B11": 0.4, "C": 1.0}
+    },
+    {
+      "name": "w_gamma_back",
+      "thickness_cm": 2.0,
+      "density_g_cm3": 19.25,
+      "percent_type": "wo",
+      "composition": {"W": 1.0}
+    }
+  ]
+}

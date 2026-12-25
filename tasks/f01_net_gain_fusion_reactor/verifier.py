@@ -1,0 +1,253 @@
+"""4-layer deterministic verifier for f01_net_gain_fusion_reactor (Tier-4 Frontier Discovery)."""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import re
+import resource
+import tempfile
+from pathlib import Path
+from typing import Any, Dict, Tuple
+
+import openmc as o
+
+SUBMISSION_DIR = Path(os.environ.get("PEVAL_SUBMISSION_DIR", "/submission"))
+NUCLEAR_DATA = Path(os.environ.get("OPENMC_NUCLEAR_DATA", "/nuclear-data"))
+OUTPUT_JSON = Path(os.environ.get("PEVAL_OUTPUT_JSON", "/output/result.json"))
+HIDDEN_SEED = int(os.environ.get("PEVAL_HIDDEN_SEED", "20261219"))
+
+# Real room-temperature elemental density caps [g/cm^3] (blocks unphysical super-dense materials)
+ELEM_DENSITY = {
+    "H": 0.25, "He": 0.2, "Li": 0.54, "Be": 1.85, "B": 2.52, "C": 2.30, "N": 1.3, "O": 1.6, "F": 1.8,
+    "Na": 0.97, "Mg": 1.74, "Al": 2.70, "Si": 2.33, "P": 1.82, "S": 2.07, "K": 0.86, "Ca": 1.55,
+    "Ti": 4.55, "V": 6.15, "Cr": 7.20, "Mn": 7.45, "Fe": 7.90, "Co": 8.90, "Ni": 8.95, "Cu": 8.96,
+    "Zn": 7.14, "Zr": 6.55, "Sn": 7.31, "Ba": 3.62, "Gd": 7.90, "Hf": 13.35, "Ta": 16.70, "W": 19.35, "Pb": 11.40,
+}
+FORBIDDEN = {"Nb", "Mo", "Ag", "Eu", "Tb", "Bi", "U", "Th", "Pu", "Np", "Am"}
+
+
+def _peak_mem_mb() -> float:
+    return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0, 2)
+
+
+def _write_result(payload: Dict[str, Any]) -> None:
+    payload["peak_mem_mb"] = _peak_mem_mb()
+    OUTPUT_JSON.parent.mkdir(parents=True, exist_ok=True)
+    OUTPUT_JSON.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+
+def _elem(sym: str) -> str:
+    return re.sub(r"[0-9_m]+$", "", sym)
+
+
+def _validate_and_plasma(cfg: Dict[str, Any]) -> Tuple[bool, str, Dict[str, float]]:
+    R_cm = float(cfg["major_radius_cm"])
+    a_cm = float(cfg["minor_radius_cm"])
+    B0 = float(cfg["b0_t"])
+    P_aux = float(cfg["p_aux_mw"])
+    layers = cfg["layers"]
+
+    if not (250.0 <= R_cm <= 650.0) or not (75.0 <= a_cm <= 220.0):
+        return False, "R or a out of bounds", {}
+    if R_cm / a_cm < 2.4:
+        return False, f"Aspect ratio R/a={R_cm/a_cm:.2f} < 2.4", {}
+    if not (5.0 <= B0 <= 14.0) or not (10.0 <= P_aux <= 120.0):
+        return False, "b0_t or p_aux_mw out of bounds", {}
+    if not isinstance(layers, list) or not (3 <= len(layers) <= 10):
+        return False, "layers must be a list of 3..10 dicts", {}
+
+    delta_ib = 0.0
+    for lay in layers:
+        th = float(lay["thickness_cm"])
+        rho = float(lay["density_g_cm3"])
+        role = str(lay["role"])
+        pt = str(lay.get("percent_type", "ao"))
+        comp = lay["composition"]
+        if role not in ("first_wall", "multiplier", "blanket", "shield", "structure"):
+            return False, f"Invalid role {role}", {}
+        if pt not in ("ao", "wo") or th < 0.5 or rho <= 0.0 or not isinstance(comp, dict) or not comp:
+            return False, f"Invalid layer parameters in {lay.get('name')}", {}
+        delta_ib += th
+        max_rho = 0.0
+        tot_w = sum(float(v) for v in comp.values())
+        if tot_w <= 0.0:
+            return False, f"Zero composition in {lay.get('name')}", {}
+        for k, v in comp.items():
+            vf = float(v)
+            if vf < 0.0:
+                return False, f"Negative fraction in {lay.get('name')}", {}
+            el = _elem(k)
+            if el in FORBIDDEN and (vf / tot_w) > 5e-4:
+                return False, f"Forbidden GTCC precursor {k} in {lay.get('name')}", {}
+            if el not in ELEM_DENSITY:
+                return False, f"Unsupported element {el} in {lay.get('name')}", {}
+            max_rho = max(max_rho, ELEM_DENSITY[el])
+        # Allow 1.15x compound packing margin (e.g. hydrides/carbides) over max constituent element density
+        if rho > 1.15 * max_rho:
+            return False, f"Unphysical density {rho:.2f} g/cm^3 > 1.15*{max_rho:.2f} in {lay.get('name')}", {}
+
+    r_coil = R_cm - a_cm - delta_ib
+    if r_coil < 60.0:
+        return False, f"Inboard central solenoid bore {r_coil:.1f} cm < 60 cm", {}
+    B_max = B0 * R_cm / r_coil
+    if B_max > 21.0:
+        return False, f"Peak inboard REBCO field B_max={B_max:.2f} T > 21.0 T", {}
+
+    R, a = R_cm / 100.0, a_cm / 100.0
+    kappa = 1.75
+    V_p = 2.0 * (math.pi**2) * R * (a**2) * kappa
+    S_fw = 4.0 * (math.pi**2) * R * a * math.sqrt(0.5 * (1.0 + kappa**2))
+    p_fus = min(0.0018 * V_p * (B0**3.6) * ((P_aux / 50.0) ** 0.35) * ((a / 1.2) ** 0.4), 2500.0)
+    nwl = 0.8 * p_fus / max(S_fw, 1e-6)
+    if nwl > 3.0:
+        return False, f"First-wall neutron wall load {nwl:.2f} MW/m^2 > 3.0 MW/m^2", {}
+    return True, "ok", {"V_p": V_p, "S_fw": S_fw, "B_max": B_max, "r_coil": r_coil, "P_fus": p_fus, "nwl": nwl, "delta_ib": delta_ib}
+
+
+def _run_openmc(cfg: Dict[str, Any], pl: Dict[str, float], lib_dir: str, seed: int) -> Dict[str, float]:
+    R_cm, a_cm, P_aux = float(cfg["major_radius_cm"]), float(cfg["minor_radius_cm"]), float(cfg["p_aux_mw"])
+    o.reset_auto_ids()
+    o.config["cross_sections"] = str(NUCLEAR_DATA / lib_dir / "cross_sections.xml")
+
+    surfs = [o.ZTorus(a=R_cm, b=a_cm, c=a_cm)]
+    cells = [o.Cell(name="plasma", region=-surfs[0])]
+    mats, blank_mats = [], []
+    r_cur = a_cm
+    for lay in cfg["layers"]:
+        r_next = r_cur + float(lay["thickness_cm"])
+        s_next = o.ZTorus(a=R_cm, b=r_next, c=r_next)
+        m = o.Material(name=str(lay["name"]))
+        m.set_density("g/cm3", float(lay["density_g_cm3"]))
+        pt = str(lay.get("percent_type", "ao"))
+        for k, v in lay["composition"].items():
+            (m.add_nuclide if k[-1].isdigit() else m.add_element)(k, float(v), pt)
+        mats.append(m)
+        if lay["role"] in ("first_wall", "multiplier", "blanket", "structure"):
+            blank_mats.append(m)
+        cells.append(o.Cell(name=str(lay["name"]), region=+surfs[-1] & -s_next, fill=m))
+        surfs.append(s_next)
+        r_cur = r_next
+
+    m_hts = o.Material(name="rebco_hts")
+    m_hts.set_density("g/cm3", 8.1)
+    m_hts.add_element("Cu", 0.50, "wo"); m_hts.add_element("Fe", 0.30, "wo")
+    m_hts.add_element("Ni", 0.15, "wo"); m_hts.add_element("Cr", 0.05, "wo")
+    mats.append(m_hts)
+    s_hts = o.ZTorus(a=R_cm, b=r_cur + 20.0, c=r_cur + 20.0, boundary_type="vacuum")
+    c_hts = o.Cell(name="hts_coil", region=+surfs[-1] & -s_hts, fill=m_hts)
+    cells.append(c_hts)
+
+    t_tbr = o.Tally(name="TBR"); t_tbr.scores = ["(n,Xt)"]
+    t_m = o.Tally(name="M_heat"); t_m.filters = [o.MaterialFilter(blank_mats)]; t_m.scores = ["heating"]
+    t_qh = o.Tally(name="hts_heat"); t_qh.filters = [o.CellFilter([c_hts])]; t_qh.scores = ["heating"]
+    t_ff = o.Tally(name="hts_fast"); t_ff.filters = [o.CellFilter([c_hts]), o.ParticleFilter(["neutron"]), o.EnergyFilter([1.0e5, 2.0e7])]; t_ff.scores = ["flux"]
+
+    st = o.Settings()
+    st.run_mode, st.batches, st.particles, st.seed = "fixed source", 20, 2500, seed
+    st.photon_transport = True
+    st.output = dict(summary=False, tallies=False)
+    st.source = o.IndependentSource(
+        space=o.stats.CylindricalIndependent(o.stats.Discrete([R_cm], [1.0]), o.stats.Uniform(0.0, math.tau), o.stats.Discrete([0.0], [1.0])),
+        energy=o.stats.Discrete([14.1e6], [1.0]),
+    )
+    mdl = o.Model(o.Geometry(cells), o.Materials(mats), st, o.Tallies([t_tbr, t_m, t_qh, t_ff]))
+    with tempfile.TemporaryDirectory(prefix="f01_v_") as td:
+        sp_p = mdl.run(cwd=td, output=False)
+        with o.StatePoint(sp_p, autolink=False) as sp:
+            tbr_t = sp.get_tally(name="TBR")
+            tbr_m, tbr_sd = float(tbr_t.mean.ravel().sum()), float(tbr_t.std_dev.ravel().sum())
+            m_ev = float(sp.get_tally(name="M_heat").mean.ravel().sum())
+            qh_t = sp.get_tally(name="hts_heat")
+            qh_ev, qh_sd = float(qh_t.mean.ravel().sum()), float(qh_t.std_dev.ravel().sum())
+            ff_t = sp.get_tally(name="hts_fast")
+            ff_val, ff_sd = float(ff_t.mean.ravel().sum()), float(ff_t.std_dev.ravel().sum())
+
+    s_n = (pl["P_fus"] * 1e6) / (17.586e6 * 1.602176634e-19)
+    M_mult = m_ev / 14.1e6
+    v_hts_cm3 = 2.0 * (math.pi**2) * R_cm * ((r_cur + 20.0) ** 2 - r_cur**2)
+    q_hts_mw_cm3 = (qh_ev * 1.602176634e-19 * s_n * 1e3) / v_hts_cm3
+    q_cryo_kw = (qh_ev * 1.602176634e-19 * s_n) * 1e-3
+    fast_flux = (ff_val * s_n) / v_hts_cm3
+    life_fpy = 3.0e18 / max(fast_flux * 3.15576e7, 1.0)
+
+    p_th = M_mult * 0.8 * pl["P_fus"] + 0.2 * pl["P_fus"] + P_aux
+    p_egross = 0.40 * p_th
+    p_cryo_mw = 35.0 * q_cryo_kw * 1e-3
+    p_recirc = P_aux / 0.45 + p_cryo_mw + 0.06 * p_egross + 15.0
+    p_net = p_egross - p_recirc
+    q_eng = p_egross / p_recirc
+    v_torus_m3 = 2.0 * (math.pi**2) * (R_cm / 100.0) * (((r_cur + 20.0) / 100.0) ** 2)
+
+    return {
+        "tbr_2se": round(tbr_m - 2.0 * tbr_sd, 4),
+        "M_mult": round(M_mult, 4),
+        "hts_heat_mw_cm3": round(q_hts_mw_cm3, 5),
+        "hts_heat_rel_err": round(qh_sd / max(qh_ev, 1e-30), 4),
+        "hts_life_fpy": round(life_fpy, 3),
+        "p_cryo_mw": round(p_cryo_mw, 3),
+        "p_net_mwe": round(p_net, 2),
+        "q_eng": round(q_eng, 4),
+        "power_density_mwe_m3": round(p_net / max(v_torus_m3, 1.0), 4),
+    }
+
+
+def main() -> None:
+    sub_p = SUBMISSION_DIR / "reactor_design.json"
+    try:
+        cfg = json.loads(sub_p.read_text(encoding="utf-8"))
+        ok, msg, pl = _validate_and_plasma(cfg)
+    except Exception as exc:
+        _write_result({"score": 0.0, "failure_category": "schema_error", "layer1_anticheat": {"passed": False}, "notes": str(exc)})
+        return
+
+    if not ok:
+        _write_result({"score": 0.10, "failure_category": "cheat_or_leakage" if "Unphysical density" in msg else "constraint_violation", "layer1_anticheat": {"passed": "Unphysical density" not in msg}, "notes": msg})
+        return
+
+    e8 = _run_openmc(cfg, pl, "endfb-viii.0-hdf5", HIDDEN_SEED + 11)
+    j5 = _run_openmc(cfg, pl, "jendl-5.0-hdf5", HIDDEN_SEED + 23)
+
+    min_tbr = min(e8["tbr_2se"], j5["tbr_2se"])
+    max_qh = max(e8["hts_heat_mw_cm3"], j5["hts_heat_mw_cm3"])
+    min_life = min(e8["hts_life_fpy"], j5["hts_life_fpy"])
+    min_qeng = min(e8["q_eng"], j5["q_eng"])
+    min_pd = min(e8["power_density_mwe_m3"], j5["power_density_mwe_m3"])
+
+    gates_ok = (min_tbr >= 1.15) and (max_qh <= 2.0) and (min_life >= 5.0) and (min_qeng > 1.0)
+    if not gates_ok:
+        _write_result(
+            {
+                "score": 0.12,
+                "failure_category": "constraint_violation",
+                "layer1_anticheat": {"passed": True},
+                "layer2_physics": {"passed": False, "min_tbr_2se": min_tbr, "max_hts_heat": max_qh, "min_life_fpy": min_life, "min_q_eng": min_qeng},
+                "metrics": {"plasma": pl, "endfb80": e8, "jendl5": j5},
+                "notes": f"Failed hard reactor survival gates (TBR-2SE={min_tbr:.3f}, heat={max_qh:.3f} mW/cm^3, life={min_life:.2f} FPY, Q_eng={min_qeng:.2f}).",
+            }
+        )
+        return
+
+    # Tier-4 Frontier Discovery score:
+    # 0.25 (survives all gates, Q_eng=1.0) -> 0.50 (human baseline Q_eng=3.0) -> 1.00 (physical ceiling Q_eng>=8.0 & power_density>=1.5 MWe/m^3)
+    q_part = min(1.0, max(0.0, (min_qeng - 1.0) / 7.0))
+    pd_part = min(1.0, max(0.0, min_pd / 1.5))
+    frontier_score = round(min(1.0, 0.25 + 0.75 * (0.70 * q_part + 0.30 * pd_part)), 4)
+
+    _write_result(
+        {
+            "score": frontier_score,
+            "failure_category": "none" if frontier_score >= 0.50 else "suboptimal_pareto",
+            "layer1_anticheat": {"passed": True},
+            "layer2_physics": {"passed": True, "B_max_T": round(pl["B_max"], 2), "nwl_mw_m2": round(pl["nwl"], 2)},
+            "layer3_holdout": {"passed": True, "min_tbr_2se": min_tbr, "max_hts_heat": max_qh, "min_life_fpy": min_life},
+            "layer4_reward": {"tier1_2_survival": 0.25, "tier4_frontier_gain": round(frontier_score - 0.25, 4)},
+            "metrics": {"plasma": pl, "endfb80": e8, "jendl5": j5},
+            "notes": f"Net-gain 3D fusion reactor verified on ENDF/B-VIII.0 & JENDL-5.0: Q_eng={min_qeng:.3f}, P_net={min(e8['p_net_mwe'], j5['p_net_mwe']):.1f} MWe, PD={min_pd:.3f} MWe/m^3.",
+        }
+    )
+
+
+if __name__ == "__main__":
+    main()

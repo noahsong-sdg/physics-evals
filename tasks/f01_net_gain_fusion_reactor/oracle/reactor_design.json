@@ -1,0 +1,56 @@
+{
+  "major_radius_cm": 460.0,
+  "minor_radius_cm": 135.0,
+  "b0_t": 8.6,
+  "p_aux_mw": 45.0,
+  "layers": [
+    {
+      "name": "first_wall_w",
+      "role": "first_wall",
+      "thickness_cm": 0.5,
+      "density_g_cm3": 19.25,
+      "percent_type": "wo",
+      "composition": {"W": 1.0}
+    },
+    {
+      "name": "struct_v",
+      "role": "structure",
+      "thickness_cm": 1.5,
+      "density_g_cm3": 6.05,
+      "percent_type": "wo",
+      "composition": {"V": 0.92, "Cr": 0.04, "Ti": 0.04}
+    },
+    {
+      "name": "be_multiplier",
+      "role": "multiplier",
+      "thickness_cm": 6.0,
+      "density_g_cm3": 1.85,
+      "percent_type": "ao",
+      "composition": {"Be9": 1.0}
+    },
+    {
+      "name": "flibe_blanket",
+      "role": "blanket",
+      "thickness_cm": 50.0,
+      "density_g_cm3": 1.94,
+      "percent_type": "ao",
+      "composition": {"Li6": 0.60, "Li7": 1.40, "Be9": 1.0, "F19": 4.0}
+    },
+    {
+      "name": "wc_shield",
+      "role": "shield",
+      "thickness_cm": 28.0,
+      "density_g_cm3": 15.0,
+      "percent_type": "ao",
+      "composition": {"W": 1.0, "C": 1.0}
+    },
+    {
+      "name": "tih2_b4c_shield",
+      "role": "shield",
+      "thickness_cm": 16.0,
+      "density_g_cm3": 3.4,
+      "percent_type": "ao",
+      "composition": {"Ti": 0.70, "H1": 1.40, "B10": 0.30, "B11": 0.10, "C": 0.10}
+    }
+  ]
+}

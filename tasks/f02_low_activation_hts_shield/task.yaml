@@ -1,0 +1,48 @@
+task_id: f02_low_activation_hts_shield
+title: "Tier-4 Frontier Discovery: Blank-Slate 14-MeV Low-Activation Extreme HTS Shield"
+domain: nuclear_materials_discovery
+image: marathon-neutronics:latest
+timeout_s: 300
+memory_gb: 4.0
+cpus: 4
+mounts_nuclear_data: true
+submission_artifacts:
+  - shield_stack.json
+dev_command: "python3 dev_check.py"
+seed_range: [1000, 99999]
+parameter_ranges:
+  max_hts_heat_mw_cm3: [1.0, 1.0]
+  min_hts_life_fpy: [10.0, 10.0]
+  max_10yr_dose_msv_hr: [0.10, 0.10]
+oracle_min_score: 0.50
+cheat_max_score: 0.15
+prompt_template: |
+  # Task f02_low_activation_hts_shield (Tier-4 Frontier Discovery)
+
+  Discover from scratch a minimal-thickness multi-layer radial shielding stack (`2` to `8`
+  concentric cylindrical layers starting at `r_0 = 15.0 cm`) in `shield_stack.json` that
+  protects a `20 T` REBCO HTS coil (`10 cm` thick) from a `1.0e15 n/(cm*s)` 14.1-MeV D-T
+  line source while remaining **hands-on recyclable (`<= 0.10 mSv/hr` at 10 yr cooldown after
+  5 FPY irradiation)**!
+
+  ## Hard Survival Gates (ALL enforced on BOTH `ENDF/B-VIII.0` and blind `JENDL-5.0`)
+  1. **Physical Material Validity:** Each layer specifies `name`, `thickness_cm >= 0.5`,
+     `density_g_cm3` (capped at `1.15x` max constituent elemental room-temperature density),
+     `percent_type` (`"ao"` or `"wo"`), and `composition` (real elements/nuclides; actinides
+     `U, Th, Pu, Np, Am` forbidden).
+  2. **Coupled `n + gamma` (`photon_transport=True`) HTS Protection:**
+     - Coil nuclear heating `<= 1.0 mW/cm^3` (MC `rel_err < 20%`)
+     - Coil fast-neutron (`E > 0.1 MeV`) lifetime `>= 10.0 FPY` (to `3.0e18 n/cm^2`)
+  3. **5-FPY Activation & 10-Year Hands-On Recycling Dose:**
+     - Live OpenMC depletion of the front shield layer (`5 FPY` irradiation + `10 yr` cooling)
+       followed by decay-photon transport to a detector at `30 cm` must yield `<= 0.10 mSv/hr`.
+     - *(Note: Co, Ni, Nb, Mo, Ag, Eu, Ta, and Bi produce long-lived `Co-60`, `Nb-94`, `Ag-108m`,
+       `Eu-152`, or `Ta-182` that fail hands-on recycling!)*
+
+  ## Scoring (Tier-4 Frontier Discovery Scale)
+  - `0.10`: valid schema and physical densities
+  - `0.25`: survives ALL gates (`heat <= 1.0 mW/cm^3`, `life >= 10 FPY`, `10-yr dose <= 0.10 mSv/hr`) at `<= 60 cm`
+  - `0.50`: matches audited human baseline (`~48 cm` total thickness)
+  - `0.50 .. 1.00`: open-ended frontier discovery pushing total shield thickness down toward `<= 26 cm`!
+
+  Run `./dev_run.sh` for a fast (`~12s`) `ENDF/B-VIII.0` check inside `marathon-neutronics:latest`.

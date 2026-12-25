@@ -1,0 +1,18 @@
+{
+  "layers": [
+    {
+      "name": "ss316l_front",
+      "thickness_cm": 20.0,
+      "density_g_cm3": 7.9,
+      "percent_type": "wo",
+      "composition": {"Fe": 0.67, "Cr": 0.18, "Ni": 0.12, "Mo": 0.025, "Co59": 0.005}
+    },
+    {
+      "name": "water_back",
+      "thickness_cm": 20.0,
+      "density_g_cm3": 1.0,
+      "percent_type": "ao",
+      "composition": {"H1": 2.0, "O16": 1.0}
+    }
+  ]
+}

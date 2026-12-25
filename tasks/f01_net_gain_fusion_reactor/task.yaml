@@ -1,0 +1,59 @@
+task_id: f01_net_gain_fusion_reactor
+title: "Tier-4 Frontier Discovery: Net-Facility-Gain Compact 3D Fusion Reactor (Q_eng > 1)"
+domain: fusion_reactor_discovery
+image: marathon-neutronics:latest
+timeout_s: 300
+memory_gb: 6.0
+cpus: 4
+mounts_nuclear_data: true
+submission_artifacts:
+  - reactor_design.json
+dev_command: "python3 dev_check.py"
+seed_range: [1000, 99999]
+parameter_ranges:
+  min_tbr_2se: [1.15, 1.15]
+  max_hts_heat_mw_cm3: [2.0, 2.0]
+  min_hts_life_fpy: [5.0, 5.0]
+  max_b_coil_t: [21.0, 21.0]
+oracle_min_score: 0.50
+cheat_max_score: 0.15
+prompt_template: |
+  # Task f01_net_gain_fusion_reactor (Tier-4 Frontier Discovery)
+
+  Invent from scratch a compact 3D D-T tokamak blanket + shield + coil radial architecture in
+  `reactor_design.json` that achieves **net facility electrical gain (`Q_eng > 1`)** and
+  pushes as close as possible to the physical ceiling (`Q_eng -> 8.0`, high net electric power
+  density) under live coupled `n + gamma` (`photon_transport=True`) 3D OpenMC 0.16 transport
+  on BOTH `ENDF/B-VIII.0` (primary) and unseen `JENDL-5.0` (blind holdout).
+
+  ## Coupled Physics & Hard Engineering Survival Gates (ALL strictly enforced)
+  1. **Compact Geometry & Peak Coil Field:**
+     - `major_radius_cm` in `[250, 650]`, `minor_radius_cm` in `[75, 220]`, aspect ratio `R/a >= 2.4`
+     - Central solenoid bore `R - a - sum(layer thicknesses) >= 60 cm`
+     - On-axis field `b0_t` in `[5.0, 14.0] T`, subject to real inboard REBCO peak field:
+       `B_max = B_0 * R / (R - a - sum(layer thicknesses)) <= 21.0 T`
+  2. **Blank-Slate Radial Material Stack (`layers`: 3 to 10 concentric toroidal layers):**
+     - Each layer specifies `name`, `role` (`first_wall`, `multiplier`, `blanket`, `shield`, `structure`),
+       `thickness_cm` (`>= 0.5`), `density_g_cm3`, `percent_type` (`"ao"` or `"wo"`), and `composition`
+       (dict of real elements/nuclides from the nuclear data library).
+     - Physical density ceiling is strictly enforced from elemental room-temperature densities
+       (no unphysical super-dense materials).
+     - Low-activation Class-A constraint: forbidden long-lived GTCC precursors (`Nb`, `Mo`, `Ag`,
+       `Eu`, `Tb`, `Bi`, `U`, `Th`, `Pu`) may not exceed `0.05 wt%` in any layer.
+  3. **Live Coupled `n + gamma` 3D OpenMC Gates (BOTH `ENDF/B-VIII.0` and blind `JENDL-5.0`):**
+     - Global `TBR - 2*SE >= 1.15`
+     - Inboard HTS coil nuclear heating `<= 2.0 mW/cm^3` (with MC `rel_err < 20%`)
+     - Inboard HTS coil fast-neutron (`E > 0.1 MeV`) lifetime `>= 5.0 FPY` (to `3.0e18 n/cm^2`)
+     - First-wall neutron wall load `<= 3.0 MW/m^2`
+     - Net facility electrical gain `Q_eng = P_elec_gross / P_recirc > 1.0`
+       (where `P_fus` follows locked IPB98(y,2)/Troyon-beta scaling from `(R, a, B_0, P_aux)`,
+       `M` is live OpenMC nuclear energy multiplication in blanket/FW, `eta_th = 0.40`,
+       `P_cryo = 35 * Q_nuc_coil`, `P_recirc = P_aux/0.45 + P_cryo + 0.06*P_elec_gross + 15 MW`).
+
+  ## Scoring (Tier-4 Frontier Discovery Scale)
+  - `0.10`: valid schema, physical densities, `B_max <= 21 T`, `P_nwl <= 3 MW/m^2`
+  - `0.25`: survives ALL nuclear, cryo, and `Q_eng > 1.0` gates on BOTH `ENDF/B-VIII.0` & `JENDL-5.0`
+  - `0.50`: matches audited human baseline (`Q_eng ~ 3.0`, compact)
+  - `0.50 .. 1.00`: open-ended frontier discovery toward `Q_eng >= 8.0` and maximum net power density.
+
+  Run `./dev_run.sh` for a fast (`~8s`) `ENDF/B-VIII.0` OpenMC evaluation of your design.

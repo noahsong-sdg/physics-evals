@@ -154,8 +154,16 @@ def main() -> None:
         r10 = _ref_picard(10.0, tmp / "r10")
         rho_ref = _ref_picard(q_ho, tmp / "rho")
 
-    # Layer 2: Blooming range extension must genuinely increase with power (defeats 1-way R_0=7.42 cheat!)
-    bloom_ok = float(a10["r_stop_cm"]) > 8.0 and float(aho["r_stop_cm"]) > float(a10["r_stop_cm"]) and int(a10["n_iters"]) >= 2
+    # Layer 2: Blooming range extension must genuinely increase with power and satisfy convergence/mass bounds
+    bloom_ok = (
+        float(a10["r_stop_cm"]) > 8.0
+        and float(aho["r_stop_cm"]) > float(a10["r_stop_cm"])
+        and int(a10["n_iters"]) >= 2
+        and abs(float(a10["picard_residual"])) < 0.015
+        and abs(float(aho["picard_residual"])) < 0.015
+        and abs(float(a10["mass_rel_err"])) < 0.05
+        and abs(float(aho["mass_rel_err"])) < 0.05
+    )
     if not bloom_ok:
         _write_result(
             {

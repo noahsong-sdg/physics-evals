@@ -65,4 +65,4 @@ prompt_template: |
   - `0.50 .. 1.00`: open-ended discovery maximizing 15-yr TCO savings vs LPP, worst-case Strehl margin,
     and wall-plug power reduction.
 
-  Run `./dev_run.sh` to evaluate your design on the nominal `N_fab=20, 600 W/scanner` case inside `physics-evals-py:latest`.
+  Run `../dev_run.sh` to evaluate your design on the nominal `N_fab=20, 600 W/scanner` case inside `physics-evals-py:latest`.

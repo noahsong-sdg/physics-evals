@@ -61,4 +61,4 @@ prompt_template: |
   - `0.65 .. 1.00`: open-ended discovery minimizing FOAK p50 cost, maximizing holdout FOAK `P(win)`,
     and achieving exact claim calibration.
 
-  Run `./dev_run.sh` to evaluate your plant and calibrate your claimed p50s inside `physics-evals-py:latest`.
+  Run `../dev_run.sh` to evaluate your plant and calibrate your claimed p50s inside `physics-evals-py:latest`.

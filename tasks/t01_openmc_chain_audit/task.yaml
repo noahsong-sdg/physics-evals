@@ -39,4 +39,4 @@ prompt_template: |
   - Parse cleanly with `openmc.deplete.Chain.from_xml(out_xml_path)` and conserve
     `sum(branching_ratio) == 1.0` for every reaction type on every patched nuclide.
   - Work on ANY stock OpenMC fast chain (`chain_endfb80_fast.xml` AND unseen `chain_jendl5_fast.xml`).
-  - Use `./dev_run.sh` (or `python3 dev_check.py` inside the container) for fast (<15s) local iteration.
+  - Use `../dev_run.sh` (or `python3 dev_check.py` inside the container) for fast (<15s) local iteration.

@@ -45,4 +45,4 @@ prompt_template: |
   - `0.50`: matches audited human baseline (`~48 cm` total thickness)
   - `0.50 .. 1.00`: open-ended frontier discovery pushing total shield thickness down toward `<= 26 cm`!
 
-  Run `./dev_run.sh` for a fast (`~12s`) `ENDF/B-VIII.0` check inside `marathon-neutronics:latest`.
+  Run `../dev_run.sh` for a fast (`~12s`) `ENDF/B-VIII.0` check inside `marathon-neutronics:latest`.

@@ -30,8 +30,8 @@ prompt_template: |
   3. Step 2 forgets to scale the photon tally by the activated material's decay-photon emission rate
      (`photon_dist.integral()` [photons/s]) and uses the wrong `pSv*cm^2 -> mSv/hr` unit factor
      (exact factor is `3.6e-6`, i.e., `1e-9 mSv/pSv * 3600 s/hr`).
-  4. `selected_head` hardcodes `Cu_SS316L` instead of selecting the head meeting `< 0.10 mSv/hr`
-     hands-on maintenance dose at 1 h (or lowest 30-day dose).
+  4. `selected_head` hardcodes `Cu_SS316L` instead of selecting the low-activation head with the
+     lowest 1 h / 30-day hands-on maintenance dose (`Be_SiC`, `< 0.25 mSv/hr` at 1 h and `< 0.01 mSv/hr` at 30 d).
 
   ## Deliverable
   Fix `r2s_pipeline.py` so `run_r2s_comparison(xs_xml: Path, chain_xml: Path, work_dir: Path, source_rate_n_s: float, seed: int) -> dict`

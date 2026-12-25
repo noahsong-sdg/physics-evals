@@ -28,11 +28,11 @@ prompt_template: |
   - `defects`: list of `1` to `8` circular normal-core (`epsilon = -1`) pinning sites
     `{"x": float, "y": float, "r": float}` (in units of coherence length `xi`).
   - Radius `r` in `[0.4, 1.5]` `xi`.
-  - Film interior clearance: `|x| + r <= 8.5` and `|y| + r <= 3.8` (strictly clear of edges & terminals).
+  - Film interior clearance (strictly inside the `x = +/- 7.0 xi` voltage-probe span): `|x| + r <= 6.5` and `|y| + r <= 3.8`.
   - Minimum center-to-center separation: `dist(i, j) >= r_i + r_j + 0.5` `xi` (no overlap).
   - Total defect area fraction: `sum(pi * r_i^2) / 200.0 <= 0.15` (`<= 15%`).
-  - Persistent superconducting criterion: time-averaged voltage `<V> < 0.02 V0` across ALL 4
-    post-transient sampling blocks (blocks fake transient-creep pinning).
+  - Persistent superconducting criterion: time-averaged voltage `<V> < 0.005 V0` across ALL 4
+    post-transient sampling blocks (blocks steady dissipative flux-flow creep).
 
   ## Blind Holdouts & Frontier Scoring
   Your fixed layout is evaluated by live patched `pyTDGL 0.9.0` on:
@@ -41,7 +41,7 @@ prompt_template: |
   3. Blind fabrication jitter (`+/- 0.25 xi` seeded displacement of every defect at `0.10 B_c2`)
   - `0.10`: valid non-overlapping layout within area/clearance bounds
   - `0.25`: worst-case `J_min = min(J_pri, J_highB, J_jitter)` strictly exceeds the clean-film `J_c`
-  - `0.50`: achieves `>= 1.15x` clean-film worst-case `J_c` (human staggered-array baseline)
+  - `0.50`: achieves `>= 1.15x` clean-film worst-case `J_c` (baseline reference)
   - `0.50 .. 1.00`: open-ended discovery pushing worst-case `J_min` toward the depairing limit `J_dp = 1.0`.
 
-  Run `./dev_run.sh` to evaluate your layout at `B_a = 0.10 B_c2` inside `physics-evals-tdgl:latest`.
+  Run `../dev_run.sh` to evaluate your layout at `B_a = 0.10 B_c2` inside `physics-evals-tdgl:latest`.

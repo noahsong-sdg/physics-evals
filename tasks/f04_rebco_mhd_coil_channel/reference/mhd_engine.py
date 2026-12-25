@@ -11,7 +11,7 @@ import numpy as np
 
 J_ENG_MAX = 150.0e6  # A/m^2
 Q_THERMAL_W = 1000.0e6  # 1,000 MW_th oxy-methane
-T_STAG_IN_K = 3150.0
+T_STAG_IN_K = 3100.0
 F_FRICTION = 0.003
 SIGMA_EFF = 0.80
 V_DROP = 100.0

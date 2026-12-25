@@ -34,8 +34,8 @@ def _validate(cfg: Dict[str, Any]) -> Tuple[bool, str]:
         return False, "non-finite channel parameter"
     if not (4.0 <= ch_vals[0] <= 14.0):
         return False, "p_in_bar outside [4, 14]"
-    if not (0.70 <= ch_vals[1] <= 1.35):
-        return False, "mach_in outside [0.70, 1.35]"
+    if not (0.75 <= ch_vals[1] <= 1.35):
+        return False, "mach_in outside [0.75, 1.35]"
     if not (0.55 <= ch_vals[2] <= 0.85):
         return False, "load_factor_k outside [0.55, 0.85]"
     if not (2.0 <= ch_vals[3] <= 5.0):
@@ -94,19 +94,37 @@ def main() -> None:
 
     nom = run_mhd_channel(cfg["channel"], b_fn, thermal_scale=1.0, sigma_scale=1.0)
     min_z = min(float(c["z_offset_m"]) for c in cfg["coils"])
+    min_w = min(float(c["w_in_m"]) for c in cfg["coils"])
     req_z = 0.5 * nom["max_side_m"] + 0.18
-    if min_z < req_z:
+    req_w = nom["max_side_m"] + 0.36
+    if min_z < req_z or min_w < req_w:
         _write_result(
             {
                 "score": 0.12,
                 "failure_category": "constraint_violation",
                 "layer1_anticheat": {"passed": True},
-                "layer2_physics": {"passed": False, "min_z": min_z, "req_z": round(req_z, 3)},
+                "layer2_physics": {"passed": False, "min_z": min_z, "req_z": round(req_z, 3), "min_w": min_w, "req_w": round(req_w, 3)},
                 "metrics": {"nominal": nom, "b_peak_fine_t": round(b_peak_fine, 2), "tape_km": round(tape_km, 1)},
-                "notes": f"Coil z_offset={min_z:.3f} m collides with channel+wall ({req_z:.3f} m).",
+                "notes": f"Coil clearance violation (min_z={min_z:.3f}>={req_z:.3f} m, min_w_in={min_w:.3f}>={req_w:.3f} m).",
             }
         )
         return
+
+    # 3D cross-section field uniformity across active channel (|y|, |z| <= 0.4 * max_side)
+    import numpy as np
+    L_ch = float(cfg["channel"]["length_m"])
+    off = 0.4 * nom["max_side_m"]
+    pts_3d = [
+        (x, sy * off, sz * off)
+        for x in np.linspace(0.05 * L_ch, 0.95 * L_ch, 9)
+        for sy in (-1.0, 0.0, 1.0)
+        for sz in (-1.0, 0.0, 1.0)
+    ]
+    bz_3d = np.abs(col_fine.getB(np.array(pts_3d, dtype=float))[:, 2])
+    b_3d_min_over_mean = float(np.min(bz_3d) / max(nom["b_mean_t"], 1e-9))
+    b_3d_max_over_mean = float(np.max(bz_3d) / max(nom["b_mean_t"], 1e-9))
+    nom["b_3d_min_over_mean"] = b_3d_min_over_mean
+    nom["b_3d_max_over_mean"] = b_3d_max_over_mean
 
     # Layer 3: Blind degraded conductivity (0.70x sigma) + 70% thermal part-load
     deg = run_mhd_channel(cfg["channel"], b_fn, thermal_scale=1.0, sigma_scale=0.70)
@@ -118,6 +136,8 @@ def main() -> None:
         and (nom["p_out_bar"] >= 1.05)
         and (nom["min_mach"] > 0.25)
         and (nom["b_min_over_mean"] >= 0.80)
+        and (b_3d_min_over_mean >= 0.78)
+        and (b_3d_max_over_mean <= 1.25)
         and (deg["p_elec_mwe"] >= 70.0)
         and (deg["p_out_bar"] >= 1.0)
         and (part["p_out_bar"] >= 1.0)

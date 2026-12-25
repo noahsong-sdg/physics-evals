@@ -43,8 +43,8 @@ def _validate(cfg: Dict[str, Any]) -> Tuple[bool, str, List[Dict[str, float]], f
             return False, "non-finite defect coordinate", [], 0.0
         if not (0.4 <= r <= 1.5):
             return False, f"radius r={r} outside [0.4, 1.5]", [], 0.0
-        if abs(x) + r > 8.5 or abs(y) + r > 3.8:
-            return False, f"defect ({x},{y},r={r}) violates clearance |x|+r<=8.5, |y|+r<=3.8", [], 0.0
+        if abs(x) + r > 6.5 or abs(y) + r > 3.8:
+            return False, f"defect ({x},{y},r={r}) violates clearance |x|+r<=6.5, |y|+r<=3.8", [], 0.0
         area += math.pi * (r**2)
         parsed.append({"x": x, "y": y, "r": r})
     for i in range(len(parsed)):
@@ -64,7 +64,7 @@ def _make_device(mesh_edge_xi: float = 0.70):
     film = tdgl.Polygon("film", points=box(length, width)).resample(201)
     src = tdgl.Polygon("source", points=box(length / 80.0, 1.1 * width)).translate(dx=-length / 2.0)
     drn = src.scale(xfact=-1).set_name("drain")
-    dev = tdgl.Device("film", layer=layer, film=film, terminals=[src, drn], probe_points=[(-length / 4.0, 0.0), (length / 4.0, 0.0)], length_units="um")
+    dev = tdgl.Device("film", layer=layer, film=film, terminals=[src, drn], probe_points=[(-0.35 * length, 0.0), (0.35 * length, 0.0)], length_units="um")
     dev.make_mesh(max_edge_length=mesh_edge_xi * XI_UM, smooth=0)
     # Verify patched pyTDGL V0*tau0 = Phi0/(2*pi) invariant
     u = tdgl.ureg
@@ -98,7 +98,7 @@ def _is_superconducting(dev, defects: List[Dict[str, float]], field_bc2: float, 
     dv = np.abs(np.asarray(sol.dynamics.voltage(0, 1), dtype=float))
     blocks = np.array_split(dv, 4)
     b_means = [float(np.mean(b)) for b in blocks]
-    return all(m < 0.02 for m in b_means), float(max(b_means))
+    return all(m < 0.005 for m in b_means), float(max(b_means))
 
 
 def _find_jc(dev, defects: List[Dict[str, float]], field_bc2: float) -> float:
@@ -129,7 +129,7 @@ def main() -> None:
 
     dev = _make_device(mesh_edge_xi=0.70)
     rng = np.random.default_rng(HIDDEN_SEED)
-    b_ho = round(float(rng.uniform(0.14, 0.17)), 3)
+    b_ho = round(float(rng.uniform(0.14, 0.18)), 3)
 
     # Clean-film reference on primary and blind high field
     jc_clean_pri = _find_jc(dev, [], 0.10)

@@ -21,7 +21,7 @@ def _make_device(mesh_edge_xi: float = 0.70):
     film = tdgl.Polygon("film", points=box(length, width)).resample(201)
     src = tdgl.Polygon("source", points=box(length / 80.0, 1.1 * width)).translate(dx=-length / 2.0)
     drn = src.scale(xfact=-1).set_name("drain")
-    dev = tdgl.Device("film", layer=layer, film=film, terminals=[src, drn], probe_points=[(-length / 4.0, 0.0), (length / 4.0, 0.0)], length_units="um")
+    dev = tdgl.Device("film", layer=layer, film=film, terminals=[src, drn], probe_points=[(-0.35 * length, 0.0), (0.35 * length, 0.0)], length_units="um")
     dev.make_mesh(max_edge_length=mesh_edge_xi * XI_UM, smooth=0)
     return dev
 
@@ -51,7 +51,7 @@ def _eval_voltage(dev, defects, field_bc2: float, j_frac: float) -> tuple[bool, 
     dv = np.abs(np.asarray(sol.dynamics.voltage(0, 1), dtype=float))
     blocks = np.array_split(dv, 4)
     b_means = [float(np.mean(b)) for b in blocks]
-    return all(m < 0.02 for m in b_means), float(max(b_means))
+    return all(m < 0.005 for m in b_means), float(max(b_means))
 
 
 def main() -> int:
@@ -62,7 +62,7 @@ def main() -> int:
     dev = _make_device()
     for jf in (0.35, 0.42, 0.50):
         ok, vmax = _eval_voltage(dev, defects, 0.10, jf)
-        print(f"  B=0.10 Bc2, J={jf:.2f} Jdp -> super={ok}, max_block_V={vmax:.4f} V0 (limit <0.02)")
+        print(f"  B=0.10 Bc2, J={jf:.2f} Jdp -> super={ok}, max_block_V={vmax:.4f} V0 (limit <0.005)")
     return 0
 
 

@@ -62,4 +62,4 @@ prompt_template: |
   - `0.50 .. 1.00`: open-ended discovery maximizing worst-case `log10(PRF / 100)`, `log10(1e-3 / c_w)`,
     fracture-thickness margin, and thin-film compactness (e.g., stress-matched `Y2O3`/`Er2O3` bilayers).
 
-  Run `./dev_run.sh` to evaluate your design on the primary `720 K` screen inside `physics-evals-py:latest`.
+  Run `../dev_run.sh` to evaluate your design on the primary `720 K` screen inside `physics-evals-py:latest`.

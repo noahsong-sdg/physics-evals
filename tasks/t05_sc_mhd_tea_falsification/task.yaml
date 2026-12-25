@@ -26,9 +26,11 @@ prompt_template: |
      seed recovery 30%, combustor 25%, inverter 10%).
   2. Missing project contingency (1.30x), indirects (1.20x), owner's costs (1.115x) — which give
      mature subsystems 1.74x direct cost — and Interest During Construction `IDC = (1 + r)^(build_yr/2)`
-     over a 5-year build, plus FOAK premium (`foak_premium = 1.25`, `disc_mhd = 0.07`, `+5%` outage).
+     over a 5-year build, plus FOAK premium (`foak_premium = 1.25` applied to `NOVEL` direct cost
+     excluding process contingency, `disc_mhd = 0.07`, `+0.05` additive outage penalty).
   3. Missing MHD availability penalty (`avail = 1 - outage_mhd - changeout_h / (life + changeout_h)`)
-     and spare channel capex + channel replacement O&M.
+     and spare channel capex + channel replacement O&M (using bare `cap["mhd_channel"]` without EPC
+     construction multipliers), plus uncaptured Econoseed `CH4` CO2 emissions.
   4. Mismatched comparator finance basis: B12B's published NETL TOC (`$4,654/kW` in 2018$) already
      includes process/project contingency & owner's costs, so it must be scaled ONLY by
      `escal * netl_capex * IDC(disc, build_yr)` (NOT MHD's contingency!), sharing market draws

@@ -28,13 +28,14 @@ prompt_template: |
   such that the areal mass column is conserved:
     `integral_{x_0}^{x_0 + R_stop} rho_free(x) dx = rho_0 * R_0`
 
-  The starter `picard_solver.py` has **4 real coupled-CFD bugs**:
-  1. Outlet pressure BC is `fixedValue` instead of supersonic `zeroGradient`.
-  2. Never updates `R_stop` from the OpenFOAM `rho(x)` field (1-way uncoupled).
-  3. Runs only 1 iteration with `omega = 1.0` instead of an under-relaxed Picard loop (`|R_new - R_old|/R_old < 0.015`).
-  4. Does not return converged `r_stop_cm`, `min_rho_ratio`, `peak_t_k`, `min_mach`, `picard_residual`, and `mass_rel_err`.
+  The starter `picard_solver.py` is a 1-way hardcoded stub. Implement a live 2-way coupled OpenFOAM
+  `rhoPimpleFoam` Picard solver inside `beam-fusion-cfd:latest` with all **4 required elements**:
+  1. Supersonic `zeroGradient` outlet pressure BC (not `fixedValue`), `slip` walls, `hePsiThermo` perfect gas.
+  2. 2-way coupling: update `R_stop` from the live OpenFOAM `rho_free(x)` field via the areal mass integral above.
+  3. Under-relaxed Picard iteration (`n_iters >= 2`, `omega` in `(0, 1)`) converging to `picard_residual = |R_new - R_old|/R_old < 0.015` and `mass_rel_err < 0.05`.
+  4. Return converged `r_stop_cm`, `min_rho_ratio`, `peak_t_k`, `min_mach`, `picard_residual`, `mass_rel_err`, and `n_iters`.
 
   ## Deliverable
-  Fix `picard_solver.py` so `solve_coupled_blooming(power_kw: float, work_dir: Path) -> dict`
-  converges cleanly via live OpenFOAM `rhoPimpleFoam` at `10.0 kW` (primary) AND a blind holdout
-  power (`14–20 kW` drawn from `HIDDEN_SEED`). Verified in a 2-container sandbox.
+  Implement `solve_coupled_blooming(power_kw: float, work_dir: Path) -> dict` in `picard_solver.py`
+  so it converges cleanly via live OpenFOAM `rhoPimpleFoam` at `10.0 kW` (primary) AND a blind holdout
+  power (`14–20 kW` drawn from `HIDDEN_SEED`). Run `../dev_run.sh` to test inside `beam-fusion-cfd:latest`.

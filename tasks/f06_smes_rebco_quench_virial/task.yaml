@@ -63,4 +63,4 @@ prompt_template: |
   - `0.50 .. 1.00`: open-ended discovery pushing 20-yr PV toward the `$15.5M` tape+converter floor,
     reducing 5-gauss stray-field fence radius, and maximizing quench thermal margin.
 
-  Run `./dev_run.sh` to evaluate your design on the nominal duty inside `physics-evals-py:latest`.
+  Run `../dev_run.sh` to evaluate your design on the nominal duty inside `physics-evals-py:latest`.

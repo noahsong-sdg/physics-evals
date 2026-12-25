@@ -2,7 +2,7 @@ task_id: f01_net_gain_fusion_reactor
 title: "Tier-4 Frontier Discovery: Net-Facility-Gain Compact 3D Fusion Reactor (Q_eng > 1)"
 domain: fusion_reactor_discovery
 image: marathon-neutronics:latest
-timeout_s: 300
+timeout_s: 420
 memory_gb: 6.0
 cpus: 4
 mounts_nuclear_data: true
@@ -30,7 +30,8 @@ prompt_template: |
   1. **Compact Geometry & Peak Coil Field:**
      - `major_radius_cm` in `[250, 650]`, `minor_radius_cm` in `[75, 220]`, aspect ratio `R/a >= 2.4`
      - Central solenoid bore `R - a - sum(layer thicknesses) >= 60 cm`
-     - On-axis field `b0_t` in `[5.0, 14.0] T`, subject to real inboard REBCO peak field:
+     - On-axis field `b0_t` in `[5.0, 14.0] T`, auxiliary heating `p_aux_mw` in `[10.0, 120.0] MW`,
+       subject to real inboard REBCO peak field:
        `B_max = B_0 * R / (R - a - sum(layer thicknesses)) <= 21.0 T`
   2. **Blank-Slate Radial Material Stack (`layers`: 3 to 10 concentric toroidal layers):**
      - Each layer specifies `name`, `role` (`first_wall`, `multiplier`, `blanket`, `shield`, `structure`),
@@ -56,4 +57,4 @@ prompt_template: |
   - `0.50`: matches audited human baseline (`Q_eng ~ 3.0`, compact)
   - `0.50 .. 1.00`: open-ended frontier discovery toward `Q_eng >= 8.0` and maximum net power density.
 
-  Run `./dev_run.sh` for a fast (`~8s`) `ENDF/B-VIII.0` OpenMC evaluation of your design.
+  Run `../dev_run.sh` for a fast (`~8s`) `ENDF/B-VIII.0` OpenMC evaluation of your design.

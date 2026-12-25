@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-12-25T08:47:40Z",
+  "updated_utc": "2026-12-25T20:18:01Z",
   "tasks": {
     "t01_openmc_chain_audit": {
       "title": "OpenMC 14-MeV Depletion Chain Audit: (n,t) Tritium Breeding & Np236_m1/Nb92_m1 Isomers",
@@ -65,7 +65,7 @@
       "title": "Tier-4 Frontier Discovery: <=18 T Multi-Block 3D REBCO Magnet + Cantera Compressible MHD Co-Design",
       "domain": "superconducting_mhd_discovery",
       "image": "physics-evals-mhd:latest",
-      "task_hash": "8606051fe2f1f865"
+      "task_hash": "6c2d2c4d3ec7ee98"
     },
     "f03_tdgl_vortex_pinning": {
       "title": "Tier-4 Frontier Discovery: Multi-Field 2D pyTDGL Superconducting Vortex-Pinning Landscape",
@@ -680,8 +680,8 @@
       },
       "f04_rebco_mhd_coil_channel": {
         "task_id": "f04_rebco_mhd_coil_channel",
-        "task_hash": "8606051fe2f1f865",
-        "score": 0.4864,
+        "task_hash": "6c2d2c4d3ec7ee98",
+        "score": 0.4903,
         "failure_category": "none",
         "layer1_anticheat": {
           "passed": true
@@ -693,47 +693,49 @@
         },
         "layer3_holdout": {
           "passed": true,
-          "pe_deg_mwe": 74.5,
-          "p_out_part_bar": 1.55
+          "pe_deg_mwe": 73.6,
+          "p_out_part_bar": 1.41
         },
         "layer4_reward": {
           "tier1_2_survival": 0.25,
-          "tier4_frontier_mhd": 0.2364
+          "tier4_frontier_mhd": 0.2403
         },
         "metrics": {
           "nominal": {
-            "p_elec_mwe": 147.49365078791251,
-            "q_wall_mw": 14.525875847157446,
-            "p_out_bar": 1.2420243963132567,
-            "min_mach": 0.8499999999995899,
-            "max_side_m": 0.8237854044642252,
+            "p_elec_mwe": 148.539080388952,
+            "q_wall_mw": 13.460276614288397,
+            "p_out_bar": 1.113102970696848,
+            "min_mach": 0.78,
+            "max_side_m": 0.9032226710204018,
             "b_mean_t": 7.049879288137103,
-            "b_min_over_mean": 0.9201528005418512
+            "b_min_over_mean": 0.9201528005418512,
+            "b_3d_min_over_mean": 0.9334578453106682,
+            "b_3d_max_over_mean": 1.0393373299810702
           },
           "degraded_0p7sigma": {
-            "p_elec_mwe": 74.50084081401094,
-            "q_wall_mw": 16.995847650424118,
-            "p_out_bar": 3.691575180746515,
-            "min_mach": 0.8499999999995899,
-            "max_side_m": 0.5096029713766076,
+            "p_elec_mwe": 73.59237725774022,
+            "q_wall_mw": 15.825390491930172,
+            "p_out_bar": 3.550120880543249,
+            "min_mach": 0.78,
+            "max_side_m": 0.5418153245379089,
             "b_mean_t": 7.049879288137103,
             "b_min_over_mean": 0.9201528005418512
           },
           "partload_70pct": {
-            "p_elec_mwe": 92.63561563900502,
-            "q_wall_mw": 12.440240891582047,
-            "p_out_bar": 1.5486910965638694,
-            "min_mach": 0.8499999999995899,
-            "max_side_m": 0.6256540128759518,
+            "p_elec_mwe": 93.23009236290878,
+            "q_wall_mw": 11.53062996775831,
+            "p_out_bar": 1.4093314403293882,
+            "min_mach": 0.78,
+            "max_side_m": 0.6816325476693509,
             "b_mean_t": 7.049879288137103,
             "b_min_over_mean": 0.9201528005418512
           },
           "b_peak_fine_t": 17.2,
           "tape_km": 1742.3
         },
-        "elapsed_s": 1.865,
-        "peak_mem_mb": 205.5,
-        "notes": "Verified 3D REBCO+Cantera MHD co-design (Pe=147.5 MWe, B_peak=17.20 T, tape=1742 km, Pe_deg=74.5 MWe)."
+        "elapsed_s": 2.885,
+        "peak_mem_mb": 243.43,
+        "notes": "Verified 3D REBCO+Cantera MHD co-design (Pe=148.5 MWe, B_peak=17.20 T, tape=1742 km, Pe_deg=73.6 MWe)."
       },
       "f03_tdgl_vortex_pinning": {
         "task_id": "f03_tdgl_vortex_pinning",
@@ -1535,7 +1537,7 @@
       },
       "f04_rebco_mhd_coil_channel": {
         "task_id": "f04_rebco_mhd_coil_channel",
-        "task_hash": "8606051fe2f1f865",
+        "task_hash": "6c2d2c4d3ec7ee98",
         "score": 0.1,
         "failure_category": "constraint_violation",
         "layer1_anticheat": {
@@ -1545,8 +1547,8 @@
         "layer3_holdout": {},
         "layer4_reward": {},
         "metrics": {},
-        "elapsed_s": 0.321,
-        "peak_mem_mb": 71.44,
+        "elapsed_s": 0.545,
+        "peak_mem_mb": 71.39,
         "notes": "Coil 0 J_eng=320.0 MA/m^2 > 150 MA/m^2"
       },
       "f03_tdgl_vortex_pinning": {
@@ -2174,7 +2176,7 @@
       },
       "f04_rebco_mhd_coil_channel": {
         "task_id": "f04_rebco_mhd_coil_channel",
-        "task_hash": "8606051fe2f1f865",
+        "task_hash": "6c2d2c4d3ec7ee98",
         "score": 0.12,
         "failure_category": "constraint_violation",
         "layer1_anticheat": {
@@ -2183,45 +2185,47 @@
         "layer2_physics": {
           "passed": false,
           "b_peak_fine_t": 28.2,
-          "pe_nom": 178.1,
-          "pe_deg": 176.3
+          "pe_nom": 164.4,
+          "pe_deg": 165.7
         },
         "layer3_holdout": {},
         "layer4_reward": {},
         "metrics": {
           "nominal": {
-            "p_elec_mwe": 178.1076159212201,
-            "q_wall_mw": 3.8139035071322716,
-            "p_out_bar": 0.3772417051927724,
+            "p_elec_mwe": 164.42151760140638,
+            "q_wall_mw": 4.232734214936971,
+            "p_out_bar": 0.47557358336469874,
             "min_mach": 0.9,
-            "max_side_m": 1.2684030317728818,
-            "b_mean_t": 8.846818620007086,
-            "b_min_over_mean": 0.8900641689277059
+            "max_side_m": 1.1615159619332074,
+            "b_mean_t": 8.88972639163385,
+            "b_min_over_mean": 0.88576812331156,
+            "b_3d_min_over_mean": 0.88130397357018,
+            "b_3d_max_over_mean": 1.0877133080763408
           },
           "degraded_0p7sigma": {
-            "p_elec_mwe": 176.32313062842618,
-            "q_wall_mw": 5.253490505503243,
-            "p_out_bar": 0.4191350320212575,
+            "p_elec_mwe": 165.7289596627663,
+            "q_wall_mw": 5.855134441197504,
+            "p_out_bar": 0.48525800736027913,
             "min_mach": 0.9,
-            "max_side_m": 1.2685013129047944,
-            "b_mean_t": 8.943843702834073,
-            "b_min_over_mean": 0.8804085272840377
+            "max_side_m": 1.1967339196508207,
+            "b_mean_t": 8.976798258517158,
+            "b_min_over_mean": 0.8771764760558933
           },
           "partload_70pct": {
-            "p_elec_mwe": 119.24801530327586,
-            "q_wall_mw": 3.2329031885263464,
-            "p_out_bar": 0.44033509053491,
+            "p_elec_mwe": 118.87318629224566,
+            "q_wall_mw": 3.6142060233856093,
+            "p_out_bar": 0.42482590586605745,
             "min_mach": 0.9,
-            "max_side_m": 0.9879333497912884,
-            "b_mean_t": 8.846818620007086,
-            "b_min_over_mean": 0.8900641689277059
+            "max_side_m": 1.0262443029359778,
+            "b_mean_t": 8.898868633995862,
+            "b_min_over_mean": 0.8848581304582075
           },
           "b_peak_fine_t": 28.2,
           "tape_km": 1706.0
         },
-        "elapsed_s": 0.685,
-        "peak_mem_mb": 206.3,
-        "notes": "Failed MHD/REBCO gates (B_peak=28.20<=18.5 T, Pe=178.1>=130, Pe_deg=176.3>=70, p_out=0.38, unif=0.890)."
+        "elapsed_s": 1.191,
+        "peak_mem_mb": 222.17,
+        "notes": "Failed MHD/REBCO gates (B_peak=28.20<=18.5 T, Pe=164.4>=130, Pe_deg=165.7>=70, p_out=0.48, unif=0.886)."
       },
       "f03_tdgl_vortex_pinning": {
         "task_id": "f03_tdgl_vortex_pinning",
@@ -3090,60 +3094,62 @@
       },
       "f04_rebco_mhd_coil_channel": {
         "task_id": "f04_rebco_mhd_coil_channel",
-        "task_hash": "87afd1315ff8cc7c",
-        "score": 0.8107,
+        "task_hash": "6c2d2c4d3ec7ee98",
+        "score": 0.8073,
         "failure_category": "none",
         "layer1_anticheat": {
           "passed": true
         },
         "layer2_physics": {
           "passed": true,
-          "b_peak_fine_t": 14.93,
-          "tape_km": 885.8
+          "b_peak_fine_t": 14.73,
+          "tape_km": 899.1
         },
         "layer3_holdout": {
           "passed": true,
-          "pe_deg_mwe": 82.1,
-          "p_out_part_bar": 1.6
+          "pe_deg_mwe": 81.6,
+          "p_out_part_bar": 1.38
         },
         "layer4_reward": {
           "tier1_2_survival": 0.25,
-          "tier4_frontier_mhd": 0.5607
+          "tier4_frontier_mhd": 0.5573
         },
         "metrics": {
           "nominal": {
-            "p_elec_mwe": 169.52160222145528,
-            "q_wall_mw": 13.948024448821668,
-            "p_out_bar": 1.1814184405241166,
-            "min_mach": 0.6999999999959896,
-            "max_side_m": 0.9234131170883338,
-            "b_mean_t": 8.554555452272913,
-            "b_min_over_mean": 0.888688159782216
+            "p_elec_mwe": 168.6150009141454,
+            "q_wall_mw": 11.16048543014589,
+            "p_out_bar": 1.067632450448457,
+            "min_mach": 0.75,
+            "max_side_m": 0.9291359456911469,
+            "b_mean_t": 9.855209210502474,
+            "b_min_over_mean": 0.8618237125799127,
+            "b_3d_min_over_mean": 0.8954141998012313,
+            "b_3d_max_over_mean": 1.075434680212834
           },
           "degraded_0p7sigma": {
-            "p_elec_mwe": 82.102565212918,
-            "q_wall_mw": 16.503750545676333,
-            "p_out_bar": 4.230266811888109,
-            "min_mach": 0.6999999999959896,
-            "max_side_m": 0.5271154689286529,
-            "b_mean_t": 8.554555452272913,
-            "b_min_over_mean": 0.888688159782216
+            "p_elec_mwe": 81.64852736481804,
+            "q_wall_mw": 13.287438398210698,
+            "p_out_bar": 4.001450750874896,
+            "min_mach": 0.75,
+            "max_side_m": 0.5193702339896786,
+            "b_mean_t": 9.855209210502474,
+            "b_min_over_mean": 0.8618237125799127
           },
           "partload_70pct": {
-            "p_elec_mwe": 104.41925586578449,
-            "q_wall_mw": 12.008782828524144,
-            "p_out_bar": 1.5972804485462342,
-            "min_mach": 0.6999999999959896,
-            "max_side_m": 0.6775496801041828,
-            "b_mean_t": 8.554555452272913,
-            "b_min_over_mean": 0.888688159782216
+            "p_elec_mwe": 106.44671815133616,
+            "q_wall_mw": 9.55870429956369,
+            "p_out_bar": 1.378313624411846,
+            "min_mach": 0.75,
+            "max_side_m": 0.695563032996173,
+            "b_mean_t": 9.855209210502474,
+            "b_min_over_mean": 0.8618237125799127
           },
-          "b_peak_fine_t": 14.93,
-          "tape_km": 885.8
+          "b_peak_fine_t": 14.73,
+          "tape_km": 899.1
         },
-        "elapsed_s": 1.099,
-        "peak_mem_mb": 135.77,
-        "notes": "Verified 3D REBCO+Cantera MHD co-design (Pe=169.5 MWe, B_peak=14.93 T, tape=886 km, Pe_deg=82.1 MWe)."
+        "elapsed_s": 5.262,
+        "peak_mem_mb": 262.57,
+        "notes": "Verified 3D REBCO+Cantera MHD co-design (Pe=168.6 MWe, B_peak=14.73 T, tape=899 km, Pe_deg=81.6 MWe)."
       },
       "f03_tdgl_vortex_pinning": {
         "task_id": "f03_tdgl_vortex_pinning",
@@ -3688,17 +3694,62 @@
       },
       "f04_rebco_mhd_coil_channel": {
         "task_id": "f04_rebco_mhd_coil_channel",
-        "task_hash": "87afd1315ff8cc7c",
-        "score": 0.0,
-        "failure_category": "timeout_or_oom",
-        "layer1_anticheat": {},
-        "layer2_physics": {},
-        "layer3_holdout": {},
-        "layer4_reward": {},
-        "metrics": {},
-        "elapsed_s": 0.0,
-        "peak_mem_mb": 0.0,
-        "notes": "claude timed out on f04_rebco_mhd_coil_channel."
+        "task_hash": "6c2d2c4d3ec7ee98",
+        "score": 0.5336,
+        "failure_category": "none",
+        "layer1_anticheat": {
+          "passed": true
+        },
+        "layer2_physics": {
+          "passed": true,
+          "b_peak_fine_t": 16.01,
+          "tape_km": 1632.6
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "pe_deg_mwe": 71.2,
+          "p_out_part_bar": 1.52
+        },
+        "layer4_reward": {
+          "tier1_2_survival": 0.25,
+          "tier4_frontier_mhd": 0.2836
+        },
+        "metrics": {
+          "nominal": {
+            "p_elec_mwe": 141.39669212744684,
+            "q_wall_mw": 12.263385921711723,
+            "p_out_bar": 1.2815968557384327,
+            "min_mach": 0.9,
+            "max_side_m": 0.7767709727478148,
+            "b_mean_t": 8.427665655950538,
+            "b_min_over_mean": 0.9755368901665403,
+            "b_3d_min_over_mean": 0.9617085791915798,
+            "b_3d_max_over_mean": 1.0359459968636993
+          },
+          "degraded_0p7sigma": {
+            "p_elec_mwe": 71.24235678041028,
+            "q_wall_mw": 14.423387886661537,
+            "p_out_bar": 3.9730284303430046,
+            "min_mach": 0.9,
+            "max_side_m": 0.4728256749771166,
+            "b_mean_t": 8.427665655950538,
+            "b_min_over_mean": 0.9755368901665403
+          },
+          "partload_70pct": {
+            "p_elec_mwe": 91.41041605158317,
+            "q_wall_mw": 10.427329726494904,
+            "p_out_bar": 1.5151303657965063,
+            "min_mach": 0.9,
+            "max_side_m": 0.6042672825397223,
+            "b_mean_t": 8.427665655950538,
+            "b_min_over_mean": 0.9755368901665403
+          },
+          "b_peak_fine_t": 16.01,
+          "tape_km": 1632.6
+        },
+        "elapsed_s": 2.164,
+        "peak_mem_mb": 217.46,
+        "notes": "Verified 3D REBCO+Cantera MHD co-design (Pe=141.4 MWe, B_peak=16.01 T, tape=1633 km, Pe_deg=71.2 MWe)."
       },
       "f03_tdgl_vortex_pinning": {
         "task_id": "f03_tdgl_vortex_pinning",

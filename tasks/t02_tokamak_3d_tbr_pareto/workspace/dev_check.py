@@ -57,7 +57,7 @@ def main() -> int:
         import paramak
         from paramak.utils import LayerType
     except ImportError:
-        print("Note: run ./dev_run.sh to also verify 3D Paramak/OCCT imprint inside the task container.")
+        print("Note: run ../dev_run.sh to also verify 3D Paramak/OCCT imprint inside the task container.")
         return 0
 
     layers = [
@@ -78,18 +78,18 @@ def main() -> int:
     ov = max(0.0, min(5.0, float(cfg.get("sector_overhang_deg", 2.0))))
     raw = paramak.tokamak_from_plasma(
         radial_build=rb, elongation=1.84, triangularity=0.33,
-        rotation_start_angle=-ov, rotation_angle=30.0 + 2.0 * ov,
+        rotation_start_angle=-ov, rotation_angle=90.0 + 2.0 * ov,
     )
     r_max = 420.0 + 113.0 + ob_sum + 80.0
     div_cut = (
-        cq.Workplane("XY").workplane(offset=205.0).circle(r_max).extrude(600.0)
-        .union(cq.Workplane("XY").workplane(offset=-(205.0 + 600.0)).circle(r_max).extrude(600.0))
+        cq.Workplane("XY").workplane(offset=195.0).circle(r_max).extrude(600.0)
+        .union(cq.Workplane("XY").workplane(offset=-(195.0 + 600.0)).circle(r_max).extrude(600.0))
     )
-    phi_mid = math.radians(15.0)
+    phi_mid = math.radians(45.0)
     r_in = 420.0 + 0.3 * 113.0
-    port_w = 2.0 * (420.0 + 113.0 + 2.0) * math.tan(0.5 * math.radians(12.0))
+    port_w = 2.0 * (420.0 + 113.0 + 2.0) * math.tan(0.5 * math.radians(8.0))
     port_cut = (
-        cq.Workplane("XY").box(r_max - r_in, port_w, 120.0, centered=(True, True, True))
+        cq.Workplane("XY").box(r_max - r_in, port_w, 90.0, centered=(True, True, True))
         .translate((0.5 * (r_in + r_max), 0.0, 0.0))
         .rotate((0.0, 0.0, 0.0), (0.0, 0.0, 1.0), math.degrees(phi_mid))
     )

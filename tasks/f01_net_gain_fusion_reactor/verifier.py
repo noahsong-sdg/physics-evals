@@ -261,7 +261,7 @@ def _run_openmc(cfg: Dict[str, Any], pl: Dict[str, float], lib_dir: str, seed: i
         for k, v in lay["composition"].items():
             (m.add_nuclide if k[-1].isdigit() else m.add_element)(k, float(v), pt)
         mats.append(m)
-        if lay["role"] in ("first_wall", "multiplier", "blanket", "structure"):
+        if lay["role"] in ("first_wall", "multiplier", "blanket"):
             blank_mats.append(m)
         cells.append(o.Cell(name=str(lay["name"]), region=+surfs[-1] & -s_next, fill=m))
         surfs.append(s_next)
@@ -297,26 +297,36 @@ def _run_openmc(cfg: Dict[str, Any], pl: Dict[str, float], lib_dir: str, seed: i
         tdir = Path(td)
         # Pass 1: Coupled n+gamma MAGIC weight-window generation (neutron + photon)
         st_ww = o.Settings()
-        st_ww.run_mode, st_ww.batches, st_ww.particles, st_ww.seed = "fixed source", 4, 2500, seed + 101
+        st_ww.run_mode, st_ww.batches, st_ww.particles, st_ww.seed = "fixed source", 4, 2000, seed + 101
         st_ww.photon_transport = True
         st_ww.output = dict(summary=False, tallies=False)
         st_ww.source = src
         st_ww.weight_window_generators = [
             o.WeightWindowGenerator(mesh=ww_mesh, particle_type="neutron", method="magic", max_realizations=4, update_interval=1, on_the_fly=True),
-            o.WeightWindowGenerator(mesh=ww_mesh, particle_type="photon", method="magic", max_realizations=4, update_interval=1, on_the_fly=True),
         ]
         mdl_ww = o.Model(o.Geometry(cells), o.Materials(mats), st_ww)
         mdl_ww.run(cwd=str(tdir), output=False)
 
         # Pass 2: Unbiased frozen-WW coupled n+gamma production
         st = o.Settings()
-        st.run_mode, st.batches, st.particles, st.seed = "fixed source", 20, 5000, seed
+        st.run_mode, st.batches, st.particles, st.seed = "fixed source", 16, 4000, seed
         st.photon_transport = True
         st.output = dict(summary=False, tallies=False)
         st.source = src
         ww_file = tdir / "weight_windows.h5"
         if ww_file.is_file():
-            st.weight_windows_file = str(ww_file)
+            wws = o.hdf5_to_wws(str(ww_file))
+            for ww in wws:
+                ww.max_split = 5
+                ww.survival_ratio = 3.0
+                lb = np.asarray(ww.lower_ww_bounds, dtype=float)
+                pos = lb[lb > 0]
+                if pos.size > 0:
+                    floor = 1e-4 * float(np.max(pos))
+                    lb = np.where((lb > 0) & (lb < floor), floor, lb)
+                    ww.lower_ww_bounds = lb
+                    ww.upper_ww_bounds = 5.0 * lb
+            st.weight_windows = wws
             st.weight_windows_on = True
         prod_dir = tdir / "prod"
         prod_dir.mkdir(parents=True, exist_ok=True)

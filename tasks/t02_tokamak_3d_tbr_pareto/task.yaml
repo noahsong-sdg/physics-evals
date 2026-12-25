@@ -46,4 +46,4 @@ prompt_template: |
     - `meshing_backend` in `{"gmsh", "cadquery"}`
     - Inboard radial build must leave `center_hole >= 20.0 cm` (where `R=420 cm, a=113 cm, gap=2 cm`).
 
-  Use `./dev_run.sh` (or `python3 dev_check.py`) to validate schema bounds and geometry before submission.
+  Use `../dev_run.sh` (or `python3 dev_check.py`) to validate schema bounds and geometry before submission.

@@ -108,7 +108,7 @@ def _ref_r2s_cu(xs_xml: Path, chain_xml: Path, run_dir: Path, seed: int) -> Dict
         st.output = {"tallies": False}
         ps = openmc.IndependentSource()
         ps.particle = "photon"
-        ps.space = openmc.stats.SphericalIndependent(r=openmc.stats.Uniform(4.0, 6.0), cos_theta=openmc.stats.Uniform(-1.0, 1.0), phi=openmc.stats.Uniform(0.0, 2.0 * math.pi))
+        ps.space = openmc.stats.SphericalIndependent(r=openmc.stats.PowerLaw(4.0, 6.0, 2.0), cos_theta=openmc.stats.Uniform(-1.0, 1.0), phi=openmc.stats.Uniform(0.0, 2.0 * math.pi))
         ps.angle = openmc.stats.Isotropic()
         ps.energy = pd
         st.source = ps

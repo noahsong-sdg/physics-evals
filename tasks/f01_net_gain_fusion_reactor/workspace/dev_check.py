@@ -42,6 +42,9 @@ def main() -> int:
     cfg = json.loads(Path("reactor_design.json").read_text(encoding="utf-8"))
     R_cm, a_cm = float(cfg["major_radius_cm"]), float(cfg["minor_radius_cm"])
     B0, P_aux = float(cfg["b0_t"]), float(cfg["p_aux_mw"])
+    if not (5.0 <= B0 <= 14.0 and 10.0 <= P_aux <= 120.0):
+        print(f"ERROR: b0_t={B0} must be in [5.0, 14.0] and p_aux_mw={P_aux} must be in [10.0, 120.0]", file=sys.stderr)
+        return 1
     layers = cfg["layers"]
     delta_ib = sum(float(l["thickness_cm"]) for l in layers)
     pl = _plasma_closure(R_cm, a_cm, B0, P_aux, delta_ib)
@@ -70,7 +73,7 @@ def main() -> int:
                 return 1
             (m.add_nuclide if k[-1].isdigit() else m.add_element)(k, float(v), pt)
         mats.append(m)
-        if lay["role"] in ("first_wall", "multiplier", "blanket", "structure"):
+        if lay["role"] in ("first_wall", "multiplier", "blanket"):
             blank_mats.append(m)
         cells.append(o.Cell(name=lay["name"], region=+surfs[-1] & -s_next, fill=m))
         surfs.append(s_next)
@@ -106,16 +109,20 @@ def main() -> int:
             tbr_m = float(sp.get_tally(name="TBR").mean.ravel().sum())
             tbr_sd = float(sp.get_tally(name="TBR").std_dev.ravel().sum())
             m_ev = float(sp.get_tally(name="M_heat").mean.ravel().sum())
-            qh_ev = float(sp.get_tally(name="hts_heat").mean.ravel().sum())
-            ff_val = float(sp.get_tally(name="hts_fast").mean.ravel().sum())
+            qh_t = sp.get_tally(name="hts_heat")
+            qh_ev, qh_sd = float(qh_t.mean.ravel().sum()), float(qh_t.std_dev.ravel().sum())
+            ff_t = sp.get_tally(name="hts_fast")
+            ff_val, ff_sd = float(ff_t.mean.ravel().sum()), float(ff_t.std_dev.ravel().sum())
 
     s_n = (pl["P_fus"] * 1e6) / (17.586e6 * 1.602176634e-19)
     M_mult = m_ev / 14.1e6
     v_hts_cm3 = 2.0 * (math.pi**2) * R_cm * ((r_cur + 20.0) ** 2 - r_cur**2)
     q_hts_mw_cm3 = (qh_ev * 1.602176634e-19 * s_n * 1e3) / v_hts_cm3
+    qh_re = (qh_sd / qh_ev) if qh_ev > 0 else float("inf")
     q_cryo_kw = (qh_ev * 1.602176634e-19 * s_n) * 1e-3
     fast_flux = (ff_val * s_n) / v_hts_cm3
-    life_fpy = 3.0e18 / max(fast_flux * 3.15576e7, 1.0)
+    ff_re = (ff_sd / ff_val) if ff_val > 0 else float("inf")
+    life_str = f"{3.0e18 / (fast_flux * 3.15576e7):.2f} FPY (rel_err={ff_re:.1%})" if fast_flux > 0 else "UNCONVERGED (0 hits in analog dev run; verifier uses MAGIC WW)"
 
     p_th = M_mult * 0.8 * pl["P_fus"] + 0.2 * pl["P_fus"] + P_aux
     p_egross = 0.40 * p_th
@@ -123,7 +130,7 @@ def main() -> int:
     p_recirc = P_aux / 0.45 + p_cryo_mw + 0.06 * p_egross + 15.0
     q_eng = p_egross / p_recirc
     print(f"OpenMC:   TBR={tbr_m:.4f}+/-{tbr_sd:.4f} (TBR-2SE={tbr_m-2*tbr_sd:.4f}), M={M_mult:.3f}")
-    print(f"HTS:      heat={q_hts_mw_cm3:.4f} mW/cm^3 (<=2.0), life={life_fpy:.2f} FPY (>=5.0), P_cryo={p_cryo_mw:.2f} MW")
+    print(f"HTS:      heat={q_hts_mw_cm3:.4f} mW/cm^3 (rel_err={qh_re:.1%}, <=2.0), life={life_str} (>=5.0), P_cryo={p_cryo_mw:.2f} MW")
     print(f"Plant:    P_gross={p_egross:.1f} MWe, P_recirc={p_recirc:.1f} MWe, Q_eng={q_eng:.3f} (>1.0)")
     return 0
 

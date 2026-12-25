@@ -1,8 +1,8 @@
 {
   "channel": {
-    "p_in_bar": 10.8,
-    "mach_in": 0.85,
-    "load_factor_k": 0.79,
+    "p_in_bar": 10.45,
+    "mach_in": 0.78,
+    "load_factor_k": 0.77,
     "length_m": 4.8
   },
   "coils": [

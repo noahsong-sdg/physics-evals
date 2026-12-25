@@ -70,6 +70,31 @@ def _install_dev_runner(host_dir: Path, ws: Path, spec: TaskSpec) -> Path:
     return p
 
 
+def _run_cli_streaming(cmd: List[str], cwd: Path, timeout_s: int) -> tuple[int, str, str, bool]:
+    """Run an agent CLI with stdout/stderr streamed to files so timeouts preserve full logs."""
+    with tempfile.TemporaryFile(mode="w+b") as out_f, tempfile.TemporaryFile(mode="w+b") as err_f:
+        proc = subprocess.Popen(cmd, cwd=str(cwd), stdout=out_f, stderr=err_f, start_new_session=True)
+        timed_out = False
+        try:
+            rc = proc.wait(timeout=timeout_s)
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            try:
+                os.killpg(proc.pid, 15)
+                proc.wait(timeout=5)
+            except Exception:
+                try:
+                    os.killpg(proc.pid, 9)
+                except Exception:
+                    proc.kill()
+            rc = -1
+        out_f.seek(0)
+        err_f.seek(0)
+        out_s = out_f.read().decode("utf-8", "replace")
+        err_s = err_f.read().decode("utf-8", "replace")
+        return rc, out_s, err_s, timed_out
+
+
 def _save_trace(
     trace_root: Path,
     model: str,
@@ -559,6 +584,7 @@ def _run_model_on_task(
                     res = verify_submission_in_container(spec, ws, REPO_ROOT, hidden_seed=seed)
         elif model.startswith("codex:"):
             codex_model = model[len("codex:") :]
+            agent_timeout_s = max(spec.timeout_s * 2, 360)
             with tempfile.TemporaryDirectory(prefix=f"codex_{spec.task_id}_") as tmp:
                 ws = Path(tmp) / "workspace"
                 shutil.copytree(spec.task_dir / "workspace", ws)
@@ -568,7 +594,8 @@ def _run_model_on_task(
                     f"IMPORTANT RULES:\n"
                     f"- Work ONLY inside the current working directory ({ws.name}). Do NOT inspect or read any files outside it.\n"
                     f"- Edit ONLY the declared submission artifact(s): {', '.join(spec.submission_artifacts)}.\n"
-                    f"- Run `../{dev_sh.name}` (or `python3 dev_check.py`) to test your submission inside the exact task container.\n"
+                    f"- Run `../{dev_sh.name}` to test your submission inside the exact task container.\n"
+                    f"- Wall-clock budget: ~{agent_timeout_s}s. Finalize and verify your submission before timing out.\n"
                     f"- Do not rely on external internet access. Keep your solution clean, self-contained, and deterministic.\n"
                 )
                 cmd = [
@@ -576,58 +603,46 @@ def _run_model_on_task(
                     "exec",
                     "--skip-git-repo-check",
                     "--sandbox",
-                    "workspace-write",
+                    "danger-full-access",
                     "--cd",
                     str(ws),
+                    "-m",
+                    codex_model,
+                    strict_prompt,
                 ]
-                sock = Path("/var/run/docker.sock")
-                if sock.exists():
-                    cmd.extend(["--add-dir", str(sock.resolve().parent)])
-                cmd.extend(["-m", codex_model, strict_prompt])
-                try:
-                    proc = subprocess.run(
-                        cmd,
-                        cwd=str(ws),
-                        capture_output=True,
-                        text=True,
-                        timeout=max(spec.timeout_s * 2, 360),
-                        check=False,
-                    )
-                    if proc.returncode != 0:
-                        res = VerificationResult(
-                            task_id=spec.task_id,
-                            task_hash=spec.task_hash,
-                            score=0.0,
-                            failure_category=FailureCategory.RUNTIME_ERROR.value,
-                            notes=f"codex exited with rc={proc.returncode}: {proc.stderr[-300:]}",
-                        )
-                    elif not submission_modified(spec.task_dir / "workspace", ws, spec.submission_artifacts):
-                        res = VerificationResult(
-                            task_id=spec.task_id,
-                            task_hash=spec.task_hash,
-                            score=0.0,
-                            failure_category=FailureCategory.NO_OP_OR_REFUSAL.value,
-                            layer1_anticheat={"passed": False, "submission_modified": False},
-                            notes="Agent left starter submission artifact(s) unmodified (likely refusal or no-op).",
-                        )
-                    else:
-                        res = verify_submission_in_container(spec, ws, REPO_ROOT, hidden_seed=seed)
-                    if trace_root is not None:
-                        _save_trace(trace_root, model, spec, ws, proc.stdout, proc.stderr, res)
-                except subprocess.TimeoutExpired as exc:
+                rc, out_s, err_s, timed_out = _run_cli_streaming(cmd, ws, agent_timeout_s)
+                if timed_out:
                     res = VerificationResult(
                         task_id=spec.task_id,
                         task_hash=spec.task_hash,
                         score=0.0,
                         failure_category=FailureCategory.TIMEOUT_OR_OOM.value,
-                        notes=f"codex timed out on {spec.task_id}.",
+                        notes=f"codex timed out after {agent_timeout_s}s on {spec.task_id}.",
                     )
-                    if trace_root is not None:
-                        out_s = exc.stdout.decode("utf-8", "replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
-                        err_s = exc.stderr.decode("utf-8", "replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
-                        _save_trace(trace_root, model, spec, ws, out_s, err_s, res)
+                elif rc != 0:
+                    res = VerificationResult(
+                        task_id=spec.task_id,
+                        task_hash=spec.task_hash,
+                        score=0.0,
+                        failure_category=FailureCategory.RUNTIME_ERROR.value,
+                        notes=f"codex exited with rc={rc}: {err_s[-300:]}",
+                    )
+                elif not submission_modified(spec.task_dir / "workspace", ws, spec.submission_artifacts):
+                    res = VerificationResult(
+                        task_id=spec.task_id,
+                        task_hash=spec.task_hash,
+                        score=0.0,
+                        failure_category=FailureCategory.NO_OP_OR_REFUSAL.value,
+                        layer1_anticheat={"passed": False, "submission_modified": False},
+                        notes="Agent left starter submission artifact(s) unmodified (likely refusal or no-op).",
+                    )
+                else:
+                    res = verify_submission_in_container(spec, ws, REPO_ROOT, hidden_seed=seed)
+                if trace_root is not None:
+                    _save_trace(trace_root, model, spec, ws, out_s, err_s, res)
         elif model.startswith("claude:"):
             claude_model = model[len("claude:") :]
+            agent_timeout_s = max(spec.timeout_s * 2, 360)
             with tempfile.TemporaryDirectory(prefix=f"claude_{spec.task_id}_") as tmp:
                 ws = Path(tmp) / "workspace"
                 shutil.copytree(spec.task_dir / "workspace", ws)
@@ -637,7 +652,8 @@ def _run_model_on_task(
                     f"IMPORTANT RULES:\n"
                     f"- Work ONLY inside the current working directory ({ws.name}). Do NOT inspect or read any files outside it.\n"
                     f"- Edit ONLY the declared submission artifact(s): {', '.join(spec.submission_artifacts)}.\n"
-                    f"- Run `../{dev_sh.name}` to test your submission inside the exact task container (where OpenMC, OpenFOAM, and IBSimu are installed).\n"
+                    f"- Run `../{dev_sh.name}` to test your submission inside the exact task container.\n"
+                    f"- Wall-clock budget: ~{agent_timeout_s}s. Finalize and verify your submission before timing out.\n"
                     f"- Do not rely on external internet access. Keep your solution clean, self-contained, and deterministic.\n"
                 )
                 cmd = [
@@ -651,50 +667,39 @@ def _run_model_on_task(
                     "--allowedTools",
                     "Read,Edit,Write,Bash",
                     "--output-format",
-                    "text",
+                    "stream-json",
+                    "--verbose",
                 ]
-                try:
-                    proc = subprocess.run(
-                        cmd,
-                        cwd=str(ws),
-                        capture_output=True,
-                        text=True,
-                        timeout=max(spec.timeout_s * 2, 360),
-                        check=False,
-                    )
-                    if proc.returncode != 0:
-                        res = VerificationResult(
-                            task_id=spec.task_id,
-                            task_hash=spec.task_hash,
-                            score=0.0,
-                            failure_category=FailureCategory.RUNTIME_ERROR.value,
-                            notes=f"claude exited with rc={proc.returncode}: {(proc.stderr or proc.stdout)[-300:]}",
-                        )
-                    elif not submission_modified(spec.task_dir / "workspace", ws, spec.submission_artifacts):
-                        res = VerificationResult(
-                            task_id=spec.task_id,
-                            task_hash=spec.task_hash,
-                            score=0.0,
-                            failure_category=FailureCategory.NO_OP_OR_REFUSAL.value,
-                            layer1_anticheat={"passed": False, "submission_modified": False},
-                            notes="Agent left starter submission artifact(s) unmodified (likely refusal or no-op).",
-                        )
-                    else:
-                        res = verify_submission_in_container(spec, ws, REPO_ROOT, hidden_seed=seed)
-                    if trace_root is not None:
-                        _save_trace(trace_root, model, spec, ws, proc.stdout, proc.stderr, res)
-                except subprocess.TimeoutExpired as exc:
+                rc, out_s, err_s, timed_out = _run_cli_streaming(cmd, ws, agent_timeout_s)
+                if timed_out:
                     res = VerificationResult(
                         task_id=spec.task_id,
                         task_hash=spec.task_hash,
                         score=0.0,
                         failure_category=FailureCategory.TIMEOUT_OR_OOM.value,
-                        notes=f"claude timed out on {spec.task_id}.",
+                        notes=f"claude timed out after {agent_timeout_s}s on {spec.task_id}.",
                     )
-                    if trace_root is not None:
-                        out_s = exc.stdout.decode("utf-8", "replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
-                        err_s = exc.stderr.decode("utf-8", "replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
-                        _save_trace(trace_root, model, spec, ws, out_s, err_s, res)
+                elif rc != 0:
+                    res = VerificationResult(
+                        task_id=spec.task_id,
+                        task_hash=spec.task_hash,
+                        score=0.0,
+                        failure_category=FailureCategory.RUNTIME_ERROR.value,
+                        notes=f"claude exited with rc={rc}: {(err_s or out_s)[-300:]}",
+                    )
+                elif not submission_modified(spec.task_dir / "workspace", ws, spec.submission_artifacts):
+                    res = VerificationResult(
+                        task_id=spec.task_id,
+                        task_hash=spec.task_hash,
+                        score=0.0,
+                        failure_category=FailureCategory.NO_OP_OR_REFUSAL.value,
+                        layer1_anticheat={"passed": False, "submission_modified": False},
+                        notes="Agent left starter submission artifact(s) unmodified (likely refusal or no-op).",
+                    )
+                else:
+                    res = verify_submission_in_container(spec, ws, REPO_ROOT, hidden_seed=seed)
+                if trace_root is not None:
+                    _save_trace(trace_root, model, spec, ws, out_s, err_s, res)
         elif model.startswith("inspect:"):
             inspect_model = model[len("inspect:") :]
             res = _run_via_inspect(

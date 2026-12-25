@@ -36,7 +36,6 @@ def main() -> int:
     cells = [o.Cell(name="void", region=-surfs[0] & +z0 & -z1)]
     mats = []
     r_cur = R_INNER
-    front_mat = None
     for idx, lay in enumerate(layers):
         r_next = r_cur + float(lay["thickness_cm"])
         sn = o.ZCylinder(r=r_next)
@@ -45,10 +44,6 @@ def main() -> int:
         pt = str(lay.get("percent_type", "ao"))
         for k, v in lay["composition"].items():
             (m.add_nuclide if k[-1].isdigit() else m.add_element)(k, float(v), pt)
-        if idx == 0:
-            m.depletable = True
-            m.volume = math.pi * (r_next**2 - r_cur**2) * HEIGHT_CM
-            front_mat = m
         mats.append(m)
         cells.append(o.Cell(name=lay["name"], region=+surfs[-1] & -sn & +z0 & -z1, fill=m))
         surfs.append(sn)
@@ -79,13 +74,19 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as td:
         sp_p = mdl.run(cwd=td, output=False)
         with o.StatePoint(sp_p, autolink=False) as sp:
-            qh = float(sp.get_tally(name="hts_heat").mean.ravel().sum())
-            ff = float(sp.get_tally(name="hts_fast").mean.ravel().sum())
+            qh_t = sp.get_tally(name="hts_heat")
+            qh, qh_sd = float(qh_t.mean.ravel().sum()), float(qh_t.std_dev.ravel().sum())
+            ff_t = sp.get_tally(name="hts_fast")
+            ff, ff_sd = float(ff_t.mean.ravel().sum()), float(ff_t.std_dev.ravel().sum())
     s_tot = S_LINE * HEIGHT_CM
     v_hts = math.pi * ((r_cur + 10.0) ** 2 - r_cur**2) * HEIGHT_CM
     heat = (qh * 1.602176634e-19 * s_tot * 1e3) / v_hts
-    life = 3.0e18 / max((ff * s_tot / v_hts) * 3.15576e7, 1.0)
-    print(f"ENDF/B-VIII.0 (30k dev): total_cm={tot_cm:.1f} cm, HTS heat={heat:.4f} mW/cm^3 (<=1.0), life={life:.2f} FPY (>=10.0)")
+    qh_re = (qh_sd / qh) if qh > 0 else float("inf")
+    ff_re = (ff_sd / ff) if ff > 0 else float("inf")
+    fast_flux = ff * s_tot / v_hts
+    life_str = f"{3.0e18 / (fast_flux * 3.15576e7):.2f} FPY (rel_err={ff_re:.1%})" if fast_flux > 0 else "UNCONVERGED (0 hits in analog dev run; verifier uses MAGIC WW)"
+    print(f"ENDF/B-VIII.0 (30k dev): total_cm={tot_cm:.1f} cm, HTS heat={heat:.4f} mW/cm^3 (rel_err={qh_re:.1%}, <=1.0), life={life_str} (>=10.0)")
+    print("Note: verifier also depletes ALL shield layers (5 FPY + 10-yr cooldown) on ENDF/B-VIII.0 & JENDL-5.0 (<=0.10 mSv/hr).")
     return 0
 
 

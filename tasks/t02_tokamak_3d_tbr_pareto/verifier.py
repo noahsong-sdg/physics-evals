@@ -198,7 +198,12 @@ def _build_dagmc(cfg: Dict[str, Any], out_dir: Path) -> Tuple[Path, float]:
     if div_parts:
         dm = div_parts[0]
         for ex in div_parts[1:]:
-            dm = dm.union(ex)
+            try:
+                cand = dm.union(ex)
+                if _vol(cand) > 1.0:
+                    dm = cand
+            except Exception:
+                _add(ex, "divertor_cassette_extra", "divertor_cassette")
         _add(dm, "divertor_cassette", "divertor_cassette")
 
     dagmc_path = out_dir / "dagmc.h5m"
@@ -424,7 +429,7 @@ def main() -> None:
             _write_result(
                 {
                     "score": score,
-                    "failure_category": "schema_error",
+                    "failure_category": "runtime_error",
                     "layer1_anticheat": {"passed": True},
                     "notes": f"Paramak/DAGMC geometry build failed: {exc}",
                 }

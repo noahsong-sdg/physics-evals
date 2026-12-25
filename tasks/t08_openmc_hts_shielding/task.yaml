@@ -42,4 +42,4 @@ prompt_template: |
   - REBCO fast-fluence (`E > 0.1 MeV`) lifetime `>= 1.0 FPY` on BOTH libraries
   - Pareto objective: minimize `total_thickness_cm` (compactness) while meeting both limits.
 
-  Use `./dev_run.sh` (or `python3 dev_check.py`) to validate schema and volume-fraction conservation.
+  Use `../dev_run.sh` (or `python3 dev_check.py`) to validate schema and volume-fraction conservation.

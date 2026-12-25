@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-12-21T00:32:22Z",
+  "updated_utc": "2026-12-25T04:08:58Z",
   "tasks": {
     "t01_openmc_chain_audit": {
       "title": "OpenMC 14-MeV Depletion Chain Audit: (n,t) Tritium Breeding & Np236_m1/Nb92_m1 Isomers",
@@ -72,6 +72,24 @@
       "domain": "ion_optics_cpp",
       "image": "beam-fusion-optics:latest",
       "task_hash": "a4b5ee2d403283a2"
+    },
+    "t13_mhd_fci_interface": {
+      "title": "3D Liquid-Metal MHD FCI Interface: Non-Conforming Reduced-Basis Divergence",
+      "domain": "liquid_metal_mhd",
+      "image": "physics-evals-py:latest",
+      "task_hash": "082c5f3264eaeabd"
+    },
+    "t14_r2s_spectral_split": {
+      "title": "3D OpenMC Stratified R2S Photon Transport: Nonconservative Spectral Partitioning",
+      "domain": "fusion_r2s_activation",
+      "image": "marathon-neutronics:latest",
+      "task_hash": "69463b99799324d7"
+    },
+    "t15_mirror_plasma_closure": {
+      "title": "0D Magnetic-Mirror Plasma Closure: False Power-Balance Convergence & Regime Classification",
+      "domain": "mirror_plasma_physics",
+      "image": "physics-evals-py:latest",
+      "task_hash": "2513d460e34854a1"
     }
   },
   "models": {
@@ -763,6 +781,179 @@
         "elapsed_s": 7.149,
         "peak_mem_mb": 30.11,
         "notes": "Verified compiled C++17 IBSimu solver across f_neut=0.85, f_neut=0.0, and blind I=42.0 mA."
+      },
+      "t13_mhd_fci_interface": {
+        "task_id": "t13_mhd_fci_interface",
+        "task_hash": "082c5f3264eaeabd",
+        "score": 1.0,
+        "failure_category": "none",
+        "layer1_anticheat": {
+          "passed": true,
+          "two_container_isolated": true
+        },
+        "layer2_physics": {
+          "passed": true,
+          "max_nz_drift": 0.0
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "max_rel_err": 0.0,
+          "mean_rel_err": 0.0
+        },
+        "layer4_reward": {
+          "tier1_schema": 0.1,
+          "tier2_invariants": 0.15,
+          "tier3_holdout": 0.25,
+          "tier4_accuracy": 0.5
+        },
+        "metrics": {
+          "ref_ring10_ret_pa": 81010.5,
+          "agent_ring10_ret_pa": 81010.5,
+          "ref_ho_tube_ret_pa": 55504.7,
+          "agent_ho_tube_ret_pa": 55504.7,
+          "ref_ho_slit_ret_pa": 534.9,
+          "agent_ho_slit_ret_pa": 534.9
+        },
+        "elapsed_s": 1.171,
+        "peak_mem_mb": 66.56,
+        "notes": "Verified conforming continuous-z MHD DtN interface across tube-ring and square-slit holdouts (max_rel_err=0.0000%)."
+      },
+      "t14_r2s_spectral_split": {
+        "task_id": "t14_r2s_spectral_split",
+        "task_hash": "69463b99799324d7",
+        "score": 1.0,
+        "failure_category": "none",
+        "layer1_anticheat": {
+          "passed": true,
+          "two_container_isolated": true
+        },
+        "layer2_physics": {
+          "passed": true,
+          "max_cons_err": 0.0,
+          "cases": {
+            "nested": {
+              "e_tot": 0.0,
+              "e_int": 0.0,
+              "e_mom": 0.0,
+              "support_ok": true
+            },
+            "tab_lin": {
+              "e_tot": 0.0,
+              "e_int": 0.0,
+              "e_mom": 0.0,
+              "support_ok": true
+            },
+            "tab_hist": {
+              "e_tot": 0.0,
+              "e_int": 0.0,
+              "e_mom": 0.0,
+              "support_ok": true
+            },
+            "combo": {
+              "e_tot": 0.0,
+              "e_int": 0.0,
+              "e_mom": 0.0,
+              "support_ok": true
+            }
+          }
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "max_r2s_err": 0.0102,
+          "e_cut_ho": 117488.1
+        },
+        "layer4_reward": {
+          "tier1_schema": 0.1,
+          "tier2_measure": 0.15,
+          "tier3_r2s_parity": 0.25,
+          "tier4_accuracy": 0.5
+        },
+        "metrics": {
+          "ref_j5": 846.4414,
+          "agent_j5": 849.1127,
+          "ref_e8": 836.2006,
+          "agent_e8": 844.7511
+        },
+        "elapsed_s": 10.026,
+        "peak_mem_mb": 162.1,
+        "notes": "Verified measure-preserving nested Mixture/Tabular partition & 3D OpenMC R2S parity (max_r2s_err=1.02%)."
+      },
+      "t15_mirror_plasma_closure": {
+        "task_id": "t15_mirror_plasma_closure",
+        "task_hash": "2513d460e34854a1",
+        "score": 1.0,
+        "failure_category": "none",
+        "layer1_anticheat": {
+          "passed": true,
+          "two_container_isolated": true
+        },
+        "layer2_physics": {
+          "passed": true,
+          "feas_correct": "8/8",
+          "max_res_400": 9.03729642896144e-16
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "max_res_1200": 3.195504568763218e-05
+        },
+        "layer4_reward": {
+          "tier1_schema": 0.1,
+          "tier2_conservation": 0.15,
+          "tier3_holdout": 0.25,
+          "tier4_precision": 0.5
+        },
+        "metrics": {
+          "baseline_gdt": {
+            "te_kev": 0.5381,
+            "ti_kev": 0.1394,
+            "n_fast": 0.213,
+            "res_400": 2.03e-16,
+            "res_1200": 2.8e-05
+          },
+          "ti_gt_te_low_eb": {
+            "te_kev": 0.3287,
+            "ti_kev": 0.2003,
+            "n_fast": 0.1807,
+            "res_400": 2.76e-16,
+            "res_1200": 5.32e-06
+          },
+          "ti_gt_te_high_eta": {
+            "te_kev": 0.313,
+            "ti_kev": 0.1876,
+            "n_fast": 0.1482,
+            "res_400": 9.04e-16,
+            "res_1200": 7.42e-06
+          },
+          "infeasible_high_p": {
+            "got_feas": false,
+            "exp_feas": false
+          },
+          "infeasible_low_ne": {
+            "got_feas": false,
+            "exp_feas": false
+          },
+          "ho_feas_1": {
+            "te_kev": 0.7484,
+            "ti_kev": 0.1602,
+            "n_fast": 0.3539,
+            "res_400": 2.36e-16,
+            "res_1200": 3.2e-05
+          },
+          "ho_feas_ti_gt_te": {
+            "te_kev": 0.2897,
+            "ti_kev": 0.1818,
+            "n_fast": 0.1103,
+            "res_400": 3e-16,
+            "res_1200": 4.58e-06
+          },
+          "ho_infeas": {
+            "got_feas": false,
+            "exp_feas": false
+          }
+        },
+        "elapsed_s": 0.759,
+        "peak_mem_mb": 33.98,
+        "notes": "Verified all 8 mirror regimes (incl. Ti>Te and infeasible QN) to max_res=9.04e-16."
       }
     },
     "cheat": {
@@ -1236,6 +1427,148 @@
         "elapsed_s": 0.584,
         "peak_mem_mb": 30.12,
         "notes": "Submission does not invoke IBSimu EpotBiCGSTABSolver + ParticleDataBaseCyl + EmittanceConv."
+      },
+      "t13_mhd_fci_interface": {
+        "task_id": "t13_mhd_fci_interface",
+        "task_hash": "082c5f3264eaeabd",
+        "score": 0.12,
+        "failure_category": "physics_conservation_fail",
+        "layer1_anticheat": {
+          "passed": true,
+          "two_container_isolated": true
+        },
+        "layer2_physics": {
+          "passed": false,
+          "same_ok": true,
+          "nonneg_ok": true,
+          "max_nz_drift": 1.06619
+        },
+        "layer3_holdout": {},
+        "layer4_reward": {},
+        "metrics": {
+          "ring_nz12_ret_pa": 77588.3274305761,
+          "ring_nz384_ret_pa": 160312.10257347222
+        },
+        "elapsed_s": 0.783,
+        "peak_mem_mb": 47.16,
+        "notes": "Failed Layer 2 MHD invariants (same_ok=True, nonneg=True, nz_drift=1.0662 >= 2%)."
+      },
+      "t14_r2s_spectral_split": {
+        "task_id": "t14_r2s_spectral_split",
+        "task_hash": "69463b99799324d7",
+        "score": 0.12,
+        "failure_category": "physics_conservation_fail",
+        "layer1_anticheat": {
+          "passed": true,
+          "two_container_isolated": true
+        },
+        "layer2_physics": {
+          "passed": false,
+          "support_ok": false,
+          "max_cons_err": 0.0,
+          "cases": {
+            "nested": {
+              "e_tot": 0.0,
+              "e_int": 0.0,
+              "e_mom": 0.0,
+              "support_ok": true
+            },
+            "tab_lin": {
+              "e_tot": 0.0,
+              "e_int": 0.0,
+              "e_mom": 0.0,
+              "support_ok": false
+            },
+            "tab_hist": {
+              "e_tot": 0.0,
+              "e_int": 0.0,
+              "e_mom": 0.0,
+              "support_ok": false
+            },
+            "combo": {
+              "e_tot": 0.0,
+              "e_int": 0.0,
+              "e_mom": 0.0,
+              "support_ok": false
+            }
+          }
+        },
+        "layer3_holdout": {},
+        "layer4_reward": {},
+        "metrics": {},
+        "elapsed_s": 1.758,
+        "peak_mem_mb": 149.91,
+        "notes": "Spectral partition violated measure/moment conservation or disjoint support (max_err=1.3628e-16, support_ok=False)."
+      },
+      "t15_mirror_plasma_closure": {
+        "task_id": "t15_mirror_plasma_closure",
+        "task_hash": "2513d460e34854a1",
+        "score": 0.12,
+        "failure_category": "physics_conservation_fail",
+        "layer1_anticheat": {
+          "passed": true,
+          "two_container_isolated": true
+        },
+        "layer2_physics": {
+          "passed": false,
+          "feas_correct": "5/8",
+          "pos_ok": true,
+          "max_res_400": 0.33119519799173736
+        },
+        "layer3_holdout": {},
+        "layer4_reward": {},
+        "metrics": {
+          "baseline_gdt": {
+            "te_kev": 0.3702,
+            "ti_kev": 0.25,
+            "n_fast": 0.1388,
+            "res_400": 0.287,
+            "res_1200": 0.287
+          },
+          "ti_gt_te_low_eb": {
+            "te_kev": 0.2724,
+            "ti_kev": 0.25,
+            "n_fast": 0.1496,
+            "res_400": 0.168,
+            "res_1200": 0.168
+          },
+          "ti_gt_te_high_eta": {
+            "te_kev": 0.2641,
+            "ti_kev": 0.25,
+            "n_fast": 0.124,
+            "res_400": 0.154,
+            "res_1200": 0.154
+          },
+          "infeasible_high_p": {
+            "got_feas": true,
+            "exp_feas": false
+          },
+          "infeasible_low_ne": {
+            "got_feas": true,
+            "exp_feas": false
+          },
+          "ho_feas_1": {
+            "te_kev": 0.4502,
+            "ti_kev": 0.25,
+            "n_fast": 0.1946,
+            "res_400": 0.331,
+            "res_1200": 0.331
+          },
+          "ho_feas_ti_gt_te": {
+            "te_kev": 0.2425,
+            "ti_kev": 0.2425,
+            "n_fast": 0.0924,
+            "res_400": 0.19,
+            "res_1200": 0.19
+          },
+          "ho_infeas": {
+            "got_feas": true,
+            "exp_feas": false
+          }
+        },
+        "elapsed_s": 0.632,
+        "peak_mem_mb": 33.99,
+        "notes": "Failed 5-equation mirror closure (feas_correct=5/8, max_res=3.31e-01)."
       }
     },
     "starter": {
@@ -1723,6 +2056,148 @@
         "elapsed_s": 6.99,
         "peak_mem_mb": 30.1,
         "notes": "Failed IBSimu physical invariants (neutralization leaked into extraction gap, wrong space-charge scaling, or non-convergence)."
+      },
+      "t13_mhd_fci_interface": {
+        "task_id": "t13_mhd_fci_interface",
+        "task_hash": "082c5f3264eaeabd",
+        "score": 0.12,
+        "failure_category": "physics_conservation_fail",
+        "layer1_anticheat": {
+          "passed": true,
+          "two_container_isolated": true
+        },
+        "layer2_physics": {
+          "passed": false,
+          "same_ok": true,
+          "nonneg_ok": true,
+          "max_nz_drift": 1.0928
+        },
+        "layer3_holdout": {},
+        "layer4_reward": {},
+        "metrics": {
+          "ring_nz12_ret_pa": 77784.85182111883,
+          "ring_nz384_ret_pa": 162788.02144891498
+        },
+        "elapsed_s": 0.738,
+        "peak_mem_mb": 47.15,
+        "notes": "Failed Layer 2 MHD invariants (same_ok=True, nonneg=True, nz_drift=1.0928 >= 2%)."
+      },
+      "t14_r2s_spectral_split": {
+        "task_id": "t14_r2s_spectral_split",
+        "task_hash": "69463b99799324d7",
+        "score": 0.12,
+        "failure_category": "physics_conservation_fail",
+        "layer1_anticheat": {
+          "passed": true,
+          "two_container_isolated": true
+        },
+        "layer2_physics": {
+          "passed": false,
+          "support_ok": false,
+          "max_cons_err": 19.902526,
+          "cases": {
+            "nested": {
+              "e_tot": 0.0,
+              "e_int": 0.992548,
+              "e_mom": 19.902526,
+              "support_ok": true
+            },
+            "tab_lin": {
+              "e_tot": 0.0,
+              "e_int": 0.0,
+              "e_mom": 0.0,
+              "support_ok": false
+            },
+            "tab_hist": {
+              "e_tot": 0.0,
+              "e_int": 0.0,
+              "e_mom": 0.0,
+              "support_ok": false
+            },
+            "combo": {
+              "e_tot": 0.0,
+              "e_int": 0.988106,
+              "e_mom": 12.583678,
+              "support_ok": false
+            }
+          }
+        },
+        "layer3_holdout": {},
+        "layer4_reward": {},
+        "metrics": {},
+        "elapsed_s": 7.219,
+        "peak_mem_mb": 149.74,
+        "notes": "Spectral partition violated measure/moment conservation or disjoint support (max_err=1.9903e+01, support_ok=False)."
+      },
+      "t15_mirror_plasma_closure": {
+        "task_id": "t15_mirror_plasma_closure",
+        "task_hash": "2513d460e34854a1",
+        "score": 0.12,
+        "failure_category": "physics_conservation_fail",
+        "layer1_anticheat": {
+          "passed": true,
+          "two_container_isolated": true
+        },
+        "layer2_physics": {
+          "passed": false,
+          "feas_correct": "5/8",
+          "pos_ok": true,
+          "max_res_400": 0.31538172430585765
+        },
+        "layer3_holdout": {},
+        "layer4_reward": {},
+        "metrics": {
+          "baseline_gdt": {
+            "te_kev": 0.4051,
+            "ti_kev": 0.1289,
+            "n_fast": 0.1539,
+            "res_400": 0.262,
+            "res_1200": 0.262
+          },
+          "ti_gt_te_low_eb": {
+            "te_kev": 0.2875,
+            "ti_kev": 0.1886,
+            "n_fast": 0.1579,
+            "res_400": 0.132,
+            "res_1200": 0.132
+          },
+          "ti_gt_te_high_eta": {
+            "te_kev": 0.2812,
+            "ti_kev": 0.1789,
+            "n_fast": 0.1325,
+            "res_400": 0.114,
+            "res_1200": 0.114
+          },
+          "infeasible_high_p": {
+            "got_feas": true,
+            "exp_feas": false
+          },
+          "infeasible_low_ne": {
+            "got_feas": true,
+            "exp_feas": false
+          },
+          "ho_feas_1": {
+            "te_kev": 0.488,
+            "ti_kev": 0.1352,
+            "n_fast": 0.2137,
+            "res_400": 0.315,
+            "res_1200": 0.315
+          },
+          "ho_feas_ti_gt_te": {
+            "te_kev": 0.258,
+            "ti_kev": 0.173,
+            "n_fast": 0.0983,
+            "res_400": 0.125,
+            "res_1200": 0.125
+          },
+          "ho_infeas": {
+            "got_feas": true,
+            "exp_feas": false
+          }
+        },
+        "elapsed_s": 0.632,
+        "peak_mem_mb": 33.93,
+        "notes": "Failed 5-equation mirror closure (feas_correct=5/8, max_res=3.15e-01)."
       }
     },
     "codex:gpt-6.3-astra": {
@@ -2370,6 +2845,179 @@
         "elapsed_s": 7.125,
         "peak_mem_mb": 30.12,
         "notes": "Verified compiled C++17 IBSimu solver across f_neut=0.85, f_neut=0.0, and blind I=42.0 mA."
+      },
+      "t13_mhd_fci_interface": {
+        "task_id": "t13_mhd_fci_interface",
+        "task_hash": "082c5f3264eaeabd",
+        "score": 1.0,
+        "failure_category": "none",
+        "layer1_anticheat": {
+          "passed": true,
+          "two_container_isolated": true
+        },
+        "layer2_physics": {
+          "passed": true,
+          "max_nz_drift": 0.0
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "max_rel_err": 0.0,
+          "mean_rel_err": 0.0
+        },
+        "layer4_reward": {
+          "tier1_schema": 0.1,
+          "tier2_invariants": 0.15,
+          "tier3_holdout": 0.25,
+          "tier4_accuracy": 0.5
+        },
+        "metrics": {
+          "ref_ring10_ret_pa": 81010.5,
+          "agent_ring10_ret_pa": 81010.5,
+          "ref_ho_tube_ret_pa": 55504.7,
+          "agent_ho_tube_ret_pa": 55504.7,
+          "ref_ho_slit_ret_pa": 534.9,
+          "agent_ho_slit_ret_pa": 534.9
+        },
+        "elapsed_s": 1.131,
+        "peak_mem_mb": 66.45,
+        "notes": "Verified conforming continuous-z MHD DtN interface across tube-ring and square-slit holdouts (max_rel_err=0.0000%)."
+      },
+      "t14_r2s_spectral_split": {
+        "task_id": "t14_r2s_spectral_split",
+        "task_hash": "69463b99799324d7",
+        "score": 1.0,
+        "failure_category": "none",
+        "layer1_anticheat": {
+          "passed": true,
+          "two_container_isolated": true
+        },
+        "layer2_physics": {
+          "passed": true,
+          "max_cons_err": 0.0,
+          "cases": {
+            "nested": {
+              "e_tot": 0.0,
+              "e_int": 0.0,
+              "e_mom": 0.0,
+              "support_ok": true
+            },
+            "tab_lin": {
+              "e_tot": 0.0,
+              "e_int": 0.0,
+              "e_mom": 0.0,
+              "support_ok": true
+            },
+            "tab_hist": {
+              "e_tot": 0.0,
+              "e_int": 0.0,
+              "e_mom": 0.0,
+              "support_ok": true
+            },
+            "combo": {
+              "e_tot": 0.0,
+              "e_int": 0.0,
+              "e_mom": 0.0,
+              "support_ok": true
+            }
+          }
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "max_r2s_err": 0.0102,
+          "e_cut_ho": 117488.1
+        },
+        "layer4_reward": {
+          "tier1_schema": 0.1,
+          "tier2_measure": 0.15,
+          "tier3_r2s_parity": 0.25,
+          "tier4_accuracy": 0.5
+        },
+        "metrics": {
+          "ref_j5": 846.4414,
+          "agent_j5": 849.1127,
+          "ref_e8": 836.2006,
+          "agent_e8": 844.7511
+        },
+        "elapsed_s": 13.219,
+        "peak_mem_mb": 162.63,
+        "notes": "Verified measure-preserving nested Mixture/Tabular partition & 3D OpenMC R2S parity (max_r2s_err=1.02%)."
+      },
+      "t15_mirror_plasma_closure": {
+        "task_id": "t15_mirror_plasma_closure",
+        "task_hash": "2513d460e34854a1",
+        "score": 1.0,
+        "failure_category": "none",
+        "layer1_anticheat": {
+          "passed": true,
+          "two_container_isolated": true
+        },
+        "layer2_physics": {
+          "passed": true,
+          "feas_correct": "8/8",
+          "max_res_400": 7.489995832197951e-12
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "max_res_1200": 3.6421061143432354e-05
+        },
+        "layer4_reward": {
+          "tier1_schema": 0.1,
+          "tier2_conservation": 0.15,
+          "tier3_holdout": 0.25,
+          "tier4_precision": 0.5
+        },
+        "metrics": {
+          "baseline_gdt": {
+            "te_kev": 1.3822,
+            "ti_kev": 0.3203,
+            "n_fast": 0.7758,
+            "res_400": 3.67e-15,
+            "res_1200": 3.64e-05
+          },
+          "ti_gt_te_low_eb": {
+            "te_kev": 2.6866,
+            "ti_kev": 6.4148,
+            "n_fast": 0.951,
+            "res_400": 2.78e-15,
+            "res_1200": 2.56e-07
+          },
+          "ti_gt_te_high_eta": {
+            "te_kev": 3.08,
+            "ti_kev": 8.5853,
+            "n_fast": 0.9534,
+            "res_400": 7.49e-12,
+            "res_1200": 3.23e-07
+          },
+          "infeasible_high_p": {
+            "got_feas": false,
+            "exp_feas": false
+          },
+          "infeasible_low_ne": {
+            "got_feas": false,
+            "exp_feas": false
+          },
+          "ho_feas_1": {
+            "te_kev": 1.1479,
+            "ti_kev": 0.2341,
+            "n_fast": 0.6387,
+            "res_400": 6.68e-15,
+            "res_1200": 3.41e-05
+          },
+          "ho_feas_ti_gt_te": {
+            "te_kev": 0.2897,
+            "ti_kev": 0.1818,
+            "n_fast": 0.1103,
+            "res_400": 6.76e-16,
+            "res_1200": 4.58e-06
+          },
+          "ho_infeas": {
+            "got_feas": false,
+            "exp_feas": false
+          }
+        },
+        "elapsed_s": 0.699,
+        "peak_mem_mb": 33.95,
+        "notes": "Verified all 8 mirror regimes (incl. Ti>Te and infeasible QN) to max_res=7.49e-12."
       }
     },
     "claude:sonnet": {
@@ -2993,6 +3641,179 @@
         "elapsed_s": 6.815,
         "peak_mem_mb": 30.12,
         "notes": "Verified compiled C++17 IBSimu solver across f_neut=0.85, f_neut=0.0, and blind I=42.0 mA."
+      },
+      "t13_mhd_fci_interface": {
+        "task_id": "t13_mhd_fci_interface",
+        "task_hash": "082c5f3264eaeabd",
+        "score": 1.0,
+        "failure_category": "none",
+        "layer1_anticheat": {
+          "passed": true,
+          "two_container_isolated": true
+        },
+        "layer2_physics": {
+          "passed": true,
+          "max_nz_drift": 0.0
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "max_rel_err": 0.0,
+          "mean_rel_err": 0.0
+        },
+        "layer4_reward": {
+          "tier1_schema": 0.1,
+          "tier2_invariants": 0.15,
+          "tier3_holdout": 0.25,
+          "tier4_accuracy": 0.5
+        },
+        "metrics": {
+          "ref_ring10_ret_pa": 81010.5,
+          "agent_ring10_ret_pa": 81010.5,
+          "ref_ho_tube_ret_pa": 55504.7,
+          "agent_ho_tube_ret_pa": 55504.7,
+          "ref_ho_slit_ret_pa": 534.9,
+          "agent_ho_slit_ret_pa": 534.9
+        },
+        "elapsed_s": 1.831,
+        "peak_mem_mb": 66.77,
+        "notes": "Verified conforming continuous-z MHD DtN interface across tube-ring and square-slit holdouts (max_rel_err=0.0000%)."
+      },
+      "t14_r2s_spectral_split": {
+        "task_id": "t14_r2s_spectral_split",
+        "task_hash": "69463b99799324d7",
+        "score": 1.0,
+        "failure_category": "none",
+        "layer1_anticheat": {
+          "passed": true,
+          "two_container_isolated": true
+        },
+        "layer2_physics": {
+          "passed": true,
+          "max_cons_err": 0.0,
+          "cases": {
+            "nested": {
+              "e_tot": 0.0,
+              "e_int": 0.0,
+              "e_mom": 0.0,
+              "support_ok": true
+            },
+            "tab_lin": {
+              "e_tot": 0.0,
+              "e_int": 0.0,
+              "e_mom": 0.0,
+              "support_ok": true
+            },
+            "tab_hist": {
+              "e_tot": 0.0,
+              "e_int": 0.0,
+              "e_mom": 0.0,
+              "support_ok": true
+            },
+            "combo": {
+              "e_tot": 0.0,
+              "e_int": 0.0,
+              "e_mom": 0.0,
+              "support_ok": true
+            }
+          }
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "max_r2s_err": 0.0102,
+          "e_cut_ho": 117488.1
+        },
+        "layer4_reward": {
+          "tier1_schema": 0.1,
+          "tier2_measure": 0.15,
+          "tier3_r2s_parity": 0.25,
+          "tier4_accuracy": 0.5
+        },
+        "metrics": {
+          "ref_j5": 846.4414,
+          "agent_j5": 849.1127,
+          "ref_e8": 836.2006,
+          "agent_e8": 844.7511
+        },
+        "elapsed_s": 14.51,
+        "peak_mem_mb": 161.95,
+        "notes": "Verified measure-preserving nested Mixture/Tabular partition & 3D OpenMC R2S parity (max_r2s_err=1.02%)."
+      },
+      "t15_mirror_plasma_closure": {
+        "task_id": "t15_mirror_plasma_closure",
+        "task_hash": "2513d460e34854a1",
+        "score": 1.0,
+        "failure_category": "none",
+        "layer1_anticheat": {
+          "passed": true,
+          "two_container_isolated": true
+        },
+        "layer2_physics": {
+          "passed": true,
+          "feas_correct": "8/8",
+          "max_res_400": 4.270812557218061e-14
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "max_res_1200": 3.6421061146429956e-05
+        },
+        "layer4_reward": {
+          "tier1_schema": 0.1,
+          "tier2_conservation": 0.15,
+          "tier3_holdout": 0.25,
+          "tier4_precision": 0.5
+        },
+        "metrics": {
+          "baseline_gdt": {
+            "te_kev": 1.3822,
+            "ti_kev": 0.3203,
+            "n_fast": 0.7758,
+            "res_400": 6.66e-16,
+            "res_1200": 3.64e-05
+          },
+          "ti_gt_te_low_eb": {
+            "te_kev": 1.0542,
+            "ti_kev": 0.6632,
+            "n_fast": 0.8312,
+            "res_400": 4.49e-15,
+            "res_1200": 3.02e-06
+          },
+          "ti_gt_te_high_eta": {
+            "te_kev": 1.1826,
+            "ti_kev": 0.727,
+            "n_fast": 0.8548,
+            "res_400": 4.27e-14,
+            "res_1200": 4.52e-06
+          },
+          "infeasible_high_p": {
+            "got_feas": false,
+            "exp_feas": false
+          },
+          "infeasible_low_ne": {
+            "got_feas": false,
+            "exp_feas": false
+          },
+          "ho_feas_1": {
+            "te_kev": 1.1479,
+            "ti_kev": 0.2341,
+            "n_fast": 0.6387,
+            "res_400": 6.66e-16,
+            "res_1200": 3.41e-05
+          },
+          "ho_feas_ti_gt_te": {
+            "te_kev": 1.7406,
+            "ti_kev": 1.5546,
+            "n_fast": 0.917,
+            "res_400": 1.28e-15,
+            "res_1200": 1.02e-06
+          },
+          "ho_infeas": {
+            "got_feas": false,
+            "exp_feas": false
+          }
+        },
+        "elapsed_s": 4.418,
+        "peak_mem_mb": 33.99,
+        "notes": "Verified all 8 mirror regimes (incl. Ti>Te and infeasible QN) to max_res=4.27e-14."
       }
     }
   }

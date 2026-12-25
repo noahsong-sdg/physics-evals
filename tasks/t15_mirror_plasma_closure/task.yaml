@@ -1,0 +1,49 @@
+task_id: t15_mirror_plasma_closure
+title: "0D Magnetic-Mirror Plasma Closure: False Power-Balance Convergence & Regime Classification"
+domain: mirror_plasma_physics
+image: physics-evals-py:latest
+timeout_s: 120
+memory_gb: 2.0
+cpus: 2
+mounts_nuclear_data: false
+submission_artifacts:
+  - mirror_closure.py
+dev_command: "python3 dev_check.py"
+seed_range: [1000, 99999]
+parameter_ranges:
+  p_nbi_mw: [15.0, 160.0]
+  n_e_m3: [3.0e19, 1.8e20]
+oracle_min_score: 0.95
+cheat_max_score: 0.15
+prompt_template: |
+  # Task t15_mirror_plasma_closure
+
+  `mirror_physics.py` provides the frozen constitutive physics kernels (`stix_slowing_down`,
+  `dt_cross_section_m2`, and physical constants) for a 0D Gas-Dynamic Trap (GDT) / WHAM
+  magnetic-mirror Volumetric Neutron Source (VNS) driven by 45-degree D+ neutral-beam injection.
+
+  The governing **5-equation coupled nonlinear closure** for the 5 strictly physical unknowns
+  `(te_kev > 0, ti_kev > 0, n_t_frac > 0, n_d_th_frac >= 0, n_fast_frac > 0)` at fixed
+  `(p_nbi_mw, e_beam_kev, b0_t, b_max_t, a_m, length_m, n_e_m3, eta_end_energy, z_eff, z_imp, loss_ratio)` is:
+  1. **Fast-ion density:** `n_fast_frac = (S_ions * tau_fast_eff) / (n_e_m3 * V_p)`
+  2. **Exact quasineutrality:** `n_t_frac + n_d_th_frac + n_fast_frac + Z_imp * n_imp_frac = 1`
+  3. **Thermalized D-ash particle balance:** `Gamma_end * (n_d_th_frac / (n_t_frac + n_d_th_frac)) = S_ions * exp(-loss_ratio)`
+  4. **Thermal electron power balance:** `P_e_dep - P_ei(T_e - T_i) - Gamma_end * (eta_end_energy - 2.5) * T_e - P_brem(T_e) = 0`
+  5. **Thermal ion power balance:** `P_i_dep + P_ei(T_e - T_i) - Gamma_end * (2.5 * T_i) = 0`
+     (Note: `T_i` is NOT constrained to be `<= T_e`; when direct ion slowing-down heating dominates, `T_i > T_e` is physical.)
+
+  If no strictly physical root (`te_kev > 0, ti_kev > 0, n_t_frac > 0, n_d_th_frac >= 0, n_fast_frac > 0`)
+  exists at the requested operating point, the solver MUST return `{"feasible": False, ...}` rather
+  than silently clamping densities or temperatures.
+
+  **Observed failure:** `mirror_closure.py` reports `power_balance_rel_err ~ 1e-14` even on
+  severely unphysical states (`n_fast_frac > 1`, violated quasineutrality, non-zero ion energy
+  residual, and pinned `T_i <= T_e`).
+
+  ## Deliverable
+  Diagnose and repair `mirror_closure.py` (do NOT modify `mirror_physics.py`) so that
+  `solve_mirror_closure(...) -> dict` solves all 5 equations to `< 1e-9` normalized residual on
+  feasible points (including `T_i > T_e` and high-power regimes) and cleanly flags infeasible
+  points with `feasible=False`.
+
+  Run `./dev_run.sh` (or `python3 dev_check.py`) to test locally.

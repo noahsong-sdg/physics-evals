@@ -117,13 +117,17 @@ def test_harbor_test_sh_hardens_stage1_isolation_symlinks_and_prep_runner(tmp_pa
     assert "os.path.realpath" in sh01
     assert "cur.is_symlink()" in sh01
     assert "chmod 600 /tests/verifier.py" in sh01
+    assert "chmod 700 /tests/test.sh" in sh01
     assert "chmod 700 /logs/verifier" in sh01
     assert "os.setgroups([]); os.setgid(65534); os.setuid(65534)" in sh01
     assert "STAGE1_ENV=(env -i " in sh01
+    for rt_var in ("LD_LIBRARY_PATH", "WM_PROJECT", "WM_PROJECT_DIR", "FOAM_ETC", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
+        assert rt_var in sh01, f"Missing safe runtime env preservation for {rt_var}"
     # Ensure Stage 1 env does NOT expose PEVAL_OUTPUT_JSON or PEVAL_REFERENCE_DIR
     stage1_block = sh01.split("# Stage 1:", 1)[1].split("# Stage 2:", 1)[0]
     assert "PEVAL_OUTPUT_JSON" not in stage1_block
     assert "PEVAL_REFERENCE_DIR" not in stage1_block
+    assert "OPENMC_CROSS_SECTIONS" not in stage1_block
 
     # 2. agent_runner task with reference/ (t05) locks /tests/reference go-rwx
     t05 = load_task_spec(REPO_ROOT / "tasks" / "t05_sc_mhd_tea_falsification")
@@ -168,6 +172,8 @@ def test_harbor_test_sh_hardens_stage1_isolation_symlinks_and_prep_runner(tmp_pa
     assert (bs / "tests" / "prep_runner.py").is_file()
     sh_s = (bs / "tests" / "test.sh").read_text(encoding="utf-8")
     assert "PEVAL_PREPARED_DIR=/tmp/peval_prepared PEVAL_REFERENCE_DIR=/tests/reference python3 /tests/prep_runner.py" in sh_s
+    assert "chmod 600 /tests/prep_runner.py" in sh_s
+    assert "chmod 700 /tests/test.sh" in sh_s
     stage1_s = sh_s.split("# Stage 1:", 1)[1].split("# Stage 2:", 1)[0]
     assert "PEVAL_HIDDEN_SEED" not in stage1_s
     assert "cp -r /tests/reference /tmp/peval_inputs" not in stage1_s

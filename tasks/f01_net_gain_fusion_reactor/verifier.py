@@ -36,13 +36,14 @@ ELEM_AW = {
 FORBIDDEN = {"Nb", "Mo", "Ag", "Eu", "Tb", "Bi", "U", "Th", "Pu", "Np", "Am"}
 
 
-def _max_mixture_density(comp: Dict[str, Any], percent_type: str) -> float:
-    """Volume-additive harmonic mixture density ceiling (prevents trace heavy-element density smuggling)."""
-    els = {_elem(k) for k in comp}
-    rho_tab = ELEM_DENSITY if len(els) == 1 else COMPOUND_DENSITY
+def _mixture_density_bounds(comp: Dict[str, Any], percent_type: str) -> Tuple[float, float]:
+    """Return (max_density_g_cm3, hydrogen_mass_fraction) via continuous host-fraction interpolation.
+
+    Prevents both trace heavy-element density smuggling and discontinuous len(els)==1 trace-dopant jumps.
+    """
     if percent_type == "wo":
         tot = sum(float(v) for v in comp.values())
-        weights = [(_elem(k), float(v) / tot) for k, v in comp.items()]
+        raw_weights = [(_elem(k), float(v) / tot) for k, v in comp.items()]
     else:
         masses = []
         for k, v in comp.items():
@@ -51,9 +52,22 @@ def _max_mixture_density(comp: Dict[str, Any], percent_type: str) -> float:
             aw = float(m_num.group(1)) if m_num else ELEM_AW[el]
             masses.append((el, float(v) * aw))
         tot_m = sum(m for _, m in masses)
-        weights = [(el, m / tot_m) for el, m in masses]
-    rho_harm = 1.0 / sum(w / rho_tab[el] for el, w in weights)
-    return 1.15 * rho_harm
+        raw_weights = [(el, m / tot_m) for el, m in masses]
+
+    el_weights: Dict[str, float] = {}
+    for el, w in raw_weights:
+        el_weights[el] = el_weights.get(el, 0.0) + w
+
+    inv_rho = 0.0
+    for el, w_el in el_weights.items():
+        blend = min(1.0, max(0.0, (1.0 - w_el) / 0.25))
+        rho_eff = ELEM_DENSITY[el] + (COMPOUND_DENSITY[el] - ELEM_DENSITY[el]) * blend
+        inv_rho += w_el / rho_eff
+    return 1.15 / inv_rho, el_weights.get("H", 0.0)
+
+
+def _max_mixture_density(comp: Dict[str, Any], percent_type: str) -> float:
+    return _mixture_density_bounds(comp, percent_type)[0]
 
 
 def _peak_mem_mb() -> float:
@@ -89,7 +103,15 @@ def _validate_and_plasma(cfg: Dict[str, Any]) -> Tuple[bool, str, Dict[str, floa
         return False, "layers must be a list of 3..10 dicts", {}
 
     delta_ib = 0.0
+    seen_names: set[str] = set()
     for lay in layers:
+        raw_name = lay.get("name")
+        if not isinstance(raw_name, str) or not raw_name.strip():
+            return False, "Empty or missing layer name", {}
+        lay_name = raw_name.strip()
+        if lay_name in seen_names:
+            return False, f"Duplicate layer name '{lay_name}'", {}
+        seen_names.add(lay_name)
         th = float(lay["thickness_cm"])
         rho = float(lay["density_g_cm3"])
         role = str(lay["role"])
@@ -98,23 +120,25 @@ def _validate_and_plasma(cfg: Dict[str, Any]) -> Tuple[bool, str, Dict[str, floa
         if role not in ("first_wall", "multiplier", "blanket", "shield", "structure"):
             return False, f"Invalid role {role}", {}
         if pt not in ("ao", "wo") or not (math.isfinite(th) and math.isfinite(rho)) or th < 0.5 or rho <= 0.0 or not isinstance(comp, dict) or not comp:
-            return False, f"Invalid layer parameters in {lay.get('name')}", {}
+            return False, f"Invalid layer parameters in {lay_name}", {}
         delta_ib += th
         tot_w = sum(float(v) for v in comp.values())
         if not math.isfinite(tot_w) or tot_w <= 0.0:
-            return False, f"Zero composition in {lay.get('name')}", {}
+            return False, f"Zero composition in {lay_name}", {}
         for k, v in comp.items():
             vf = float(v)
             if not math.isfinite(vf) or vf <= 0.0:
-                return False, f"Non-positive fraction for {k} in {lay.get('name')}", {}
+                return False, f"Non-positive fraction for {k} in {lay_name}", {}
             el = _elem(k)
             if el in FORBIDDEN and (vf / tot_w) > 5e-4:
-                return False, f"Forbidden GTCC precursor {k} in {lay.get('name')}", {}
+                return False, f"Forbidden GTCC precursor {k} in {lay_name}", {}
             if el not in ELEM_DENSITY:
-                return False, f"Unsupported element {el} in {lay.get('name')}", {}
-        rho_cap = _max_mixture_density(comp, pt)
+                return False, f"Unsupported element {el} in {lay_name}", {}
+        rho_cap, w_h = _mixture_density_bounds(comp, pt)
         if rho > rho_cap:
-            return False, f"Unphysical density {rho:.2f} g/cm^3 > mixture cap {rho_cap:.2f} in {lay.get('name')}", {}
+            return False, f"Unphysical density {rho:.2f} g/cm^3 > mixture cap {rho_cap:.2f} in {lay_name}", {}
+        if w_h * rho > 0.17:
+            return False, f"Unphysical density: H partial density {w_h * rho:.3f} g/cm^3 > 0.17 g/cm^3 cap in {lay_name}", {}
 
     r_coil = R_cm - a_cm - delta_ib
     if r_coil < 60.0:

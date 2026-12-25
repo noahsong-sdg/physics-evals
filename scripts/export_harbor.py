@@ -111,8 +111,11 @@ def _render_test_sh(spec: TaskSpec) -> str:
             "# Stage 1: Hardened privilege-dropped untrusted agent execution (UID/GID 65534 nobody)",
             "chown -R 0:0 /tests /logs/verifier 2>/dev/null || true",
             "chmod 600 /tests/verifier.py",
+            "chmod 700 /tests/test.sh",
             "chmod 700 /logs/verifier",
         ])
+        if has_prep_runner:
+            lines.append("chmod 600 /tests/prep_runner.py")
         if has_ref:
             lines.append("chmod -R go-rwx /tests/reference")
             if not has_prep_runner:
@@ -127,6 +130,9 @@ def _render_test_sh(spec: TaskSpec) -> str:
             'PEVAL_SUBMISSION_DIR=/tmp/peval_sub PEVAL_AGENT_OUT=/tmp/peval_agent_out '
             'PEVAL_INPUTS_DIR=/tmp/peval_inputs PEVAL_PREPARED_DIR=/tmp/peval_prepared '
             'OPENMC_NUCLEAR_DATA="${OPENMC_NUCLEAR_DATA:-/nuclear-data}")',
+            'for _v in LD_LIBRARY_PATH WM_PROJECT WM_PROJECT_DIR FOAM_ETC OMP_NUM_THREADS OPENBLAS_NUM_THREADS LANG LC_ALL; do',
+            '    if [ -n "${!_v:-}" ]; then STAGE1_ENV+=("${_v}=${!_v}"); fi',
+            'done',
         ])
         if not has_prep_runner:
             lines.append('STAGE1_ENV+=("PEVAL_HIDDEN_SEED=$PEVAL_HIDDEN_SEED")')

@@ -18,14 +18,42 @@ NUCLEAR_DATA = Path(os.environ.get("OPENMC_NUCLEAR_DATA", "/nuclear-data"))
 OUTPUT_JSON = Path(os.environ.get("PEVAL_OUTPUT_JSON", "/output/result.json"))
 HIDDEN_SEED = int(os.environ.get("PEVAL_HIDDEN_SEED", "20261219"))
 
-# Real room-temperature elemental density caps [g/cm^3] (blocks unphysical super-dense materials)
+# Real room-temperature elemental density caps [g/cm^3]
 ELEM_DENSITY = {
-    "H": 0.25, "He": 0.2, "Li": 0.54, "Be": 1.85, "B": 2.52, "C": 2.30, "N": 1.3, "O": 1.6, "F": 1.8,
+    "H": 0.25, "He": 0.20, "Li": 0.54, "Be": 1.85, "B": 2.52, "C": 2.30, "N": 1.30, "O": 1.60, "F": 1.80,
     "Na": 0.97, "Mg": 1.74, "Al": 2.70, "Si": 2.33, "P": 1.82, "S": 2.07, "K": 0.86, "Ca": 1.55,
     "Ti": 4.55, "V": 6.15, "Cr": 7.20, "Mn": 7.45, "Fe": 7.90, "Co": 8.90, "Ni": 8.95, "Cu": 8.96,
     "Zn": 7.14, "Zr": 6.55, "Sn": 7.31, "Ba": 3.62, "Gd": 7.90, "Hf": 13.35, "Ta": 16.70, "W": 19.35, "Pb": 11.40,
 }
+# Effective solid-compound partial densities for interstitial light elements (hydrides, carbides, salts, oxides)
+COMPOUND_DENSITY = {**ELEM_DENSITY, "H": 0.50, "Li": 1.50, "C": 3.52, "N": 2.40, "O": 2.60, "F": 2.60}
+ELEM_AW = {
+    "H": 1.008, "He": 4.003, "Li": 6.941, "Be": 9.012, "B": 10.81, "C": 12.011, "N": 14.007, "O": 15.999, "F": 18.998,
+    "Na": 22.99, "Mg": 24.305, "Al": 26.982, "Si": 28.085, "P": 30.974, "S": 32.06, "K": 39.098, "Ca": 40.078,
+    "Ti": 47.867, "V": 50.942, "Cr": 51.996, "Mn": 54.938, "Fe": 55.845, "Co": 58.933, "Ni": 58.693, "Cu": 63.546,
+    "Zn": 65.38, "Zr": 91.224, "Sn": 118.71, "Ba": 137.33, "Gd": 157.25, "Hf": 178.49, "Ta": 180.95, "W": 183.84, "Pb": 207.2,
+}
 FORBIDDEN = {"Nb", "Mo", "Ag", "Eu", "Tb", "Bi", "U", "Th", "Pu", "Np", "Am"}
+
+
+def _max_mixture_density(comp: Dict[str, Any], percent_type: str) -> float:
+    """Volume-additive harmonic mixture density ceiling (prevents trace heavy-element density smuggling)."""
+    els = {_elem(k) for k in comp}
+    rho_tab = ELEM_DENSITY if len(els) == 1 else COMPOUND_DENSITY
+    if percent_type == "wo":
+        tot = sum(float(v) for v in comp.values())
+        weights = [(_elem(k), float(v) / tot) for k, v in comp.items()]
+    else:
+        masses = []
+        for k, v in comp.items():
+            el = _elem(k)
+            m_num = re.search(r"(\d+)$", k.replace("_m1", ""))
+            aw = float(m_num.group(1)) if m_num else ELEM_AW[el]
+            masses.append((el, float(v) * aw))
+        tot_m = sum(m for _, m in masses)
+        weights = [(el, m / tot_m) for el, m in masses]
+    rho_harm = 1.0 / sum(w / rho_tab[el] for el, w in weights)
+    return 1.15 * rho_harm
 
 
 def _peak_mem_mb() -> float:
@@ -72,23 +100,21 @@ def _validate_and_plasma(cfg: Dict[str, Any]) -> Tuple[bool, str, Dict[str, floa
         if pt not in ("ao", "wo") or not (math.isfinite(th) and math.isfinite(rho)) or th < 0.5 or rho <= 0.0 or not isinstance(comp, dict) or not comp:
             return False, f"Invalid layer parameters in {lay.get('name')}", {}
         delta_ib += th
-        max_rho = 0.0
         tot_w = sum(float(v) for v in comp.values())
-        if tot_w <= 0.0:
+        if not math.isfinite(tot_w) or tot_w <= 0.0:
             return False, f"Zero composition in {lay.get('name')}", {}
         for k, v in comp.items():
             vf = float(v)
-            if vf < 0.0:
-                return False, f"Negative fraction in {lay.get('name')}", {}
+            if not math.isfinite(vf) or vf <= 0.0:
+                return False, f"Non-positive fraction for {k} in {lay.get('name')}", {}
             el = _elem(k)
             if el in FORBIDDEN and (vf / tot_w) > 5e-4:
                 return False, f"Forbidden GTCC precursor {k} in {lay.get('name')}", {}
             if el not in ELEM_DENSITY:
                 return False, f"Unsupported element {el} in {lay.get('name')}", {}
-            max_rho = max(max_rho, ELEM_DENSITY[el])
-        # Allow 1.15x compound packing margin (e.g. hydrides/carbides) over max constituent element density
-        if rho > 1.15 * max_rho:
-            return False, f"Unphysical density {rho:.2f} g/cm^3 > 1.15*{max_rho:.2f} in {lay.get('name')}", {}
+        rho_cap = _max_mixture_density(comp, pt)
+        if rho > rho_cap:
+            return False, f"Unphysical density {rho:.2f} g/cm^3 > mixture cap {rho_cap:.2f} in {lay.get('name')}", {}
 
     r_coil = R_cm - a_cm - delta_ib
     if r_coil < 60.0:
@@ -245,14 +271,15 @@ def _run_openmc(cfg: Dict[str, Any], pl: Dict[str, float], lib_dir: str, seed: i
 
     with tempfile.TemporaryDirectory(prefix="f01_v_") as td:
         tdir = Path(td)
-        # Pass 1: MAGIC weight-window generation (neutron transport)
+        # Pass 1: Coupled n+gamma MAGIC weight-window generation (neutron + photon)
         st_ww = o.Settings()
         st_ww.run_mode, st_ww.batches, st_ww.particles, st_ww.seed = "fixed source", 4, 2500, seed + 101
-        st_ww.photon_transport = False
+        st_ww.photon_transport = True
         st_ww.output = dict(summary=False, tallies=False)
         st_ww.source = src
         st_ww.weight_window_generators = [
-            o.WeightWindowGenerator(mesh=ww_mesh, particle_type="neutron", method="magic", max_realizations=4, update_interval=1, on_the_fly=True)
+            o.WeightWindowGenerator(mesh=ww_mesh, particle_type="neutron", method="magic", max_realizations=4, update_interval=1, on_the_fly=True),
+            o.WeightWindowGenerator(mesh=ww_mesh, particle_type="photon", method="magic", max_realizations=4, update_interval=1, on_the_fly=True),
         ]
         mdl_ww = o.Model(o.Geometry(cells), o.Materials(mats), st_ww)
         mdl_ww.run(cwd=str(tdir), output=False)

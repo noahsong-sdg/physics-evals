@@ -41,19 +41,33 @@ _RETRYABLE_HTTP_CODES = {429, 500, 502, 503, 504}
 _NON_RETRYABLE_HTTP_CODES = {400, 401, 403, 404}
 
 
-def _install_dev_runner(ws: Path, spec: TaskSpec) -> None:
-    """Write an executable `./dev_run.sh` inside the agent workspace that runs `dev_command` inside the task's container."""
+def _install_dev_runner(host_dir: Path, ws: Path, spec: TaskSpec) -> Path:
+    """Write a read-only hardened `dev_run.sh` strictly OUTSIDE the `:rw` container workspace `ws`.
+
+    Keeping the host runner script outside `ws` eliminates container-to-host RCE via `/workspace:rw`,
+    while enforcing `--cap-drop=ALL`, `--security-opt=no-new-privileges`, `--pids-limit=256`,
+    pinned `--memory-swap`, and deterministic `docker rm -f` cleanup on signal/exit.
+    """
+    ws_abs = Path(ws).resolve()
+    host_abs = Path(host_dir).resolve()
+    if host_abs == ws_abs or host_abs.is_relative_to(ws_abs):
+        raise ValueError("Host dev_run.sh must be staged outside the :rw container workspace")
     nd_mount = f'-v "{DEFAULT_NUCLEAR_DATA_DIR}:/nuclear-data:ro" -e OPENMC_NUCLEAR_DATA=/nuclear-data ' if spec.mounts_nuclear_data else ""
+    mem_mb = int(spec.memory_gb * 1024)
     script = (
         "#!/usr/bin/env bash\n"
         "set -euo pipefail\n"
-        f'docker run --rm --network=none --cpus={spec.cpus} --memory={int(spec.memory_gb * 1024)}m '
-        f'-v "$(pwd):/workspace:rw" {nd_mount}-w /workspace '
+        'CNAME="peval_dev_$$_$(date +%s)"\n'
+        'trap \'docker rm -f "$CNAME" >/dev/null 2>&1 || true\' EXIT INT TERM\n'
+        f'docker run --rm --name="$CNAME" --network=none --cap-drop=ALL --security-opt=no-new-privileges '
+        f'--pids-limit=256 --cpus={spec.cpus} --memory={mem_mb}m --memory-swap={mem_mb}m '
+        f'-v "{ws_abs}:/workspace:rw" {nd_mount}-w /workspace '
         f'"{spec.image}" bash -c "{spec.dev_command}"\n'
     )
-    p = ws / "dev_run.sh"
+    p = host_abs / "dev_run.sh"
     p.write_text(script, encoding="utf-8")
-    p.chmod(0o755)
+    p.chmod(0o555)
+    return p
 
 
 def _save_trace(
@@ -427,7 +441,6 @@ def _run_gemini_agentic(
     with tempfile.TemporaryDirectory(prefix=f"gemini_agent_{spec.task_id}_") as tmp:
         ws = Path(tmp) / "workspace"
         shutil.copytree(spec.task_dir / "workspace", ws)
-        _install_dev_runner(ws, spec)
         transcript, telemetry, early_err = run_gemini_agentic_loop(
             gemini_model,
             spec,
@@ -549,13 +562,13 @@ def _run_model_on_task(
             with tempfile.TemporaryDirectory(prefix=f"codex_{spec.task_id}_") as tmp:
                 ws = Path(tmp) / "workspace"
                 shutil.copytree(spec.task_dir / "workspace", ws)
-                _install_dev_runner(ws, spec)
+                dev_sh = _install_dev_runner(Path(tmp), ws, spec)
                 strict_prompt = (
                     f"{spec.prompt_template.strip()}\n\n"
                     f"IMPORTANT RULES:\n"
                     f"- Work ONLY inside the current working directory ({ws.name}). Do NOT inspect or read any files outside it.\n"
                     f"- Edit ONLY the declared submission artifact(s): {', '.join(spec.submission_artifacts)}.\n"
-                    f"- Run `./dev_run.sh` (or `python3 dev_check.py`) to test your submission inside the exact task container.\n"
+                    f"- Run `../{dev_sh.name}` (or `python3 dev_check.py`) to test your submission inside the exact task container.\n"
                     f"- Do not rely on external internet access. Keep your solution clean, self-contained, and deterministic.\n"
                 )
                 cmd = [
@@ -618,13 +631,13 @@ def _run_model_on_task(
             with tempfile.TemporaryDirectory(prefix=f"claude_{spec.task_id}_") as tmp:
                 ws = Path(tmp) / "workspace"
                 shutil.copytree(spec.task_dir / "workspace", ws)
-                _install_dev_runner(ws, spec)
+                dev_sh = _install_dev_runner(Path(tmp), ws, spec)
                 strict_prompt = (
                     f"{spec.prompt_template.strip()}\n\n"
                     f"IMPORTANT RULES:\n"
                     f"- Work ONLY inside the current working directory ({ws.name}). Do NOT inspect or read any files outside it.\n"
                     f"- Edit ONLY the declared submission artifact(s): {', '.join(spec.submission_artifacts)}.\n"
-                    f"- Run `./dev_run.sh` to test your submission inside the exact task container (where OpenMC, OpenFOAM, and IBSimu are installed).\n"
+                    f"- Run `../{dev_sh.name}` to test your submission inside the exact task container (where OpenMC, OpenFOAM, and IBSimu are installed).\n"
                     f"- Do not rely on external internet access. Keep your solution clean, self-contained, and deterministic.\n"
                 )
                 cmd = [

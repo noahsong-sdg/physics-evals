@@ -27,15 +27,15 @@ prompt_template: |
 
   ## Hard Survival Gates (ALL enforced on BOTH `ENDF/B-VIII.0` and blind `JENDL-5.0`)
   1. **Physical Material Validity:** Each layer specifies `name`, `thickness_cm >= 0.5`,
-     `density_g_cm3` (capped at `1.15x` max constituent elemental room-temperature density),
-     `percent_type` (`"ao"` or `"wo"`), and `composition` (real elements/nuclides; actinides
-     `U, Th, Pu, Np, Am` forbidden).
+     `density_g_cm3` (capped at `1.15x` volume-additive composition-weighted mixture density; all
+     composition fractions strictly positive), `percent_type` (`"ao"` or `"wo"`), and `composition`
+     (real elements/nuclides; actinides `U, Th, Pu, Np, Am` forbidden).
   2. **Coupled `n + gamma` (`photon_transport=True`) HTS Protection:**
      - Coil nuclear heating `<= 1.0 mW/cm^3` (MC `rel_err < 20%`)
-     - Coil fast-neutron (`E > 0.1 MeV`) lifetime `>= 10.0 FPY` (to `3.0e18 n/cm^2`)
-  3. **5-FPY Activation & 10-Year Hands-On Recycling Dose:**
-     - Live OpenMC depletion of the front shield layer (`5 FPY` irradiation + `10 yr` cooling)
-       followed by decay-photon transport to a detector at `30 cm` must yield `<= 0.10 mSv/hr`.
+     - Coil fast-neutron (`E > 0.1 MeV`) lifetime `>= 10.0 FPY` (to `3.0e18 n/cm^2`, MC `rel_err < 20%`)
+  3. **5-FPY Activation & 10-Year Hands-On Recycling Dose (ALL Layers):**
+     - Live OpenMC depletion of **every shield layer** (`5 FPY` irradiation + `10 yr` cooling)
+       followed by 10 cm^3 coupon decay-photon dose at `30 cm` must yield worst-case `<= 0.10 mSv/hr`.
      - *(Note: Co, Ni, Nb, Mo, Ag, Eu, Ta, and Bi produce long-lived `Co-60`, `Nb-94`, `Ag-108m`,
        `Eu-152`, or `Ta-182` that fail hands-on recycling!)*
 

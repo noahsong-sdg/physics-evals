@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from .contract import FailureCategory, TaskSpec, VerificationResult
+from .docker_runner import run_dev_check_in_container
 from .inspect_adapter import materialize_completion_to_dir
 
 _MAX_READ_BYTES = 32_768
@@ -94,33 +95,21 @@ class WorkspaceToolSandbox:
             out = dict(self._dev_runner(self.ws))
             out.setdefault("ok", out.get("exit_code", 1) == 0)
             return out
-        runner_script = self.ws / "dev_run.sh"
-        if not runner_script.is_file():
-            return {"ok": False, "exit_code": 127, "stdout": "", "stderr": "Missing ./dev_run.sh"}
-        try:
-            proc = subprocess.run(
-                ["bash", str(runner_script)],
-                cwd=str(self.ws),
-                capture_output=True,
-                text=True,
-                timeout=min(self.spec.timeout_s, 180),
-                check=False,
-            )
-            return {
-                "ok": proc.returncode == 0,
-                "exit_code": proc.returncode,
-                "stdout": (proc.stdout or "")[-_MAX_DEV_OUTPUT_CHARS:],
-                "stderr": (proc.stderr or "")[-_MAX_DEV_OUTPUT_CHARS:],
-            }
-        except subprocess.TimeoutExpired as exc:
-            out_s = exc.stdout.decode("utf-8", "replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
-            err_s = exc.stderr.decode("utf-8", "replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+        # Invoke hardened Docker directly from Python (never execute a host script inside :rw ws!)
+        run_res = run_dev_check_in_container(self.spec, self.ws, timeout_s=min(self.spec.timeout_s, 180))
+        if run_res.timed_out:
             return {
                 "ok": False,
                 "exit_code": 124,
-                "stdout": out_s[-_MAX_DEV_OUTPUT_CHARS:],
-                "stderr": f"dev_run.sh timed out. {err_s[-2000:]}",
+                "stdout": (run_res.stdout or "")[-_MAX_DEV_OUTPUT_CHARS:],
+                "stderr": f"dev check timed out. {(run_res.stderr or '')[-2000:]}",
             }
+        return {
+            "ok": run_res.exit_code == 0,
+            "exit_code": run_res.exit_code,
+            "stdout": (run_res.stdout or "")[-_MAX_DEV_OUTPUT_CHARS:],
+            "stderr": (run_res.stderr or "")[-_MAX_DEV_OUTPUT_CHARS:],
+        }
 
     def dispatch(self, name: str, args: Dict[str, Any]) -> Dict[str, Any]:
         if name == "list_workspace_files":

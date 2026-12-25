@@ -147,6 +147,8 @@ def main() -> None:
                 failed_reasons.append(f"{tag}:thermo(dG={r['dg_red_li_kj_mol_o']:.1f},O={r['oxygen_appm']:.2f}/{r['cap_appm']:.1f})")
             if not r["mhd_ok"]:
                 failed_reasons.append(f"{tag}:mhd(cw={r['cw']:.2e},P={r['p_int_high_3d_mpa']:.2f})")
+            if not r["wall_ok"]:
+                failed_reasons.append(f"{tag}:wall_stress({r['wall_stress_mpa']:.1f}>122 MPa)")
             if not r["tritium_ok"]:
                 failed_reasons.append(f"{tag}:tritium(PRF={r['prf']:.1f})")
             if not r["fracture_ok"]:
@@ -171,9 +173,13 @@ def main() -> None:
     frac_margin = min(pri["min_frac_margin"], ho_hot_low_o["min_frac_margin"], ho_cold_hi_o["min_frac_margin"])
     t_tot = pri["total_thickness_um"]
 
-    # Normalized components in [0, 1]
+    # Normalized components in [0, 1]; ultra-tight <1e-7 crack_area_fraction incurs fabrication-yield penalty
+    # (> 1/2.6 = 0.385 per decade so dialing crack_area_fraction to 1e-8 cannot yield free reward)
     prf_part = min(1.0, max(0.0, math.log10(max(prf_min, 100.0) / 100.0) / 2.2))  # 100 -> 0, ~15,800 -> 1
-    cw_part = min(1.0, max(0.0, math.log10(1.0e-3 / max(cw_max, 1e-8)) / 2.6))   # 1e-3 -> 0, 2.5e-6 -> 1
+    cw_raw = min(1.0, max(0.0, math.log10(1.0e-3 / max(cw_max, 1e-8)) / 2.6))    # 1e-3 -> 0, 2.5e-6 -> 1
+    f_nom = float(cfg["crack_area_fraction"])
+    fab_yield_pen = 0.45 * max(0.0, math.log10(1.0e-7 / max(f_nom, 1e-12))) if f_nom < 1.0e-7 else 0.0
+    cw_part = max(0.0, cw_raw - fab_yield_pen)
     frac_part = min(1.0, max(0.0, frac_margin))
     thin_part = min(1.0, max(0.0, 1.0 / (1.0 + t_tot / 3.0)))                    # 3 um -> 0.50, 1 um -> 0.75
 

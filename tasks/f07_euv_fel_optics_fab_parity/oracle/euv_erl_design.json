@@ -3,8 +3,8 @@
   "redundant_injector": true,
   "srf_tech": "Nb_2K_2pass",
   "mirror_substrate": "CryoSi_123K",
-  "first_splitter_grazing_deg": 7.0,
-  "mirror_radius_m": 0.16,
+  "first_splitter_grazing_deg": 8.0,
+  "mirror_radius_m": 0.18,
   "mirror_thickness_m": 0.032,
   "beam_sigma_m": 0.036,
   "h_cool_w_m2k": 10000.0

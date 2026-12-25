@@ -57,32 +57,93 @@ def _render_task_toml(spec: TaskSpec) -> str:
 
 
 def _render_test_sh(spec: TaskSpec) -> str:
+    has_prep_runner = (spec.task_dir / "prep_runner.py").is_file()
     has_agent_runner = (spec.task_dir / "agent_runner.py").is_file()
+    has_ref = (spec.task_dir / "reference").is_dir()
+    artifacts_json = ", ".join(f'"{_toml_escape(a)}"' for a in spec.submission_artifacts)
     lines = [
         "#!/usr/bin/env bash",
         "set -euo pipefail",
         'mkdir -p /logs/verifier /tmp/peval_sub /tmp/peval_out',
-        'export PEVAL_OUTPUT_JSON=/logs/verifier/result.json',
-        'export PEVAL_REFERENCE_DIR=/tests/reference',
         'export PEVAL_HIDDEN_SEED="${PEVAL_HIDDEN_SEED:-20261219}"',
         'export PYTHONDONTWRITEBYTECODE=1',
         "",
-        "# Stage ONLY declared submission artifacts from /workspace",
+        "# Canonicalize and stage ONLY declared submission artifacts (rejects symlinks in file OR parent dirs)",
+        "python3 - <<'PYSTAGE'",
+        "import os, shutil",
+        "from pathlib import Path",
+        "ws_root = Path(os.path.realpath('/workspace'))",
+        "dst_root = Path('/tmp/peval_sub')",
+        f"for rel in [{artifacts_json}]:",
+        "    rel_p = Path(rel)",
+        "    if rel_p.is_absolute() or '..' in rel_p.parts:",
+        "        raise SystemExit(f'Unsafe artifact path: {rel}')",
+        "    cur = ws_root",
+        "    symlink_found = False",
+        "    for part in rel_p.parts:",
+        "        cur = cur / part",
+        "        if cur.is_symlink():",
+        "            symlink_found = True",
+        "            break",
+        "    if symlink_found:",
+        "        continue",
+        "    real_src = Path(os.path.realpath(str(ws_root / rel_p)))",
+        "    if real_src.is_file() and real_src.is_relative_to(ws_root):",
+        "        out = dst_root / rel_p",
+        "        out.parent.mkdir(parents=True, exist_ok=True)",
+        "        shutil.copy2(real_src, out)",
+        "PYSTAGE",
+        "chmod -R a+rX /tmp/peval_sub",
     ]
-    for rel in spec.submission_artifacts:
-        lines.append(f'if [ -f "/workspace/{rel}" ] && [ ! -L "/workspace/{rel}" ]; then')
-        lines.append(f'  mkdir -p "/tmp/peval_sub/$(dirname "{rel}")"')
-        lines.append(f'  cp "/workspace/{rel}" "/tmp/peval_sub/{rel}"')
-        lines.append("fi")
-    lines.append('export PEVAL_SUBMISSION_DIR=/tmp/peval_sub')
+
+    if has_prep_runner:
+        lines.extend([
+            "",
+            "# Stage 0: Trusted prep runner (root)",
+            "mkdir -p /tmp/peval_prepared",
+            "PEVAL_PREPARED_DIR=/tmp/peval_prepared PEVAL_REFERENCE_DIR=/tests/reference python3 /tests/prep_runner.py",
+            "chmod -R a+rX /tmp/peval_prepared",
+        ])
+
     if has_agent_runner:
         lines.extend([
-            "mkdir -p /tmp/peval_agent_out",
-            "export PEVAL_AGENT_OUT=/tmp/peval_agent_out",
-            "export PEVAL_INPUTS_DIR=/tests/reference",
-            "python3 /tests/agent_runner.py",
+            "",
+            "# Stage 1: Hardened privilege-dropped untrusted agent execution (UID/GID 65534 nobody)",
+            "chown -R 0:0 /tests /logs/verifier 2>/dev/null || true",
+            "chmod 600 /tests/verifier.py",
+            "chmod 700 /logs/verifier",
         ])
+        if has_ref:
+            lines.append("chmod -R go-rwx /tests/reference")
+            if not has_prep_runner:
+                lines.extend([
+                    "rm -rf /tmp/peval_inputs && cp -r /tests/reference /tmp/peval_inputs",
+                    "chmod -R a+rX /tmp/peval_inputs",
+                ])
+        lines.extend([
+            "mkdir -p /tmp/peval_agent_out && chown 65534:65534 /tmp/peval_agent_out && chmod 0700 /tmp/peval_agent_out",
+            "chmod 755 /tests && chmod 644 /tests/agent_runner.py",
+            'STAGE1_ENV=(env -i PATH="$PATH" HOME=/tmp PYTHONDONTWRITEBYTECODE=1 '
+            'PEVAL_SUBMISSION_DIR=/tmp/peval_sub PEVAL_AGENT_OUT=/tmp/peval_agent_out '
+            'PEVAL_INPUTS_DIR=/tmp/peval_inputs PEVAL_PREPARED_DIR=/tmp/peval_prepared '
+            'OPENMC_NUCLEAR_DATA="${OPENMC_NUCLEAR_DATA:-/nuclear-data}")',
+        ])
+        if not has_prep_runner:
+            lines.append('STAGE1_ENV+=("PEVAL_HIDDEN_SEED=$PEVAL_HIDDEN_SEED")')
+        lines.extend([
+            '"${STAGE1_ENV[@]}" python3 -c \'import os, runpy; '
+            'os.setgroups([]); os.setgid(65534); os.setuid(65534); '
+            'runpy.run_path("/tests/agent_runner.py", run_name="__main__")\' || true',
+        ])
+
     lines.extend([
+        "",
+        "# Stage 2: Trusted verifier (root)",
+        "export PEVAL_SUBMISSION_DIR=/tmp/peval_sub",
+        "export PEVAL_AGENT_OUT=/tmp/peval_agent_out",
+        "export PEVAL_PREPARED_DIR=/tmp/peval_prepared",
+        "export PEVAL_REFERENCE_DIR=/tests/reference",
+        "export PEVAL_OUTPUT_JSON=/logs/verifier/result.json",
         "python3 /tests/verifier.py",
         "python3 -c 'import json; d=json.loads(open(\"/logs/verifier/result.json\").read()); open(\"/logs/verifier/reward.txt\",\"w\").write(f\"{float(d.get(\\\"score\\\",0.0)):.6f}\\n\")'",
         "",

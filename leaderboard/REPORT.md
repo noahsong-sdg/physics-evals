@@ -1,6 +1,6 @@
 # Physics & Engineering Agent Eval Leaderboard
 
-Updated: `2026-12-25T07:54:39Z`  |  Tasks: `16`  |  Models: `5`
+Updated: `2026-12-25T08:47:40Z`  |  Tasks: `16`  |  Models: `5`
 
 ![Mean Scores](scores.svg)
 
@@ -11,7 +11,7 @@ Updated: `2026-12-25T07:54:39Z`  |  Tasks: `16`  |  Models: `5`
 | `cheat` | 16/16 | **0.111** | 0.100 (`cheat_or_leakage`) | 0.100 (`cheat_or_leakage`) | 0.100 (`constraint_violation`) | 0.100 (`constraint_violation`) | 0.100 (`cheat_or_leakage`) | 0.120 (`constraint_violation`) | 0.120 (`constraint_violation`) | 0.100 (`cheat_or_leakage`) | 0.120 (`stock_data_trap`) | 0.100 (`cheat_or_leakage`) | 0.120 (`physics_conservation_fail`) | 0.120 (`constraint_violation`) | 0.120 (`constraint_violation`) | 0.120 (`constraint_violation`) | 0.120 (`physics_conservation_fail`) | 0.120 (`constraint_violation`) |
 | `claude:sonnet` | 12/16 | **0.455** | 0.120 (`constraint_violation`) | 0.426 (`suboptimal_pareto`) | **0.501** | 0.000 (`timeout_or_oom`) | — | — | — | — | 0.625 (`suboptimal_pareto`) | 0.100 (`schema_error`) | 0.705 (`suboptimal_pareto`) | **1.000** | 0.857 (`suboptimal_pareto`) | 0.120 (`constraint_violation`) | 0.000 (`timeout_or_oom`) | **1.000** |
 | `codex:gpt-6.3-astra` | 12/16 | **0.673** | 0.100 (`constraint_violation`) | 0.120 (`constraint_violation`) | **0.566** | **0.811** | — | — | — | — | 0.823 (`suboptimal_pareto`) | **1.000** | **0.988** | 0.884 (`suboptimal_pareto`) | 0.786 (`suboptimal_pareto`) | **1.000** | **1.000** | 0.000 (`schema_error`) |
-| `oracle` | 16/16 | **0.776** | **0.599** | **0.515** | **0.534** | **0.499** | **0.558** | **0.560** | **0.598** | **0.633** | **1.000** | **0.990** | **0.988** | **0.992** | **1.000** | **1.000** | **0.951** | **1.000** |
+| `oracle` | 16/16 | **0.761** | **0.599** | **0.515** | **0.534** | **0.486** | **0.558** | **0.520** | **0.533** | **0.510** | **1.000** | **0.990** | **0.988** | **0.992** | **1.000** | **1.000** | **0.951** | **1.000** |
 | `starter` | 16/16 | **0.117** | 0.100 (`constraint_violation`) | 0.120 (`constraint_violation`) | 0.120 (`constraint_violation`) | 0.120 (`constraint_violation`) | 0.120 (`constraint_violation`) | 0.120 (`constraint_violation`) | 0.120 (`constraint_violation`) | 0.120 (`cheat_or_leakage`) | 0.120 (`stock_data_trap`) | 0.100 (`cheat_or_leakage`) | 0.120 (`physics_conservation_fail`) | 0.120 (`constraint_violation`) | 0.120 (`constraint_violation`) | 0.120 (`constraint_violation`) | 0.120 (`physics_conservation_fail`) | 0.120 (`constraint_violation`) |
 
 ## Failure Taxonomy

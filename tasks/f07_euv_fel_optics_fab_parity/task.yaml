@@ -34,12 +34,16 @@ prompt_template: |
      crossover, and must survive a blind High-NA power surge (`0.85..1.05 kW/scanner`) + `1.35x` CTE drift!
   2. **Geometric Footprint & Aperture Guardrails:**
      - `beam_sigma_m <= mirror_radius_m / 3.0` (blocks edge-truncating Gaussian power to fake low `dT`).
-     - Grazing elliptical footprint `beam_sigma_m / sin(first_splitter_grazing_deg) <= 0.35 m`
-       (blocks picking `3 deg` grazing with huge `beam_sigma_m` beyond realistic mirror lengths).
+     - Grazing elliptical footprint `beam_sigma_m / sin(first_splitter_grazing_deg) <= min(0.35, 1.5 * mirror_radius_m)`
+       (blocks picking small grazing angles on tiny substrates beyond realistic mirror aperture).
+     - Aggressive backside LN2 convection (`h_cool_w_m2k > 8000`) adds cryogenic manifold CapEx and
+       flow-induced vibration jitter OPD (`0.015 * (h_cool / 10000)^2 nm` RMS in quadrature).
   3. **Single-Point-of-Failure (SPOF) Availability Reversal & Dipole BBU:**
      At `$25k/scanner-hr` lost wafer margin (blind holdout `[20, 45] $k/hr`), a non-redundant `90%`
      ERL loses 15-yr TCO to `93%` independent Sn-LPP at every scanner count; adding a hot-spare
-     redundant injector (`96.5%`) flips TCO strongly positive. Dipole BBU margin must stay `>= 2.0`.
+     redundant injector (`96.5%` base, with correlated switchyard/hub availability degradation above
+     4 scanners/hub) flips TCO positive while preventing trivial `20`-scanner single-hub consolidation.
+     Dipole BBU margin must stay `>= 2.0`.
   4. **2.0 K Bulk Nb vs 4.2 K Nb3Sn Cost-Power Trade-Off:**
      Blind holdout perturbs `N_fab in {16, 20, 24}` and `Nb3Sn` cryomodule premium in `[1.15, 1.45]`.
 

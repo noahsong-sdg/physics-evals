@@ -9,5 +9,6 @@
   "dump_sections_k": 18,
   "v_max_per_section_kv": 2.0,
   "t_detect_s": 0.050,
-  "steel_mass_t": 5.8
+  "steel_mass_t": 5.8,
+  "tapes_per_turn": 4
 }

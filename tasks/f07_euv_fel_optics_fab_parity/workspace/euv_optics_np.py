@@ -450,21 +450,30 @@ def evaluate_euv_design(
         h_cool_W_m2K=h_cool, grazing_angle_deg=90.0,
     )
 
+    # Flow-induced mirror jitter from high-velocity LN2 microchannel cooling adds in quadrature to OPD_rms
+    jitter_opd_nm = 0.015 * ((h_cool / 10000.0) ** 2)
+    opd_graz = math.hypot(m_graz["opd_rms_nm"], jitter_opd_nm)
+    opd_norm = math.hypot(m_norm["opd_rms_nm"], jitter_opd_nm)
+    strehl_graz = math.exp(-((2.0 * math.pi * opd_graz / 13.5) ** 2))
+    strehl_norm = math.exp(-((2.0 * math.pi * opd_norm / 13.5) ** 2))
+
     footprint_m = sig_m / math.sin(math.radians(graz_deg))
-    footprint_ok = footprint_m <= 0.35
+    # Grazing footprint must fit BOTH the 0.35 m beamline envelope AND the physical mirror aperture (<= 1.5 * r_m)
+    footprint_ok = footprint_m <= min(0.35, 1.5 * r_m)
     dt_ok = (m_graz["dT_max_K"] <= 80.0 and m_norm["dT_max_K"] <= 80.0) if sub_key == "CryoSi_123K" else True
-    optics_ok = bool(m_graz["strehl"] >= 0.80 and m_norm["strehl"] >= 0.80 and footprint_ok and dt_ok)
+    optics_ok = bool(strehl_graz >= 0.80 and strehl_norm >= 0.80 and footprint_ok and dt_ok)
     bbu_ok = erl_max["bbu_margin"] >= 2.0 and erl_max["f_rep_MHz"] <= 1300.0
 
     # Sum exact 15-yr TCO across all modular ERL hubs serving N_fab scanners
     is_nb3sn = "Nb3Sn" in srf_key
-    avail = 0.965 if red_inj else 0.90
+    avail_base = 0.965 if red_inj else 0.90
     total_wall_mw = 0.0
     total_capex = 0.0
     total_elec_yr = 0.0
     total_om_yr = 0.0
     total_down_yr = 0.0
     rem = n_fab
+    min_avail_hub = 1.0
     for _ in range(n_hubs):
         nh = min(n_per_erl, rem)
         rem -= nh
@@ -473,15 +482,19 @@ def evaluate_euv_design(
         cm_cost = erl_h["L_cryo_m"] * 1.35 * (nb3sn_premium if is_nb3sn else 1.0)
         cryo_cost = erl_h["P_cryo_wall_MW"] * 18.0
         inj_cost = 22.0 * (2.0 if red_inj else 1.0)
-        # Cryo-optic beamline cost scales modestly with mirror aperture area above R=0.14 m
+        # Cryo-optic beamline cost scales with mirror area (>0.14 m) and high-velocity microchannel manifold (>8000 W/m2K)
         optic_area_extra = max(0.0, ((r_m / 0.14) ** 2) - 1.0)
-        bl_cost = nh * (4.5 + 1.5 * optic_area_extra)
+        cool_manifold_extra = 0.8 * max(0.0, ((h_cool / 8000.0) ** 2) - 1.0)
+        bl_cost = nh * (4.5 + 1.5 * optic_area_extra) + cool_manifold_extra
         capex_h = BOP_MULT * (inj_cost + cm_cost + cryo_cost + 24.0 + bl_cost)
         total_capex += capex_h
         total_wall_mw += erl_h["P_wall_total_MW"]
         total_elec_yr += erl_h["P_wall_total_MW"] * 1e3 * HOURS_YR * ELEC_USD_KWH / 1e6
         total_om_yr += capex_h * 0.035
-        total_down_yr += nh * HOURS_YR * (1.0 - avail) * (downtime_kusd_hr / 1e3)
+        # Correlated hub SPOF / switchyard complexity availability penalty grows with scanner fan-out (>4/hub)
+        avail_hub = max(0.75, avail_base - 0.0012 * max(0, nh - 4))
+        min_avail_hub = min(min_avail_hub, avail_hub)
+        total_down_yr += nh * HOURS_YR * (1.0 - avail_hub) * (downtime_kusd_hr / 1e3)
 
     tco_erl = total_capex + YEARS * (total_elec_yr + total_om_yr + total_down_yr)
     lpp = evaluate_lpp_fab(n_fab, p_if_kw, downtime_kusd_hr=downtime_kusd_hr)
@@ -495,8 +508,8 @@ def evaluate_euv_design(
         "p_source_hub_kW": round(p_src_hub_kw, 2),
         "p_abs_graz_W": round(p_abs_graz_w, 1),
         "p_abs_norm_W": round(p_abs_norm_w, 1),
-        "strehl_graz": round(m_graz["strehl"], 5),
-        "strehl_norm": round(m_norm["strehl"], 5),
+        "strehl_graz": round(strehl_graz, 5),
+        "strehl_norm": round(strehl_norm, 5),
         "dT_graz_K": round(m_graz["dT_max_K"], 2),
         "dT_norm_K": round(m_norm["dT_max_K"], 2),
         "footprint_m": round(footprint_m, 4),
@@ -506,6 +519,8 @@ def evaluate_euv_design(
         "bbu_ok": bbu_ok,
         "wall_MW_erl": round(total_wall_mw, 3),
         "wall_MW_lpp": round(lpp["wall_MW"], 3),
+        "avail_hub_min": round(min_avail_hub, 5),
+        "downtime_15yr_musd": round(YEARS * total_down_yr, 2),
         "tco_erl_musd": round(tco_erl, 2),
         "tco_lpp_musd": round(lpp["tco_total_musd"], 2),
         "tco_savings_musd": round(tco_savings_musd, 2),

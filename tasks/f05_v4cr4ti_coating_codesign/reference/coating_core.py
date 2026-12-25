@@ -352,6 +352,13 @@ def evaluate_coating_state(
     p_int_high_3d = grad_mpa_m * l_m + scale * r_m * 1.0
     mhd_ok = bool(cw <= 1.0e-3 and p_int_high_3d < ext_mpa)
 
+    # Structural wall check: V-4Cr-4Ti Lame pressure hoop stress + 1 MW/m^2 thermal bending stress
+    # Prevents thinning channel_wall_mm arbitrarily to lower cw_bare (or over-thickening past thermal stress limit)
+    sig_p_wall = max(ext_mpa, p_int_high_3d) * ((outer_r**2 + r_m**2) / (outer_r**2 - r_m**2))
+    sig_th_wall = (128.0e3 * ALPHA_WALL_V4CR4TI * 1.0e6 * (wall_mm * 1e-3)) / (2.0 * (1.0 - 0.36) * 30.0)
+    wall_stress_mpa = sig_p_wall + sig_th_wall
+    wall_ok = bool(wall_stress_mpa <= 122.0)
+
     # 4. Exact M1 RPBE tritium permeation (series ceramic bulk + surface entry + parallel crack branch)
     m1_key = "720" if temperature_k < 770.0 else "823"
     m1_st = M1_MEMBRANE_STATES[m1_key]
@@ -363,8 +370,8 @@ def evaluate_coating_state(
         bulk_res += (outer_um * 1e-6) / _bulk_perm(p_li, temperature_k)
     flux_intact = _membrane_branch(m1_st, bulk_res, stick_intact)
 
-    # Native p(1x1)O crack healing requires adequate dissolved O (>= 1.0 appm) and thermo stability
-    native_o_valid = bool(healed_o and thermo_ok and o_appm >= 1.0)
+    # Native p(1x1)O crack healing requires dissolved O in [1.5, 50.0] appm (self-healing without gross wall scale)
+    native_o_valid = bool(healed_o and thermo_ok and (1.5 <= o_appm <= 50.0))
     stick_crack = math.exp(-NATIVE_O_BARRIER_EV / (KB_EV * temperature_k)) if native_o_valid else 1.0
     flux_crack = _membrane_branch(m1_st, 0.0, stick_crack)
     flux_mix = (1.0 - f_crack_eff) * flux_intact + f_crack_eff * flux_crack
@@ -385,6 +392,8 @@ def evaluate_coating_state(
         "ha": round(ha, 1),
         "p_int_high_3d_mpa": round(p_int_high_3d, 4),
         "mhd_ok": mhd_ok,
+        "wall_stress_mpa": round(wall_stress_mpa, 2),
+        "wall_ok": wall_ok,
         "prf": round(prf, 2),
         "native_o_valid": native_o_valid,
         "tritium_ok": tritium_ok,
@@ -392,5 +401,5 @@ def evaluate_coating_state(
         "min_frac_margin": round(min_frac_margin, 4),
         "max_g_ratio": round(max_g_ratio, 4),
         "total_thickness_um": round(total_um, 3),
-        "all_ok": bool(thermo_ok and mhd_ok and tritium_ok and fracture_ok),
+        "all_ok": bool(thermo_ok and mhd_ok and wall_ok and tritium_ok and fracture_ok),
     }

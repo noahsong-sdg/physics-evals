@@ -44,7 +44,8 @@ prompt_template: |
   3. **Physics Traps:**
      - `AVLIS_QLADDER`: magnetic extractor field creates Zeeman splitting `Delta_nu_Z = 14.0 * g_J * B`
        (`<= 0.35 GHz` required — `0.3 T` scrambles at `> 4 GHz`!); optical cell `<= 12` passes and
-       `R_eff^passes >= 0.80` (blocking `R^30` Herriott metallization & transit walk-off!).
+       `R_eff^passes >= 0.80` (blocking `R^30` Herriott metallization & transit walk-off!); pulsed
+       narrow-linewidth OPO and 1064 nm MOPA fiber dump lasers carry realistic `$M/kW` industrial CapEx.
      - `PSP_ICRH`: requires `5.0 <= extractor_b_field_t <= 8.0 T`, `load_lock_cassettes == true`
        (avoiding 168 h cold-bore vent outage), `decoupled_effuser_finisher == true`, and
        `ionization_scheme == "decoupled_effuser_diode"` (forbidding `"in_plasma_laser"`).

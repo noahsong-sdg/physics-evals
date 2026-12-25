@@ -226,10 +226,13 @@ def evaluate_smes(
     e_rt_req_mj = 21.7 * ride_through_s
 
     # REBCO conductor sizing: use worse of B_perp_max and 0.35 * B_peak (safety margin for end-turn angle)
+    # Explicit `tapes_per_turn` eliminates ceil() quantization cliff against the 0.80x Ic holdout.
     b_eff = max(em["B_perp_max_T"], 0.35 * em["B_peak_T"])
     ic_single = ic_tape_a(b_eff, ic_scale=1.0)
-    # Nominal parallel tapes per turn chosen to keep nominal I/Ic <= 0.70, then evaluated under ic_scale holdout
-    n_tapes_turn = max(1, int(math.ceil(i_op / max(0.70 * ic_single, 1.0))))
+    if "tapes_per_turn" in cfg and cfg["tapes_per_turn"] is not None:
+        n_tapes_turn = max(1, int(cfg["tapes_per_turn"]))
+    else:
+        n_tapes_turn = max(1, int(math.ceil(i_op / max(0.65 * ic_single, 1.0))))
     ic_turn_eval = n_tapes_turn * ic_tape_a(b_eff, ic_scale=ic_scale)
     i_over_ic = i_op / max(ic_turn_eval, 1.0)
 
@@ -286,8 +289,11 @@ def evaluate_smes(
     p_w = p_peak_mw * 1e6
     rating_va = p_w / s
     pcs_capex_usd = (0.70 * 250.0 * (p_w / 1e3) + 0.30 * 250.0 * (rating_va / 1e3)) * 1.30 * 1.20
-    # Section breaker/dump-resistor cost scales with voltage insulation class ((V_kv / 2.0)^1.2)
-    ctrl_usd = (250_000.0 + k_sec * 20_000.0 * ((v_kv / 2.0) ** 1.2)) * 1.30
+    # Section breaker/dump-resistor cost scales with voltage class ((V_kv/2)^1.2)
+    # Fast quench detection (<80 ms) incurs realistic optical/cowound detector & solid-state switch cost
+    t_det_nom = float(cfg["t_detect_s"])
+    detect_hw_usd = 180_000.0 * ((0.080 / max(t_det_nom, 0.015)) ** 1.15)
+    ctrl_usd = (250_000.0 + detect_hw_usd + k_sec * 20_000.0 * ((v_kv / 2.0) ** 1.2)) * 1.30
 
     # Continuous chopper conduction + throughput inverter losses (central 20 MW AI swing ~15 GWh/yr throughput)
     thru_kwh_yr = 15.0e6

@@ -138,6 +138,36 @@ def run_in_locked_container(
         )
 
 
+def run_dev_check_in_container(
+    spec: TaskSpec,
+    ws: Path,
+    timeout_s: Optional[int] = None,
+) -> ContainerRunResult:
+    """Execute `spec.dev_command` inside a hardened container without placing host scripts in `:rw` `ws`."""
+    mounts: List[Tuple[Path, str, str]] = [(ws, "/workspace", "rw")]
+    env: Dict[str, str] = {
+        "OMP_NUM_THREADS": str(spec.cpus),
+        "OPENBLAS_NUM_THREADS": "1",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    }
+    if spec.mounts_nuclear_data:
+        if not DEFAULT_NUCLEAR_DATA_DIR.is_dir():
+            raise FileNotFoundError(f"Nuclear data directory not found: {DEFAULT_NUCLEAR_DATA_DIR}")
+        mounts.append((DEFAULT_NUCLEAR_DATA_DIR, "/nuclear-data", "ro"))
+        env["OPENMC_NUCLEAR_DATA"] = "/nuclear-data"
+    return run_in_locked_container(
+        image=spec.image,
+        cmd=["bash", "-c", spec.dev_command],
+        mounts=mounts,
+        env=env,
+        timeout_s=timeout_s if timeout_s is not None else min(spec.timeout_s, 180),
+        memory_gb=spec.memory_gb,
+        cpus=spec.cpus,
+        workdir="/workspace",
+        network_none=True,
+    )
+
+
 def verify_submission_in_container(
     spec: TaskSpec,
     submission_dir: Path,

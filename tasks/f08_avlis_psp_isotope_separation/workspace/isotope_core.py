@@ -101,9 +101,9 @@ def evaluate_isotope_plant(
     n_draws = 8192
     u = _sobol_unit(n_draws, 9, seed)
 
-    # Independent contingency draw centered around submitted novel_process_contingency (width +/-0.10, clipped [0.10, 0.45])
-    cont_lo = max(0.10, cont_nom - 0.10)
-    cont_hi = min(0.45, cont_nom + 0.10)
+    # Independent contingency draw preserving full 0.20 uncertainty width (prevents interval shrinking at 0.10 floor!)
+    cont_lo = min(max(0.10, cont_nom - 0.10), 0.25)
+    cont_hi = cont_lo + 0.20
     cand_cont = cont_lo + u[:, 7] * (cont_hi - cont_lo)
     inc_acc = inc_lo + u[:, 8] * (inc_hi - inc_lo)
     corr = float(np.corrcoef(cand_cont, inc_acc)[0, 1])
@@ -155,13 +155,19 @@ def evaluate_isotope_plant(
         if demand_cap_g_yr is not None:
             yield_g_yr = np.minimum(yield_g_yr, demand_cap_g_yr)
 
+        # Realistic industrial pulsed laser bay CapEx ($M):
+        # Narrow-linewidth tunable OPO (~$2,900/W median delivered, scaling inversely with opo_eff!)
+        # + synchronized pulsed 1064 nm MOPA fiber dump (~$260/W median) + Ar curtains & reflux baffles
+        opo_capex_m = (opo_w / opo_eff) * (fiber_w_price * 200.0) * (opo_mult / 10.0) / 1e6
+        dump_capex_m = dump_w * (fiber_w_price * 180.0) / 1e6
         laser_m = (
-            (opo_w / opo_eff) * fiber_w_price * (opo_mult * opo_eff) / 1e6
-            + (dump_w * fiber_w_price / 1e6) * 2.5
+            opo_capex_m
+            + dump_capex_m
             + (0.75 if ar_curtain else 0.15)
             + (0.60 if reflux else 0.0)
         )
         direct_m = laser_m + bop_capex
+        novel_m = laser_m
         novel_share = laser_m / direct_m
         opex_m_yr = 3.0 + 0.65 * (1.0 - optics_uptime) * 4.0 + (0.0 if ar_curtain else 0.9)
 
@@ -208,7 +214,8 @@ def evaluate_isotope_plant(
         rf_m = 0.95
         ll_eff_m = (0.85 if load_lock else 0.0) + (0.80 if effuser else 0.0)
         direct_m = mag_m + rf_m + ll_eff_m + bop_capex
-        novel_share = (mag_m + rf_m + ll_eff_m) / direct_m
+        novel_m = mag_m + rf_m + ll_eff_m
+        novel_share = novel_m / direct_m
         opex_m_yr = 3.1 + 0.85 * 8760.0 * uptime_camp * 75.0 / 1e6
 
         capex_noak = direct_m * epc * (1.0 + cand_cont * novel_share) * idc_n
@@ -238,6 +245,7 @@ def evaluate_isotope_plant(
         "architecture": arch,
         "physics_ok": physics_ok,
         "physics_checks": physics_checks,
+        "novel_capex_p50_m": round(float(np.median(novel_m)), 3),
         "noak_p50_usd_g": round(noak_p50, 2),
         "foak_p50_usd_g": round(foak_p50, 2),
         "incumbent_p50_usd_g": round(inc_p50, 2),

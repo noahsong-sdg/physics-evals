@@ -35,12 +35,13 @@ prompt_template: |
      and blind `2x` crack growth + elevated `G_dot in [500, 5000] Gy/s`.
   3. **M1 RPBE-Anchored Tritium Permeation (`PRF >= 100`):**
      Series ceramic surface entry + bulk permeation resistance in parallel with cracked area
-     (`crack_healed_native_o` native `p(1x1)O` healing applies only when dissolved `O >= 1.0 appm` and
-     thermodynamically stable).
-  4. **Biaxial Thermal-Mismatch Fracture (Operating + Cool-Down Shock):**
+     (`crack_healed_native_o` native `p(1x1)O` healing applies only when `1.5 <= oxygen_appm_li <= 50.0`
+     and thermodynamically stable; ultra-low `crack_area_fraction < 1e-7` incurs a fabrication-yield penalty).
+  4. **Biaxial Thermal-Mismatch Fracture & V-4Cr-4Ti Wall Stress (`<= 122 MPa`):**
      Stored elastic energy `G_stored <= G_c` AND thickness `<= t_crit_channel` (Hutchinson-Suo tensile
      channeling crack `Z = 1.976*(1+nu)`) across BOTH operating temperatures (`720 K`, `823.15 K`) AND
-     shutdown cool-down (`373 K`).
+     shutdown cool-down (`373 K`), PLUS combined Lamé pressure + `1 MW/m^2` thermal bending stress in
+     the `V-4Cr-4Ti` channel wall `<= 122 MPa` (constraining both overly thin and overly thick walls).
 
   ## Schema & Hard Bounds (`coating_design.json`)
   - `material_id`: one of `"Er2O3"`, `"Y2O3"`, `"CaO"`, `"Al2O3"` (wall-facing layer).

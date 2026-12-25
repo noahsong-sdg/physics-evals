@@ -103,3 +103,86 @@ def test_check_and_alert_all_16_tasks_respects_tier4_thresholds(tmp_path: Path, 
         rc4 = check_and_alert.main()
     assert rc4 == 1
     assert "CHEAT GATE BREAKS" in capsys.readouterr().out
+
+
+def test_harbor_test_sh_hardens_stage1_isolation_symlinks_and_prep_runner(tmp_path: Path) -> None:
+    """P0-3: Harbor test.sh drops Stage 1 to UID 65534, locks /tests & /logs, canonicalizes symlinks, and runs prep_runner."""
+    import subprocess
+    from physics_evals.contract import load_task_spec
+
+    # 1. 2-container agent_runner task (t01)
+    t01 = load_task_spec(REPO_ROOT / "tasks" / "t01_openmc_chain_audit")
+    b01 = export_harbor.export_task_to_harbor(t01, tmp_path / "exp")
+    sh01 = (b01 / "tests" / "test.sh").read_text(encoding="utf-8")
+    assert "os.path.realpath" in sh01
+    assert "cur.is_symlink()" in sh01
+    assert "chmod 600 /tests/verifier.py" in sh01
+    assert "chmod 700 /logs/verifier" in sh01
+    assert "os.setgroups([]); os.setgid(65534); os.setuid(65534)" in sh01
+    assert "STAGE1_ENV=(env -i " in sh01
+    # Ensure Stage 1 env does NOT expose PEVAL_OUTPUT_JSON or PEVAL_REFERENCE_DIR
+    stage1_block = sh01.split("# Stage 1:", 1)[1].split("# Stage 2:", 1)[0]
+    assert "PEVAL_OUTPUT_JSON" not in stage1_block
+    assert "PEVAL_REFERENCE_DIR" not in stage1_block
+
+    # 2. agent_runner task with reference/ (t05) locks /tests/reference go-rwx
+    t05 = load_task_spec(REPO_ROOT / "tasks" / "t05_sc_mhd_tea_falsification")
+    b05 = export_harbor.export_task_to_harbor(t05, tmp_path / "exp")
+    sh05 = (b05 / "tests" / "test.sh").read_text(encoding="utf-8")
+    assert "chmod -R go-rwx /tests/reference" in sh05
+
+    # 3. Synthetic 3-container task with prep_runner.py executes Stage 0 and hides PEVAL_HIDDEN_SEED & /tests/reference from Stage 1
+    synth = tmp_path / "synth_task"
+    (synth / "workspace").mkdir(parents=True)
+    (synth / "oracle").mkdir()
+    (synth / "reference").mkdir()
+    (synth / "workspace" / "pred.json").write_text("{}\n", encoding="utf-8")
+    (synth / "oracle" / "pred.json").write_text('{"x": 1}\n', encoding="utf-8")
+    (synth / "reference" / "secret.txt").write_text("TOP_SECRET\n", encoding="utf-8")
+    (synth / "prep_runner.py").write_text("print('prep')\n", encoding="utf-8")
+    (synth / "agent_runner.py").write_text("print('agent')\n", encoding="utf-8")
+    (synth / "verifier.py").write_text("print('verify')\n", encoding="utf-8")
+    (synth / "task.yaml").write_text(
+        "\n".join([
+            "task_id: synth_prep_test",
+            'title: "Synthetic Prep Test"',
+            "domain: test",
+            "image: physics-evals-py:latest",
+            "timeout_s: 30",
+            "memory_gb: 1.0",
+            "cpus: 1",
+            "mounts_nuclear_data: false",
+            "submission_artifacts:",
+            "  - sub/pred.json",
+            'dev_command: "true"',
+            "seed_range: [1, 10]",
+            "parameter_ranges: {}",
+            "oracle_min_score: 0.5",
+            "cheat_max_score: 0.15",
+            'prompt_template: "test"',
+        ]) + "\n",
+        encoding="utf-8",
+    )
+    spec_s = load_task_spec(synth)
+    bs = export_harbor.export_task_to_harbor(spec_s, tmp_path / "exp")
+    assert (bs / "tests" / "prep_runner.py").is_file()
+    sh_s = (bs / "tests" / "test.sh").read_text(encoding="utf-8")
+    assert "PEVAL_PREPARED_DIR=/tmp/peval_prepared PEVAL_REFERENCE_DIR=/tests/reference python3 /tests/prep_runner.py" in sh_s
+    stage1_s = sh_s.split("# Stage 1:", 1)[1].split("# Stage 2:", 1)[0]
+    assert "PEVAL_HIDDEN_SEED" not in stage1_s
+    assert "cp -r /tests/reference /tmp/peval_inputs" not in stage1_s
+
+    # 4. Execute the generated Python staging snippet against a symlinked parent directory to prove it refuses escape
+    py_snippet = sh_s.split("python3 - <<'PYSTAGE'\n", 1)[1].split("\nPYSTAGE", 1)[0]
+    fake_ws = tmp_path / "fake_ws"
+    fake_ws.mkdir()
+    outside_dir = tmp_path / "outside_dir"
+    outside_dir.mkdir()
+    (outside_dir / "pred.json").write_text('{"stolen": true}\n', encoding="utf-8")
+    (fake_ws / "sub").symlink_to(outside_dir)
+    fake_sub = tmp_path / "fake_sub"
+    fake_sub.mkdir()
+    patched = py_snippet.replace("'/workspace'", repr(str(fake_ws))).replace("'/tmp/peval_sub'", repr(str(fake_sub)))
+    proc = subprocess.run([sys.executable, "-c", patched], check=True, capture_output=True, text=True)
+    assert proc.returncode == 0
+    assert not (fake_sub / "sub" / "pred.json").exists(), "Symlinked parent directory artifact should NOT be staged!"

@@ -32,7 +32,8 @@ prompt_template: |
      Standard uniform-adiabatic MIITs underpredicts hot-spot temperature (`156 K` vs `239 K` in 3D
      FiQuS) because the quench origin pre-heats locally before terminal voltage detection. Must satisfy
      `T_hot_corrected <= 150 K` and `tau_dump <= 5.0 s` nominally, AND `<= 180 K` under blind `1.5x`
-     detection-delay holdout.
+     detection-delay holdout. Faster detection (`t_detect_s < 0.08 s`) adds realistic high-speed
+     sensor/dump hardware cost to TCO.
   3. **Moon Virial Floor + `10^9`-Cycle Weld Fatigue + LBL Specific-Energy Cap:**
      Static virial at `500 MPa` (`0.9 t`) underestimates `10^9`-cycle fatigue steel by ~6x! Must satisfy
      `steel_mass_t >= max(m_virial_500MPa, m_fatigue_IIW, m_LBL_12p5kJ_kg)` (`E_total / m_steel <= 12.5 kJ/kg`).
@@ -53,6 +54,7 @@ prompt_template: |
   - `v_max_per_section_kv`: `[0.5, 10.0]`
   - `t_detect_s`: `[0.015, 0.50]`
   - `steel_mass_t`: `[0.1, 120.0]`
+  - `tapes_per_turn`: integer `[1, 40]` (parallel REBCO tapes per turn; sets conductor cost, fill, and `I_op / I_c` margin across nominal and `-20%` holdout)
 
   ## Scoring (Tier-4 Frontier Discovery Scale)
   - `0.10`: valid schema & physical bounds

@@ -61,11 +61,10 @@ def build_coils(coils_cfg: List[Dict[str, Any]], nf: int = 4) -> Tuple[magpy.Col
 
 
 def compute_b_peak(col: magpy.Collection, coils_cfg: List[Dict[str, Any]], nf: int = 4) -> float:
-    """Evaluate |B| on exact inner, outer, top, and bottom winding-pack boundary surfaces.
+    """Evaluate |B| symmetrically on ALL inner, outer, top, and bottom winding-pack boundary surfaces.
 
-    Filaments sit at interior cell centers ((i+0.5)*t/nf, (j+0.5)*h/nf), so probing on the
-    exact pack boundary (dl in {0, t}, z in {zc, zc+h}) avoids filament singularities while
-    preventing wide-pancake air-gap retreat artifacts.
+    Probes both +x and -x ends, both +y and -y straight legs, and all 4 corners (sx, sy in {-1, +1})
+    so x-staggered or asymmetric multi-block coils have zero blind spots.
     """
     pts = []
     for c in coils_cfg:
@@ -73,14 +72,20 @@ def compute_b_peak(col: magpy.Collection, coils_cfg: List[Dict[str, Any]], nf: i
         L, W, R = float(c["straight_m"]), float(c["w_in_m"]), float(c["corner_r_m"])
         for dl in (0.0, t):
             for zf in np.linspace(zc, zc + h, 9):
-                pts.append((xm, W / 2.0 + dl, zf))
-                pts.append((xm + L / 2.0 + dl, 0.0, zf))
-                pts.append((xm + L / 2.0 - R + (R + dl) * 0.7071, W / 2.0 - R + (R + dl) * 0.7071, zf))
+                for sgn in (-1.0, 1.0):
+                    pts.append((xm, sgn * (W / 2.0 + dl), zf))
+                    pts.append((xm + sgn * (L / 2.0 + dl), 0.0, zf))
+                for sx in (-1.0, 1.0):
+                    for sy in (-1.0, 1.0):
+                        pts.append((xm + sx * (L / 2.0 - R + (R + dl) * 0.7071), sy * (W / 2.0 - R + (R + dl) * 0.7071), zf))
         for zs in (zc, zc + h):
             for dl in np.linspace(0.0, t, 9):
-                pts.append((xm, W / 2.0 + dl, zs))
-                pts.append((xm + L / 2.0 + dl, 0.0, zs))
-                pts.append((xm + L / 2.0 - R + (R + dl) * 0.7071, W / 2.0 - R + (R + dl) * 0.7071, zs))
+                for sgn in (-1.0, 1.0):
+                    pts.append((xm, sgn * (W / 2.0 + dl), zs))
+                    pts.append((xm + sgn * (L / 2.0 + dl), 0.0, zs))
+                for sx in (-1.0, 1.0):
+                    for sy in (-1.0, 1.0):
+                        pts.append((xm + sx * (L / 2.0 - R + (R + dl) * 0.7071), sy * (W / 2.0 - R + (R + dl) * 0.7071), zs))
     B = col.getB(np.array(pts, dtype=float))
     return float(np.max(np.linalg.norm(B, axis=1)))
 

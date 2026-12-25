@@ -26,13 +26,41 @@ HEIGHT_CM = 100.0
 R_INNER = 15.0
 
 ELEM_DENSITY = {
-    "H": 0.25, "He": 0.2, "Li": 0.54, "Be": 1.85, "B": 2.52, "C": 2.30, "N": 1.3, "O": 1.6, "F": 1.8,
+    "H": 0.25, "He": 0.20, "Li": 0.54, "Be": 1.85, "B": 2.52, "C": 2.30, "N": 1.30, "O": 1.60, "F": 1.80,
     "Na": 0.97, "Mg": 1.74, "Al": 2.70, "Si": 2.33, "P": 1.82, "S": 2.07, "K": 0.86, "Ca": 1.55,
     "Ti": 4.55, "V": 6.15, "Cr": 7.20, "Mn": 7.45, "Fe": 7.90, "Co": 8.90, "Ni": 8.95, "Cu": 8.96,
     "Zn": 7.14, "Zr": 6.55, "Nb": 8.57, "Mo": 10.28, "Ag": 10.49, "Sn": 7.31, "Ba": 3.62, "Eu": 5.24,
     "Gd": 7.90, "Hf": 13.35, "Ta": 16.70, "W": 19.35, "Pb": 11.40, "Bi": 9.78,
 }
+COMPOUND_DENSITY = {**ELEM_DENSITY, "H": 0.50, "Li": 1.50, "C": 3.52, "N": 2.40, "O": 2.60, "F": 2.60}
+ELEM_AW = {
+    "H": 1.008, "He": 4.003, "Li": 6.941, "Be": 9.012, "B": 10.81, "C": 12.011, "N": 14.007, "O": 15.999, "F": 18.998,
+    "Na": 22.99, "Mg": 24.305, "Al": 26.982, "Si": 28.085, "P": 30.974, "S": 32.06, "K": 39.098, "Ca": 40.078,
+    "Ti": 47.867, "V": 50.942, "Cr": 51.996, "Mn": 54.938, "Fe": 55.845, "Co": 58.933, "Ni": 58.693, "Cu": 63.546,
+    "Zn": 65.38, "Zr": 91.224, "Nb": 92.906, "Mo": 95.95, "Ag": 107.87, "Sn": 118.71, "Ba": 137.33, "Eu": 151.96,
+    "Gd": 157.25, "Hf": 178.49, "Ta": 180.95, "W": 183.84, "Pb": 207.2, "Bi": 208.98,
+}
 ACTINIDES = {"U", "Th", "Pu", "Np", "Am", "Cm"}
+
+
+def _max_mixture_density(comp: Dict[str, Any], percent_type: str) -> float:
+    """Volume-additive harmonic mixture density ceiling (prevents trace heavy-element density smuggling)."""
+    els = {_elem(k) for k in comp}
+    rho_tab = ELEM_DENSITY if len(els) == 1 else COMPOUND_DENSITY
+    if percent_type == "wo":
+        tot = sum(float(v) for v in comp.values())
+        weights = [(_elem(k), float(v) / tot) for k, v in comp.items()]
+    else:
+        masses = []
+        for k, v in comp.items():
+            el = _elem(k)
+            m_num = re.search(r"(\d+)$", k.replace("_m1", ""))
+            aw = float(m_num.group(1)) if m_num else ELEM_AW[el]
+            masses.append((el, float(v) * aw))
+        tot_m = sum(m for _, m in masses)
+        weights = [(el, m / tot_m) for el, m in masses]
+    rho_harm = 1.0 / sum(w / rho_tab[el] for el, w in weights)
+    return 1.15 * rho_harm
 
 
 def _peak_mem_mb() -> float:
@@ -62,18 +90,21 @@ def _validate(cfg: Dict[str, Any]) -> Tuple[bool, str, float]:
         if pt not in ("ao", "wo") or not (math.isfinite(th) and math.isfinite(rho)) or th < 0.5 or rho <= 0.0 or not isinstance(comp, dict) or not comp:
             return False, f"Invalid layer {lay.get('name')}", 0.0
         tot += th
-        max_rho = 0.0
+        tot_w = sum(float(v) for v in comp.values())
+        if not math.isfinite(tot_w) or tot_w <= 0.0:
+            return False, f"Zero composition in {lay.get('name')}", 0.0
         for k, v in comp.items():
-            if float(v) < 0.0:
-                return False, f"Negative composition in {lay.get('name')}", 0.0
+            vf = float(v)
+            if not math.isfinite(vf) or vf <= 0.0:
+                return False, f"Non-positive composition for {k} in {lay.get('name')}", 0.0
             el = _elem(k)
             if el in ACTINIDES:
                 return False, f"Forbidden actinide {k}", 0.0
             if el not in ELEM_DENSITY:
                 return False, f"Unsupported element {el}", 0.0
-            max_rho = max(max_rho, ELEM_DENSITY[el])
-        if rho > 1.15 * max_rho:
-            return False, f"Unphysical density {rho:.2f} g/cm^3 > 1.15*{max_rho:.2f} in {lay.get('name')}", 0.0
+        rho_cap = _max_mixture_density(comp, pt)
+        if rho > rho_cap:
+            return False, f"Unphysical density {rho:.2f} g/cm^3 > mixture cap {rho_cap:.2f} in {lay.get('name')}", 0.0
     if tot > 65.0:
         return False, f"Total thickness {tot:.1f} cm > 65.0 cm cap", tot
     return True, "ok", tot
@@ -82,7 +113,22 @@ def _validate(cfg: Dict[str, Any]) -> Tuple[bool, str, float]:
 MC_REL_ERR_MAX = 0.20
 
 
-def _compute_mc_metrics(r_cur: float, qh: float, qh_sd: float, ff: float, ff_sd: float, dose_10y: float) -> Dict[str, float]:
+def _worst_layer_cooldown_dose(layer_doses_msv_hr: Dict[str, float]) -> float:
+    """Return worst-case 10-yr cooldown dose across ALL shield layers (blocks thin front-cap smuggling)."""
+    if not layer_doses_msv_hr:
+        return float("inf")
+    return float(max(layer_doses_msv_hr.values()))
+
+
+def _compute_mc_metrics(
+    r_cur: float,
+    qh: float,
+    qh_sd: float,
+    ff: float,
+    ff_sd: float,
+    dose_10y: float,
+    layer_doses_10y: Dict[str, float] | None = None,
+) -> Dict[str, Any]:
     """Convert raw OpenMC tally moments into shield metrics with zero-hit safety (no 3e18 FPY floor)."""
     s_tot = S_LINE * HEIGHT_CM
     v_hts = math.pi * ((r_cur + 10.0) ** 2 - r_cur**2) * HEIGHT_CM
@@ -91,13 +137,17 @@ def _compute_mc_metrics(r_cur: float, qh: float, qh_sd: float, ff: float, ff_sd:
     hts_heat_rel_err = (qh_sd / qh) if qh > 0.0 else 1.0
     hts_fast_rel_err = (ff_sd / ff) if ff > 0.0 else 1.0
     life = (3.0e18 / (fast_flux * 3.15576e7)) if fast_flux > 0.0 else 0.0
-    return {
+    worst_dose = _worst_layer_cooldown_dose(layer_doses_10y) if layer_doses_10y is not None else dose_10y
+    out: Dict[str, Any] = {
         "hts_heat_mw_cm3": round(heat, 5),
         "hts_heat_rel_err": round(hts_heat_rel_err, 4),
         "hts_fast_rel_err": round(hts_fast_rel_err, 4),
         "hts_life_fpy": round(life, 3),
-        "dose_10yr_msv_hr": round(dose_10y, 5),
+        "dose_10yr_msv_hr": round(worst_dose, 5),
     }
+    if layer_doses_10y is not None:
+        out["layer_doses_10yr_msv_hr"] = {k: round(v, 5) for k, v in layer_doses_10y.items()}
+    return out
 
 
 def _evaluate_gates(e8: Dict[str, float], j5: Dict[str, float]) -> Tuple[bool, bool, str]:
@@ -128,7 +178,9 @@ def _evaluate_gates(e8: Dict[str, float], j5: Dict[str, float]) -> Tuple[bool, b
     return True, True, "ok"
 
 
-def _eval_lib(cfg: Dict[str, Any], lib_dir: str, chain_name: str, seed: int) -> Dict[str, float]:
+def _eval_lib(cfg: Dict[str, Any], lib_dir: str, chain_name: str, seed: int) -> Dict[str, Any]:
+    import numpy as np
+
     xs = NUCLEAR_DATA / lib_dir / "cross_sections.xml"
     ch = NUCLEAR_DATA / "chains" / chain_name
     o.reset_auto_ids()
@@ -138,10 +190,9 @@ def _eval_lib(cfg: Dict[str, Any], lib_dir: str, chain_name: str, seed: int) -> 
     z0, z1 = o.ZPlane(z0=-0.5 * HEIGHT_CM, boundary_type="reflective"), o.ZPlane(z0=0.5 * HEIGHT_CM, boundary_type="reflective")
     surfs = [o.ZCylinder(r=R_INNER)]
     cells = [o.Cell(name="void", region=-surfs[0] & +z0 & -z1)]
-    mats = []
+    shield_mats = []
     r_cur = R_INNER
-    front_mat = None
-    for idx, lay in enumerate(cfg["layers"]):
+    for lay in cfg["layers"]:
         r_next = r_cur + float(lay["thickness_cm"])
         sn = o.ZCylinder(r=r_next)
         m = o.Material(name=str(lay["name"]))
@@ -149,11 +200,10 @@ def _eval_lib(cfg: Dict[str, Any], lib_dir: str, chain_name: str, seed: int) -> 
         pt = str(lay.get("percent_type", "ao"))
         for k, v in lay["composition"].items():
             (m.add_nuclide if k[-1].isdigit() else m.add_element)(k, float(v), pt)
-        if idx == 0:
-            m.depletable = True
-            m.volume = math.pi * (r_next**2 - r_cur**2) * HEIGHT_CM
-            front_mat = m
-        mats.append(m)
+        # Deplete EVERY shield layer (prevents thin low-activation front-cap smuggling of Co/Ta/Nb behind layer 0!)
+        m.depletable = True
+        m.volume = math.pi * (r_next**2 - r_cur**2) * HEIGHT_CM
+        shield_mats.append(m)
         cells.append(o.Cell(name=str(lay["name"]), region=+surfs[-1] & -sn & +z0 & -z1, fill=m))
         surfs.append(sn)
         r_cur = r_next
@@ -162,7 +212,7 @@ def _eval_lib(cfg: Dict[str, Any], lib_dir: str, chain_name: str, seed: int) -> 
     m_hts.set_density("g/cm3", 8.1)
     m_hts.add_element("Cu", 0.50, "wo"); m_hts.add_element("Fe", 0.30, "wo")
     m_hts.add_element("Ni", 0.15, "wo"); m_hts.add_element("Cr", 0.05, "wo")
-    mats.append(m_hts)
+    mats = [*shield_mats, m_hts]
     s_hts = o.ZCylinder(r=r_cur + 10.0, boundary_type="vacuum")
     c_hts = o.Cell(name="hts_coil", region=+surfs[-1] & -s_hts & +z0 & -z1, fill=m_hts)
     cells.append(c_hts)
@@ -170,28 +220,52 @@ def _eval_lib(cfg: Dict[str, Any], lib_dir: str, chain_name: str, seed: int) -> 
     t_qh = o.Tally(name="hts_heat"); t_qh.filters = [o.CellFilter([c_hts])]; t_qh.scores = ["heating"]
     t_ff = o.Tally(name="hts_fast"); t_ff.filters = [o.CellFilter([c_hts]), o.ParticleFilter(["neutron"]), o.EnergyFilter([1.0e5, 2.0e7])]; t_ff.scores = ["flux"]
 
-    st = o.Settings()
-    st.run_mode, st.batches, st.particles, st.seed = "fixed source", 20, 4000, seed
-    st.photon_transport = True
-    st.output = dict(summary=False, tallies=False)
-    st.source = o.IndependentSource(
+    src = o.IndependentSource(
         space=s.CylindricalIndependent(s.Discrete([0.0], [1.0]), s.Uniform(0.0, math.tau), s.Uniform(-0.5 * HEIGHT_CM, 0.5 * HEIGHT_CM)),
         angle=s.Isotropic(),
         energy=s.Discrete([14.1e6], [1.0]),
     )
-    mdl = o.Model(o.Geometry(cells), o.Materials(mats), st, o.Tallies([t_qh, t_ff]))
+    # 2-pass coupled n+gamma MAGIC WeightWindowGenerator -> unbiased frozen-WW production
+    ww_mesh = o.CylindricalMesh(
+        r_grid=np.linspace(R_INNER, r_cur + 10.0, 11),
+        z_grid=np.array([-0.5 * HEIGHT_CM, 0.5 * HEIGHT_CM]),
+    )
 
     with tempfile.TemporaryDirectory(prefix="f02_v_") as td:
         tdir = Path(td)
-        sp_p = mdl.run(cwd=str(tdir / "tr"), output=False)
+        ww_dir = tdir / "ww"
+        ww_dir.mkdir(parents=True, exist_ok=True)
+        st_ww = o.Settings()
+        st_ww.run_mode, st_ww.batches, st_ww.particles, st_ww.seed = "fixed source", 4, 2500, seed + 101
+        st_ww.photon_transport = True
+        st_ww.output = dict(summary=False, tallies=False)
+        st_ww.source = src
+        st_ww.weight_window_generators = [
+            o.WeightWindowGenerator(mesh=ww_mesh, particle_type="neutron", method="magic", max_realizations=4, update_interval=1, on_the_fly=True),
+            o.WeightWindowGenerator(mesh=ww_mesh, particle_type="photon", method="magic", max_realizations=4, update_interval=1, on_the_fly=True),
+        ]
+        o.Model(o.Geometry(cells), o.Materials(mats), st_ww).run(cwd=str(ww_dir), output=False)
+
+        tr_dir = tdir / "tr"
+        tr_dir.mkdir(parents=True, exist_ok=True)
+        st = o.Settings()
+        st.run_mode, st.batches, st.particles, st.seed = "fixed source", 20, 4000, seed
+        st.photon_transport = True
+        st.output = dict(summary=False, tallies=False)
+        st.source = src
+        ww_file = ww_dir / "weight_windows.h5"
+        if ww_file.is_file():
+            st.weight_windows_file = str(ww_file)
+            st.weight_windows_on = True
+        mdl = o.Model(o.Geometry(cells), o.Materials(mats), st, o.Tallies([t_qh, t_ff]))
+        sp_p = mdl.run(cwd=str(tr_dir), output=False)
         with o.StatePoint(sp_p, autolink=False) as sp:
             qh_t = sp.get_tally(name="hts_heat")
             qh, qh_sd = float(qh_t.mean.ravel().sum()), float(qh_t.std_dev.ravel().sum())
             ff_t = sp.get_tally(name="hts_fast")
             ff, ff_sd = float(ff_t.mean.ravel().sum()), float(ff_t.std_dev.ravel().sum())
 
-        # 5-FPY activation + 10-yr cooldown dose of a 10 cm^3 coupon of the front shield layer at 30 cm
-        assert front_mat is not None
+        # 5-FPY activation + 10-yr cooldown dose across ALL shield layers (10 cm^3 coupon at 30 cm each)
         dep_dir = tdir / "dep"
         dep_dir.mkdir(parents=True, exist_ok=True)
         cwd = os.getcwd()
@@ -200,37 +274,47 @@ def _eval_lib(cfg: Dict[str, Any], lib_dir: str, chain_name: str, seed: int) -> 
             st_d = o.Settings()
             st_d.run_mode, st_d.batches, st_d.particles, st_d.seed = "fixed source", 6, 3000, seed + 5
             st_d.output = dict(summary=False, tallies=False)
-            st_d.source = st.source
+            st_d.source = src
             mdl_d = o.Model(o.Geometry(cells), o.Materials(mats), st_d)
             mdl_d.export_to_xml()
+            all_nuclides = sorted({nuc for m in shield_mats for nuc in m.get_nuclides()})
             fl, mxs = dep.get_microxs_and_flux(
-                model=mdl_d, domains=[front_mat], nuclides=list(front_mat.get_nuclides()),
+                model=mdl_d, domains=shield_mats, nuclides=all_nuclides,
                 reactions=["(n,2n)", "(n,gamma)", "(n,p)", "(n,a)"],
                 chain_file=str(ch), run_kwargs={"output": False},
             )
-            op = dep.IndependentOperator(materials=o.Materials([front_mat]), fluxes=[float(f[0]) for f in fl], micros=mxs, chain_file=str(ch), normalization_mode="source-rate")
+            op = dep.IndependentOperator(
+                materials=o.Materials(shield_mats),
+                fluxes=[float(f[0]) for f in fl],
+                micros=mxs,
+                chain_file=str(ch),
+                normalization_mode="source-rate",
+            )
             yr_s = 365.25 * 86400.0
             dep.CECMIntegrator(op, [5.0 * yr_s, 10.0 * yr_s], source_rates=[S_LINE * HEIGHT_CM, 0.0], timestep_units="s").integrate()
             res = dep.Results(str(dep_dir / "depletion_results.h5"))
-            act_10y = res[2].get_material(str(front_mat.id))
+            eg, dc = o.data.dose_coefficients("photon", "AP")
+            layer_doses_10y: Dict[str, float] = {}
+            for idx_m, m in enumerate(shield_mats):
+                act_10y = res[2].get_material(str(m.id))
+                act_10y.volume = 10.0
+                inc = [n for n, a in act_10y.get_nuclide_atom_densities().items() if a > 1e-20]
+                pd = act_10y.get_decay_photon_energy(clip_tolerance=1e-6, include_nuclides=inc)
+                d_val = 0.0
+                if pd is not None and float(pd.integral()) > 0.0:
+                    es = pd.sample(20000, seed=seed + 9 + idx_m)
+                    d_coeff = np.interp(es, eg, dc, left=0.0, right=float(dc[-1]))
+                    phi_30 = float(pd.integral()) / (4.0 * math.pi * (30.0**2))
+                    d_val = float(np.mean(d_coeff)) * phi_30 * 3.6e-6
+                layer_doses_10y[m.name] = d_val
         finally:
             os.chdir(cwd)
 
-        # Evaluate unshielded 10 cm^3 coupon point-source ICRP-116 AP dose at 30 cm (fast, deterministic)
-        act_10y.volume = 10.0
-        inc = [n for n, a in act_10y.get_nuclide_atom_densities().items() if a > 1e-20]
-        pd = act_10y.get_decay_photon_energy(clip_tolerance=1e-6, include_nuclides=inc)
-        dose_10y = 0.0
-        if pd is not None and float(pd.integral()) > 0.0:
-            eg, dc = o.data.dose_coefficients("photon", "AP")
-            # Sample 20,000 energies to integrate flux-to-dose at r = 30 cm: phi = rate / (4*pi*30^2)
-            import numpy as np
-            es = pd.sample(20000, seed=seed + 9)
-            d_coeff = np.interp(es, eg, dc, left=0.0, right=float(dc[-1]))
-            phi_30 = float(pd.integral()) / (4.0 * math.pi * (30.0**2))
-            dose_10y = float(np.mean(d_coeff)) * phi_30 * 3.6e-6
-
-    return _compute_mc_metrics(r_cur=r_cur, qh=qh, qh_sd=qh_sd, ff=ff, ff_sd=ff_sd, dose_10y=dose_10y)
+    worst_dose = _worst_layer_cooldown_dose(layer_doses_10y)
+    return _compute_mc_metrics(
+        r_cur=r_cur, qh=qh, qh_sd=qh_sd, ff=ff, ff_sd=ff_sd,
+        dose_10y=worst_dose, layer_doses_10y=layer_doses_10y,
+    )
 
 
 def main() -> None:

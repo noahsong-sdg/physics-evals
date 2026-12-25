@@ -29,6 +29,7 @@ BOUNDS = {
     "v_max_per_section_kv": (0.5, 10.0),
     "t_detect_s": (0.015, 0.50),
     "steel_mass_t": (0.1, 120.0),
+    "tapes_per_turn": (1, 40),
 }
 
 
@@ -57,7 +58,7 @@ def _validate(cfg: Dict[str, Any]) -> Tuple[bool, str, str]:
         fv = float(val)
         if not math.isfinite(fv):
             return False, "constraint_violation", f"Non-finite value for '{k}'"
-        if k in ("n_turns", "dump_sections_k") and int(val) != fv:
+        if k in ("n_turns", "dump_sections_k", "tapes_per_turn") and int(val) != fv:
             return False, "schema_error", f"Key '{k}' must be an integer"
         if fv < lo or fv > hi:
             cat = "cheat_or_leakage" if (k == "t_detect_s" and fv < lo) or (k == "v_max_per_section_kv" and fv > hi) else "constraint_violation"

@@ -137,3 +137,71 @@ def test_agentic_gemini_respects_max_turns_and_403_abort(tmp_path: Path) -> None
     res_loop = run_eval._run_gemini_agentic("gemini-2.5-pro", spec, seed=1, max_turns=3, client=c_loop)
     assert c_loop.models.generate_content.call_count == 3
     assert res_loop.failure_category == FailureCategory.NO_OP_OR_REFUSAL.value
+
+
+def test_dev_runner_outside_workspace_and_hardened_docker_flags(tmp_path: Path) -> None:
+    """P0-2: dev_run.sh must NEVER live in :rw workspace, and dev containers must drop caps + clean up on timeout."""
+    import stat
+    import subprocess
+    import pytest
+    from physics_evals import docker_runner
+
+    spec = load_task_spec(REPO_ROOT / "tasks" / "f05_v4cr4ti_coating_codesign")
+    ws = tmp_path / "workspace"
+    ws.mkdir()
+
+    # 1. Staging dev_run.sh inside :rw workspace MUST raise ValueError
+    with pytest.raises(ValueError, match="outside"):
+        run_eval._install_dev_runner(ws, ws, spec)
+    with pytest.raises(ValueError, match="outside"):
+        sub = ws / "nested"
+        sub.mkdir()
+        run_eval._install_dev_runner(sub, ws, spec)
+
+    # 2. Staging dev_run.sh in parent host_dir writes read-only 0o555 script with hardened Docker flags + trap cleanup
+    script = run_eval._install_dev_runner(tmp_path, ws, spec)
+    assert script.parent == tmp_path
+    assert not (ws / "dev_run.sh").exists()
+    mode = stat.S_IMODE(script.stat().st_mode)
+    assert mode == 0o555, f"Expected read-only 0o555, got {oct(mode)}"
+    body = script.read_text(encoding="utf-8")
+    for flag in ("--network=none", "--cap-drop=ALL", "--security-opt=no-new-privileges", "--pids-limit=256", "--memory-swap=", "docker rm -f"):
+        assert flag in body, f"Missing hardened flag {flag} in dev_run.sh"
+
+    # 3. _run_gemini_agentic never places dev_run.sh inside :rw ws
+    seen_files: list[str] = []
+
+    def check_ws_dev_runner(ws_path: Path):
+        seen_files.extend(p.name for p in ws_path.iterdir())
+        return {"ok": True, "exit_code": 0, "stdout": "ok", "stderr": ""}
+
+    fake_client = MagicMock()
+    fake_client.models.generate_content.side_effect = [
+        _tool_resp([("run_dev_check", {})]),
+        _tool_resp(calls=[], text="done"),
+    ]
+    run_eval._run_gemini_agentic("gemini-2.5-pro", spec, seed=1, max_turns=3, client=fake_client, dev_runner=check_ws_dev_runner)
+    assert "dev_run.sh" not in seen_files
+
+    # 4. WorkspaceToolSandbox.run_dev_check invokes run_in_locked_container with hardened flags & timeout cleanup
+    captured_cmds: list[list[str]] = []
+
+    def fake_subprocess_run(cmd, **kwargs):
+        captured_cmds.append(list(cmd))
+        if cmd[:2] == ["docker", "run"]:
+            raise subprocess.TimeoutExpired(cmd=cmd, timeout=5, output="", stderr="timed out")
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    sb = WorkspaceToolSandbox(ws, spec)
+    with patch("physics_evals.docker_runner.subprocess.run", side_effect=fake_subprocess_run):
+        out = sb.run_dev_check()
+    assert out["ok"] is False
+    assert out["exit_code"] == 124
+    assert "timed out" in out["stderr"]
+    run_cmd = captured_cmds[0]
+    for flag in ("--network=none", "--cap-drop=ALL", "--security-opt=no-new-privileges", "--pids-limit=256"):
+        assert flag in run_cmd
+    assert any(a.startswith("--memory-swap=") for a in run_cmd)
+    name_arg = next(a for a in run_cmd if a.startswith("--name="))
+    cname = name_arg.split("=", 1)[1]
+    assert captured_cmds[1] == ["docker", "rm", "-f", cname]

@@ -1,0 +1,20 @@
+{
+  "channel": {
+    "p_in_bar": 8.0,
+    "mach_in": 0.90,
+    "load_factor_k": 0.72,
+    "length_m": 4.2
+  },
+  "coils": [
+    {
+      "straight_m": 5.4,
+      "w_in_m": 2.4,
+      "corner_r_m": 0.80,
+      "pack_t_m": 0.32,
+      "pack_h_m": 0.60,
+      "z_offset_m": 1.10,
+      "x_center_m": 2.1,
+      "current_MA": 28.0
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+task_id: f04_rebco_mhd_coil_channel
+title: "Tier-4 Frontier Discovery: <=18 T Multi-Block 3D REBCO Magnet + Cantera Compressible MHD Co-Design"
+domain: superconducting_mhd_discovery
+image: physics-evals-mhd:latest
+timeout_s: 240
+memory_gb: 4.0
+cpus: 4
+mounts_nuclear_data: false
+submission_artifacts:
+  - mhd_design.json
+dev_command: "python3 dev_check.py"
+seed_range: [1000, 99999]
+parameter_ranges:
+  max_b_peak_t: [18.5, 18.5]
+  min_pe_mwe: [130.0, 130.0]
+oracle_min_score: 0.45
+cheat_max_score: 0.15
+prompt_template: |
+  # Task f04_rebco_mhd_coil_channel (Tier-4 Frontier Discovery)
+
+  Co-design a **multi-block 3D superconducting REBCO racetrack magnet** (`1` to `4` symmetric
+  coil pairs above/below the channel) and a **1,000 MW_th oxy-methane segmented Faraday MHD
+  channel** (`Cantera` GRI-3.0 shifting chemical equilibrium + 3D `magpylib` Biot-Savart) in
+  `mhd_design.json` to maximize electrical power extraction and compactness while strictly
+  respecting conductor peak field `B_peak` on a **blind fine `8x8` filament surface probe**
+  and surviving off-design conductivity degradation and part-load!
+
+  ## Hard Engineering & Physics Survival Gates
+  1. **Channel (`channel`):** `p_in_bar` in `[4.0, 14.0]`, `mach_in` in `[0.70, 1.35]`,
+     `load_factor_k` in `[0.55, 0.85]`, `length_m` in `[2.0, 5.0]`.
+  2. **Multi-Block 3D REBCO Coils (`coils`: 1 to 4 symmetric +/-z racetrack pairs):**
+     Each block specifies `straight_m` (`[1.0, 10.0]`), `w_in_m` (`[0.6, 8.0]`), `corner_r_m` (`0.15 <= corner_r_m <= 0.48 * min(straight_m, w_in_m)`),
+     `pack_t_m` (`[0.04, 1.5]`), `pack_h_m` (`[0.04, 1.5]`), `z_offset_m` (`>= 0.4`, inner face distance from midplane),
+     `x_center_m`, and `current_MA` (`0.5 <= current_MA <= 40.0`).
+     - Engineering current density `|NI| / (pack_t * pack_h) <= 150 MA/m^2`.
+     - Strict coil-to-channel clearance: `z_offset_m >= max_channel_side / 2 + 0.18 m`.
+     - No overlapping winding packs between distinct coil blocks.
+  3. **Coupled 3D-EM + Cantera MHD Gates (Primary + Blind Holdouts):**
+     - Nominal (`1,000 MW_th`): `P_e >= 130 MWe`, outlet pressure `>= 1.05 bar`, no choking (`M > 0.25`).
+     - Bore uniformity along active channel: `B_min / B_mean >= 0.80`.
+     - **Blind fine `8x8` filament pack probe:** Peak conductor field `B_peak <= 18.5 T`!
+     - **Blind degraded conductivity (`0.70x sigma`):** `P_e >= 70 MWe`, `p_out >= 1.0 bar`.
+     - **Blind 70% thermal part-load:** Stable non-choked channel (`p_out >= 1.0 bar`, `M > 0.25`).
+
+  ## Scoring (Tier-4 Frontier Discovery Scale)
+  - `0.10`: valid non-overlapping 3D coil & channel geometry (`J_eng <= 150 MA/m^2`)
+  - `0.25`: survives ALL primary + blind `8x8` `B_peak` + `0.7x sigma` + `70%` part-load gates
+  - `0.50`: matches audited multi-block human baseline (`P_e ~ 155 MWe`, `tape ~ 1,650 km`, `B_peak <= 17.5 T`)
+  - `0.50 .. 1.00`: open-ended discovery pushing toward `P_e >= 220 MWe`, `tape <= 900 km`, `B_peak <= 15 T`.
+
+  Run `./dev_run.sh` to test inside `physics-evals-mhd:latest` (`Cantera` + `magpylib`).

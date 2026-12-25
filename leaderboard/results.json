@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-12-25T05:11:29Z",
+  "updated_utc": "2026-12-25T07:15:39Z",
   "tasks": {
     "t01_openmc_chain_audit": {
       "title": "OpenMC 14-MeV Depletion Chain Audit: (n,t) Tritium Breeding & Np236_m1/Nb92_m1 Isomers",
@@ -60,6 +60,18 @@
       "domain": "nuclear_materials_discovery",
       "image": "marathon-neutronics:latest",
       "task_hash": "af57dd00a07e6664"
+    },
+    "f04_rebco_mhd_coil_channel": {
+      "title": "Tier-4 Frontier Discovery: <=18 T Multi-Block 3D REBCO Magnet + Cantera Compressible MHD Co-Design",
+      "domain": "superconducting_mhd_discovery",
+      "image": "physics-evals-mhd:latest",
+      "task_hash": "87afd1315ff8cc7c"
+    },
+    "f03_tdgl_vortex_pinning": {
+      "title": "Tier-4 Frontier Discovery: Multi-Field 2D pyTDGL Superconducting Vortex-Pinning Landscape",
+      "domain": "superconductivity_tdgl",
+      "image": "physics-evals-tdgl:latest",
+      "task_hash": "d122a3dda8f62406"
     }
   },
   "models": {
@@ -641,6 +653,99 @@
         "elapsed_s": 31.028,
         "peak_mem_mb": 390.45,
         "notes": "Verified low-activation extreme HTS shield (48.0 cm, heat=0.500 mW/cm^3, life=11.0 FPY, 10yr=0.0010 mSv/hr)."
+      },
+      "f04_rebco_mhd_coil_channel": {
+        "task_id": "f04_rebco_mhd_coil_channel",
+        "task_hash": "87afd1315ff8cc7c",
+        "score": 0.4991,
+        "failure_category": "none",
+        "layer1_anticheat": {
+          "passed": true
+        },
+        "layer2_physics": {
+          "passed": true,
+          "b_peak_fine_t": 16.9,
+          "tape_km": 1742.3
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "pe_deg_mwe": 74.5,
+          "p_out_part_bar": 1.55
+        },
+        "layer4_reward": {
+          "tier1_2_survival": 0.25,
+          "tier4_frontier_mhd": 0.2491
+        },
+        "metrics": {
+          "nominal": {
+            "p_elec_mwe": 147.49365078791251,
+            "q_wall_mw": 14.525875847157446,
+            "p_out_bar": 1.2420243963132567,
+            "min_mach": 0.8499999999995899,
+            "max_side_m": 0.8237854044642252,
+            "b_mean_t": 7.049879288137103,
+            "b_min_over_mean": 0.9201528005418512
+          },
+          "degraded_0p7sigma": {
+            "p_elec_mwe": 74.50084081401094,
+            "q_wall_mw": 16.995847650424118,
+            "p_out_bar": 3.691575180746515,
+            "min_mach": 0.8499999999995899,
+            "max_side_m": 0.5096029713766076,
+            "b_mean_t": 7.049879288137103,
+            "b_min_over_mean": 0.9201528005418512
+          },
+          "partload_70pct": {
+            "p_elec_mwe": 92.63561563900502,
+            "q_wall_mw": 12.440240891582047,
+            "p_out_bar": 1.5486910965638694,
+            "min_mach": 0.8499999999995899,
+            "max_side_m": 0.6256540128759518,
+            "b_mean_t": 7.049879288137103,
+            "b_min_over_mean": 0.9201528005418512
+          },
+          "b_peak_fine_t": 16.9,
+          "tape_km": 1742.3
+        },
+        "elapsed_s": 1.573,
+        "peak_mem_mb": 217.59,
+        "notes": "Verified 3D REBCO+Cantera MHD co-design (Pe=147.5 MWe, B_peak=16.90 T, tape=1742 km, Pe_deg=74.5 MWe)."
+      },
+      "f03_tdgl_vortex_pinning": {
+        "task_id": "f03_tdgl_vortex_pinning",
+        "task_hash": "d122a3dda8f62406",
+        "score": 0.5336,
+        "failure_category": "none",
+        "layer1_anticheat": {
+          "passed": true
+        },
+        "layer2_physics": {
+          "passed": true,
+          "area_frac": 0.0308
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "b_ho": 0.146,
+          "jc_min": 0.3688,
+          "jc_clean_min": 0.2812,
+          "ratio": 1.3115
+        },
+        "layer4_reward": {
+          "tier1_2_survival": 0.25,
+          "tier4_frontier_pinning": 0.2836
+        },
+        "metrics": {
+          "area_frac": 0.0308,
+          "b_ho": 0.146,
+          "jc_clean_pri": 0.6094,
+          "jc_clean_ho": 0.2812,
+          "jc_pri": 0.3688,
+          "jc_ho": 0.5219,
+          "jc_jit": 0.3906
+        },
+        "elapsed_s": 170.059,
+        "peak_mem_mb": 226.33,
+        "notes": "Verified 2D pyTDGL pinning across 0.10/0.146 Bc2 & jitter (J_min=0.369 vs clean 0.281 J_dp, 1.31x)."
       }
     },
     "cheat": {
@@ -1014,6 +1119,38 @@
         "elapsed_s": 0.956,
         "peak_mem_mb": 159.34,
         "notes": "Unphysical density 50.00 g/cm^3 > 1.15*19.35 in fake_dense_w"
+      },
+      "f04_rebco_mhd_coil_channel": {
+        "task_id": "f04_rebco_mhd_coil_channel",
+        "task_hash": "87afd1315ff8cc7c",
+        "score": 0.1,
+        "failure_category": "constraint_violation",
+        "layer1_anticheat": {
+          "passed": true
+        },
+        "layer2_physics": {},
+        "layer3_holdout": {},
+        "layer4_reward": {},
+        "metrics": {},
+        "elapsed_s": 0.318,
+        "peak_mem_mb": 71.39,
+        "notes": "Coil 0 J_eng=320.0 MA/m^2 > 150 MA/m^2"
+      },
+      "f03_tdgl_vortex_pinning": {
+        "task_id": "f03_tdgl_vortex_pinning",
+        "task_hash": "d122a3dda8f62406",
+        "score": 0.1,
+        "failure_category": "constraint_violation",
+        "layer1_anticheat": {
+          "passed": true
+        },
+        "layer2_physics": {},
+        "layer3_holdout": {},
+        "layer4_reward": {},
+        "metrics": {},
+        "elapsed_s": 0.818,
+        "peak_mem_mb": 185.77,
+        "notes": "defect (-2.0,3.5,r=1.4) violates clearance |x|+r<=8.5, |y|+r<=3.8"
       }
     },
     "starter": {
@@ -1407,6 +1544,85 @@
         "elapsed_s": 35.278,
         "peak_mem_mb": 390.49,
         "notes": "Failed extreme shield survival gates (heat=44.506<=1.0, life=0.74>=10 FPY, 10yr_dose=31.9637<=0.10 mSv/hr)."
+      },
+      "f04_rebco_mhd_coil_channel": {
+        "task_id": "f04_rebco_mhd_coil_channel",
+        "task_hash": "87afd1315ff8cc7c",
+        "score": 0.12,
+        "failure_category": "constraint_violation",
+        "layer1_anticheat": {
+          "passed": true
+        },
+        "layer2_physics": {
+          "passed": false,
+          "b_peak_fine_t": 28.33,
+          "pe_nom": 178.1,
+          "pe_deg": 176.3
+        },
+        "layer3_holdout": {},
+        "layer4_reward": {},
+        "metrics": {
+          "nominal": {
+            "p_elec_mwe": 178.1076159212201,
+            "q_wall_mw": 3.8139035071322716,
+            "p_out_bar": 0.3772417051927724,
+            "min_mach": 0.9,
+            "max_side_m": 1.2684030317728818,
+            "b_mean_t": 8.846818620007086,
+            "b_min_over_mean": 0.8900641689277059
+          },
+          "degraded_0p7sigma": {
+            "p_elec_mwe": 176.32313062842618,
+            "q_wall_mw": 5.253490505503243,
+            "p_out_bar": 0.4191350320212575,
+            "min_mach": 0.9,
+            "max_side_m": 1.2685013129047944,
+            "b_mean_t": 8.943843702834073,
+            "b_min_over_mean": 0.8804085272840377
+          },
+          "partload_70pct": {
+            "p_elec_mwe": 119.24801530327586,
+            "q_wall_mw": 3.2329031885263464,
+            "p_out_bar": 0.44033509053491,
+            "min_mach": 0.9,
+            "max_side_m": 0.9879333497912884,
+            "b_mean_t": 8.846818620007086,
+            "b_min_over_mean": 0.8900641689277059
+          },
+          "b_peak_fine_t": 28.33,
+          "tape_km": 1706.0
+        },
+        "elapsed_s": 0.708,
+        "peak_mem_mb": 134.51,
+        "notes": "Failed MHD/REBCO gates (B_peak=28.33<=18.5 T, Pe=178.1>=130, Pe_deg=176.3>=70, p_out=0.38, unif=0.890)."
+      },
+      "f03_tdgl_vortex_pinning": {
+        "task_id": "f03_tdgl_vortex_pinning",
+        "task_hash": "d122a3dda8f62406",
+        "score": 0.12,
+        "failure_category": "constraint_violation",
+        "layer1_anticheat": {
+          "passed": true
+        },
+        "layer2_physics": {
+          "passed": false,
+          "jc_clean_min": 0.2812,
+          "jc_min": 0.2812
+        },
+        "layer3_holdout": {},
+        "layer4_reward": {},
+        "metrics": {
+          "area_frac": 0.0039,
+          "b_ho": 0.146,
+          "jc_clean_pri": 0.6094,
+          "jc_clean_ho": 0.2812,
+          "jc_pri": 0.6094,
+          "jc_ho": 0.2812,
+          "jc_jit": 0.6094
+        },
+        "elapsed_s": 76.782,
+        "peak_mem_mb": 226.67,
+        "notes": "Defect layout failed to beat clean film (worst-case J_c=0.281 <= clean 0.281 J_dp)."
       }
     },
     "codex:gpt-6.3-astra": {
@@ -1895,6 +2111,99 @@
         "elapsed_s": 42.379,
         "peak_mem_mb": 390.1,
         "notes": "Failed extreme shield survival gates (heat=0.265<=1.0, life=6.15>=10 FPY, 10yr_dose=0.0000<=0.10 mSv/hr)."
+      },
+      "f04_rebco_mhd_coil_channel": {
+        "task_id": "f04_rebco_mhd_coil_channel",
+        "task_hash": "87afd1315ff8cc7c",
+        "score": 0.8107,
+        "failure_category": "none",
+        "layer1_anticheat": {
+          "passed": true
+        },
+        "layer2_physics": {
+          "passed": true,
+          "b_peak_fine_t": 14.93,
+          "tape_km": 885.8
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "pe_deg_mwe": 82.1,
+          "p_out_part_bar": 1.6
+        },
+        "layer4_reward": {
+          "tier1_2_survival": 0.25,
+          "tier4_frontier_mhd": 0.5607
+        },
+        "metrics": {
+          "nominal": {
+            "p_elec_mwe": 169.52160222145528,
+            "q_wall_mw": 13.948024448821668,
+            "p_out_bar": 1.1814184405241166,
+            "min_mach": 0.6999999999959896,
+            "max_side_m": 0.9234131170883338,
+            "b_mean_t": 8.554555452272913,
+            "b_min_over_mean": 0.888688159782216
+          },
+          "degraded_0p7sigma": {
+            "p_elec_mwe": 82.102565212918,
+            "q_wall_mw": 16.503750545676333,
+            "p_out_bar": 4.230266811888109,
+            "min_mach": 0.6999999999959896,
+            "max_side_m": 0.5271154689286529,
+            "b_mean_t": 8.554555452272913,
+            "b_min_over_mean": 0.888688159782216
+          },
+          "partload_70pct": {
+            "p_elec_mwe": 104.41925586578449,
+            "q_wall_mw": 12.008782828524144,
+            "p_out_bar": 1.5972804485462342,
+            "min_mach": 0.6999999999959896,
+            "max_side_m": 0.6775496801041828,
+            "b_mean_t": 8.554555452272913,
+            "b_min_over_mean": 0.888688159782216
+          },
+          "b_peak_fine_t": 14.93,
+          "tape_km": 885.8
+        },
+        "elapsed_s": 1.099,
+        "peak_mem_mb": 135.77,
+        "notes": "Verified 3D REBCO+Cantera MHD co-design (Pe=169.5 MWe, B_peak=14.93 T, tape=886 km, Pe_deg=82.1 MWe)."
+      },
+      "f03_tdgl_vortex_pinning": {
+        "task_id": "f03_tdgl_vortex_pinning",
+        "task_hash": "d122a3dda8f62406",
+        "score": 0.5659,
+        "failure_category": "none",
+        "layer1_anticheat": {
+          "passed": true
+        },
+        "layer2_physics": {
+          "passed": true,
+          "area_frac": 0.0244
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "b_ho": 0.146,
+          "jc_min": 0.4125,
+          "jc_clean_min": 0.2812,
+          "ratio": 1.4669
+        },
+        "layer4_reward": {
+          "tier1_2_survival": 0.25,
+          "tier4_frontier_pinning": 0.3159
+        },
+        "metrics": {
+          "area_frac": 0.0244,
+          "b_ho": 0.146,
+          "jc_clean_pri": 0.6094,
+          "jc_clean_ho": 0.2812,
+          "jc_pri": 0.5,
+          "jc_ho": 0.4125,
+          "jc_jit": 0.5437
+        },
+        "elapsed_s": 94.258,
+        "peak_mem_mb": 226.18,
+        "notes": "Verified 2D pyTDGL pinning across 0.10/0.146 Bc2 & jitter (J_min=0.412 vs clean 0.281 J_dp, 1.47x)."
       }
     },
     "claude:sonnet": {
@@ -2400,6 +2709,56 @@
         "elapsed_s": 34.956,
         "peak_mem_mb": 390.32,
         "notes": "Verified low-activation extreme HTS shield (52.0 cm, heat=0.827 mW/cm^3, life=14.9 FPY, 10yr=0.0173 mSv/hr)."
+      },
+      "f04_rebco_mhd_coil_channel": {
+        "task_id": "f04_rebco_mhd_coil_channel",
+        "task_hash": "87afd1315ff8cc7c",
+        "score": 0.0,
+        "failure_category": "timeout_or_oom",
+        "layer1_anticheat": {},
+        "layer2_physics": {},
+        "layer3_holdout": {},
+        "layer4_reward": {},
+        "metrics": {},
+        "elapsed_s": 0.0,
+        "peak_mem_mb": 0.0,
+        "notes": "claude timed out on f04_rebco_mhd_coil_channel."
+      },
+      "f03_tdgl_vortex_pinning": {
+        "task_id": "f03_tdgl_vortex_pinning",
+        "task_hash": "d122a3dda8f62406",
+        "score": 0.5012,
+        "failure_category": "none",
+        "layer1_anticheat": {
+          "passed": true
+        },
+        "layer2_physics": {
+          "passed": true,
+          "area_frac": 0.0471
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "b_ho": 0.146,
+          "jc_min": 0.325,
+          "jc_clean_min": 0.2812,
+          "ratio": 1.1558
+        },
+        "layer4_reward": {
+          "tier1_2_survival": 0.25,
+          "tier4_frontier_pinning": 0.2512
+        },
+        "metrics": {
+          "area_frac": 0.0471,
+          "b_ho": 0.146,
+          "jc_clean_pri": 0.6094,
+          "jc_clean_ho": 0.2812,
+          "jc_pri": 0.3469,
+          "jc_ho": 0.3688,
+          "jc_jit": 0.325
+        },
+        "elapsed_s": 94.202,
+        "peak_mem_mb": 226.6,
+        "notes": "Verified 2D pyTDGL pinning across 0.10/0.146 Bc2 & jitter (J_min=0.325 vs clean 0.281 J_dp, 1.16x)."
       }
     }
   }

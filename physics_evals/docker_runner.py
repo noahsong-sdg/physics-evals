@@ -54,8 +54,13 @@ def image_exists(image: str) -> bool:
 def ensure_image(image: str, repo_root: Path) -> None:
     if image_exists(image):
         return
-    if image == "physics-evals-py:latest":
-        dockerfile = repo_root / "docker" / "Dockerfile.py"
+    auto_dockerfiles = {
+        "physics-evals-py:latest": "Dockerfile.py",
+        "physics-evals-tdgl:latest": "Dockerfile.tdgl",
+        "physics-evals-mhd:latest": "Dockerfile.mhd",
+    }
+    if image in auto_dockerfiles:
+        dockerfile = repo_root / "docker" / auto_dockerfiles[image]
         subprocess.run(
             ["docker", "build", "-f", str(dockerfile), "-t", image, str(repo_root)],
             check=True,

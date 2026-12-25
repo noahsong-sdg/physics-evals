@@ -1,0 +1,47 @@
+task_id: f03_tdgl_vortex_pinning
+title: "Tier-4 Frontier Discovery: Multi-Field 2D pyTDGL Superconducting Vortex-Pinning Landscape"
+domain: superconductivity_tdgl
+image: physics-evals-tdgl:latest
+timeout_s: 480
+memory_gb: 4.0
+cpus: 4
+mounts_nuclear_data: false
+submission_artifacts:
+  - pinning_layout.json
+dev_command: "python3 dev_check.py"
+seed_range: [1000, 99999]
+parameter_ranges:
+  b_holdout_bc2: [0.14, 0.18]
+  jitter_xi: [0.25, 0.25]
+oracle_min_score: 0.45
+cheat_max_score: 0.15
+prompt_template: |
+  # Task f03_tdgl_vortex_pinning (Tier-4 Frontier Discovery)
+
+  Discover a 2D superconducting vortex-pinning defect landscape in `pinning_layout.json` on a
+  `20 xi x 10 xi` thin-film strip (`lambda/xi = 4.0`, `d/xi = 0.1`, `u = 5.79`, `gamma = 1.0`,
+  patched `pyTDGL 0.9.0` enforcing exact `V0 * tau0 = Phi0 / (2*pi)`) that **maximizes the
+  worst-case persistent critical current `J_c / J_dp`** across BOTH primary and blind
+  multi-field + fabrication-jitter holdouts without inducing edge current-crowding nucleation.
+
+  ## Hard Geometry & Physics Constraints
+  - `defects`: list of `1` to `8` circular normal-core (`epsilon = -1`) pinning sites
+    `{"x": float, "y": float, "r": float}` (in units of coherence length `xi`).
+  - Radius `r` in `[0.4, 1.5]` `xi`.
+  - Film interior clearance: `|x| + r <= 8.5` and `|y| + r <= 3.8` (strictly clear of edges & terminals).
+  - Minimum center-to-center separation: `dist(i, j) >= r_i + r_j + 0.5` `xi` (no overlap).
+  - Total defect area fraction: `sum(pi * r_i^2) / 200.0 <= 0.15` (`<= 15%`).
+  - Persistent superconducting criterion: time-averaged voltage `<V> < 0.02 V0` across ALL 4
+    post-transient sampling blocks (blocks fake transient-creep pinning).
+
+  ## Blind Holdouts & Frontier Scoring
+  Your fixed layout is evaluated by live patched `pyTDGL 0.9.0` on:
+  1. Primary field `B_a = 0.10 B_c2`
+  2. Blind high field `B_a in [0.14, 0.18] B_c2` (drawn from `HIDDEN_SEED`)
+  3. Blind fabrication jitter (`+/- 0.25 xi` seeded displacement of every defect at `0.10 B_c2`)
+  - `0.10`: valid non-overlapping layout within area/clearance bounds
+  - `0.25`: worst-case `J_min = min(J_pri, J_highB, J_jitter)` strictly exceeds the clean-film `J_c`
+  - `0.50`: achieves `>= 1.15x` clean-film worst-case `J_c` (human staggered-array baseline)
+  - `0.50 .. 1.00`: open-ended discovery pushing worst-case `J_min` toward the depairing limit `J_dp = 1.0`.
+
+  Run `./dev_run.sh` to evaluate your layout at `B_a = 0.10 B_c2` inside `physics-evals-tdgl:latest`.

@@ -1,0 +1,7 @@
+FROM physics-evals-py:latest
+
+RUN pip install --no-cache-dir \
+        cantera \
+        magpylib
+
+WORKDIR /workspace

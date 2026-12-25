@@ -1,0 +1,30 @@
+{
+  "channel": {
+    "p_in_bar": 10.8,
+    "mach_in": 0.85,
+    "load_factor_k": 0.79,
+    "length_m": 4.8
+  },
+  "coils": [
+    {
+      "straight_m": 6.2,
+      "w_in_m": 2.4,
+      "corner_r_m": 0.90,
+      "pack_t_m": 0.38,
+      "pack_h_m": 0.48,
+      "z_offset_m": 1.05,
+      "x_center_m": 2.4,
+      "current_MA": 11.5
+    },
+    {
+      "straight_m": 6.8,
+      "w_in_m": 3.2,
+      "corner_r_m": 1.15,
+      "pack_t_m": 0.42,
+      "pack_h_m": 0.52,
+      "z_offset_m": 1.58,
+      "x_center_m": 2.4,
+      "current_MA": 12.5
+    }
+  ]
+}

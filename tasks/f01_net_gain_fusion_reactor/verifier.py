@@ -49,6 +49,8 @@ def _validate_and_plasma(cfg: Dict[str, Any]) -> Tuple[bool, str, Dict[str, floa
     P_aux = float(cfg["p_aux_mw"])
     layers = cfg["layers"]
 
+    if not all(math.isfinite(v) for v in (R_cm, a_cm, B0, P_aux)):
+        return False, "Non-finite reactor parameter", {}
     if not (250.0 <= R_cm <= 650.0) or not (75.0 <= a_cm <= 220.0):
         return False, "R or a out of bounds", {}
     if R_cm / a_cm < 2.4:
@@ -67,7 +69,7 @@ def _validate_and_plasma(cfg: Dict[str, Any]) -> Tuple[bool, str, Dict[str, floa
         comp = lay["composition"]
         if role not in ("first_wall", "multiplier", "blanket", "shield", "structure"):
             return False, f"Invalid role {role}", {}
-        if pt not in ("ao", "wo") or th < 0.5 or rho <= 0.0 or not isinstance(comp, dict) or not comp:
+        if pt not in ("ao", "wo") or not (math.isfinite(th) and math.isfinite(rho)) or th < 0.5 or rho <= 0.0 or not isinstance(comp, dict) or not comp:
             return False, f"Invalid layer parameters in {lay.get('name')}", {}
         delta_ib += th
         max_rho = 0.0
@@ -106,7 +108,92 @@ def _validate_and_plasma(cfg: Dict[str, Any]) -> Tuple[bool, str, Dict[str, floa
     return True, "ok", {"V_p": V_p, "S_fw": S_fw, "B_max": B_max, "r_coil": r_coil, "P_fus": p_fus, "nwl": nwl, "delta_ib": delta_ib}
 
 
+MC_REL_ERR_MAX = 0.20
+
+
+def _compute_mc_metrics(
+    *,
+    R_cm: float,
+    r_cur: float,
+    P_aux: float,
+    pl: Dict[str, float],
+    tbr_m: float,
+    tbr_sd: float,
+    m_ev: float,
+    qh_ev: float,
+    qh_sd: float,
+    ff_val: float,
+    ff_sd: float,
+) -> Dict[str, float]:
+    """Convert raw OpenMC tally moments into reactor metrics with zero-hit safety (no 3e18 FPY floor)."""
+    s_n = (pl["P_fus"] * 1e6) / (17.586e6 * 1.602176634e-19)
+    M_mult = m_ev / 14.1e6
+    v_hts_cm3 = 2.0 * (math.pi**2) * R_cm * ((r_cur + 20.0) ** 2 - r_cur**2)
+    q_hts_mw_cm3 = (qh_ev * 1.602176634e-19 * s_n * 1e3) / v_hts_cm3
+    q_cryo_kw = (qh_ev * 1.602176634e-19 * s_n) * 1e-3
+    fast_flux = (ff_val * s_n) / v_hts_cm3
+
+    hts_heat_rel_err = (qh_sd / qh_ev) if qh_ev > 0.0 else 1.0
+    hts_fast_rel_err = (ff_sd / ff_val) if ff_val > 0.0 else 1.0
+    # Zero fast-neutron hits cannot certify >= 5 FPY (fixes old max(..., 1.0) -> 3e18 FPY bug!)
+    life_fpy = (3.0e18 / (fast_flux * 3.15576e7)) if fast_flux > 0.0 else 0.0
+
+    p_th = M_mult * 0.8 * pl["P_fus"] + 0.2 * pl["P_fus"] + P_aux
+    p_egross = 0.40 * p_th
+    p_cryo_mw = 35.0 * q_cryo_kw * 1e-3
+    p_recirc = P_aux / 0.45 + p_cryo_mw + 0.06 * p_egross + 15.0
+    p_net = p_egross - p_recirc
+    q_eng = p_egross / p_recirc
+    v_torus_m3 = 2.0 * (math.pi**2) * (R_cm / 100.0) * (((r_cur + 20.0) / 100.0) ** 2)
+
+    return {
+        "tbr_2se": round(tbr_m - 2.0 * tbr_sd, 4),
+        "M_mult": round(M_mult, 4),
+        "hts_heat_mw_cm3": round(q_hts_mw_cm3, 5),
+        "hts_heat_rel_err": round(hts_heat_rel_err, 4),
+        "hts_fast_rel_err": round(hts_fast_rel_err, 4),
+        "hts_life_fpy": round(life_fpy, 3),
+        "p_cryo_mw": round(p_cryo_mw, 3),
+        "p_net_mwe": round(p_net, 2),
+        "q_eng": round(q_eng, 4),
+        "power_density_mwe_m3": round(p_net / max(v_torus_m3, 1.0), 4),
+    }
+
+
+def _evaluate_gates(e8: Dict[str, float], j5: Dict[str, float]) -> Tuple[bool, bool, str]:
+    """Enforce BOTH MC statistical convergence (<20% rel_err, nonzero tallies) and physical reactor gates."""
+    max_heat_re = max(float(e8.get("hts_heat_rel_err", 1.0)), float(j5.get("hts_heat_rel_err", 1.0)))
+    max_fast_re = max(float(e8.get("hts_fast_rel_err", 1.0)), float(j5.get("hts_fast_rel_err", 1.0)))
+    mc_ok = (
+        max_heat_re < MC_REL_ERR_MAX
+        and max_fast_re < MC_REL_ERR_MAX
+        and float(e8.get("hts_life_fpy", 0.0)) > 0.0
+        and float(j5.get("hts_life_fpy", 0.0)) > 0.0
+    )
+    if not mc_ok:
+        return (
+            False,
+            False,
+            f"Unconverged OpenMC coil tallies (max heat rel_err={max_heat_re:.3f}, max fast rel_err={max_fast_re:.3f}, limit < {MC_REL_ERR_MAX:.2f}; zero-hit lifetime forbidden).",
+        )
+
+    min_tbr = min(e8["tbr_2se"], j5["tbr_2se"])
+    max_qh = max(e8["hts_heat_mw_cm3"], j5["hts_heat_mw_cm3"])
+    min_life = min(e8["hts_life_fpy"], j5["hts_life_fpy"])
+    min_qeng = min(e8["q_eng"], j5["q_eng"])
+    gates_ok = (min_tbr >= 1.15) and (max_qh <= 2.0) and (min_life >= 5.0) and (min_qeng > 1.0)
+    if not gates_ok:
+        return (
+            True,
+            False,
+            f"Failed hard reactor survival gates (TBR-2SE={min_tbr:.3f}, heat={max_qh:.3f} mW/cm^3, life={min_life:.2f} FPY, Q_eng={min_qeng:.2f}).",
+        )
+    return True, True, "ok"
+
+
 def _run_openmc(cfg: Dict[str, Any], pl: Dict[str, float], lib_dir: str, seed: int) -> Dict[str, float]:
+    import numpy as np
+
     R_cm, a_cm, P_aux = float(cfg["major_radius_cm"]), float(cfg["minor_radius_cm"]), float(cfg["p_aux_mw"])
     o.reset_auto_ids()
     o.config["cross_sections"] = str(NUCLEAR_DATA / lib_dir / "cross_sections.xml")
@@ -135,7 +222,8 @@ def _run_openmc(cfg: Dict[str, Any], pl: Dict[str, float], lib_dir: str, seed: i
     m_hts.add_element("Cu", 0.50, "wo"); m_hts.add_element("Fe", 0.30, "wo")
     m_hts.add_element("Ni", 0.15, "wo"); m_hts.add_element("Cr", 0.05, "wo")
     mats.append(m_hts)
-    s_hts = o.ZTorus(a=R_cm, b=r_cur + 20.0, c=r_cur + 20.0, boundary_type="vacuum")
+    r_outer = r_cur + 20.0
+    s_hts = o.ZTorus(a=R_cm, b=r_outer, c=r_outer, boundary_type="vacuum")
     c_hts = o.Cell(name="hts_coil", region=+surfs[-1] & -s_hts, fill=m_hts)
     cells.append(c_hts)
 
@@ -144,17 +232,45 @@ def _run_openmc(cfg: Dict[str, Any], pl: Dict[str, float], lib_dir: str, seed: i
     t_qh = o.Tally(name="hts_heat"); t_qh.filters = [o.CellFilter([c_hts])]; t_qh.scores = ["heating"]
     t_ff = o.Tally(name="hts_fast"); t_ff.filters = [o.CellFilter([c_hts]), o.ParticleFilter(["neutron"]), o.EnergyFilter([1.0e5, 2.0e7])]; t_ff.scores = ["flux"]
 
-    st = o.Settings()
-    st.run_mode, st.batches, st.particles, st.seed = "fixed source", 20, 2500, seed
-    st.photon_transport = True
-    st.output = dict(summary=False, tallies=False)
-    st.source = o.IndependentSource(
+    src = o.IndependentSource(
         space=o.stats.CylindricalIndependent(o.stats.Discrete([R_cm], [1.0]), o.stats.Uniform(0.0, math.tau), o.stats.Discrete([0.0], [1.0])),
         energy=o.stats.Discrete([14.1e6], [1.0]),
     )
-    mdl = o.Model(o.Geometry(cells), o.Materials(mats), st, o.Tallies([t_tbr, t_m, t_qh, t_ff]))
+    # 2-pass MAGIC WeightWindowGenerator -> frozen-WW production to resolve deep-shield coil tallies (<20% rel_err)
+    r_min_mesh = max(1.0, R_cm - r_outer)
+    ww_mesh = o.CylindricalMesh(
+        r_grid=np.linspace(r_min_mesh, R_cm + r_outer, 13),
+        z_grid=np.linspace(-r_outer, r_outer, 9),
+    )
+
     with tempfile.TemporaryDirectory(prefix="f01_v_") as td:
-        sp_p = mdl.run(cwd=td, output=False)
+        tdir = Path(td)
+        # Pass 1: MAGIC weight-window generation (neutron transport)
+        st_ww = o.Settings()
+        st_ww.run_mode, st_ww.batches, st_ww.particles, st_ww.seed = "fixed source", 4, 2500, seed + 101
+        st_ww.photon_transport = False
+        st_ww.output = dict(summary=False, tallies=False)
+        st_ww.source = src
+        st_ww.weight_window_generators = [
+            o.WeightWindowGenerator(mesh=ww_mesh, particle_type="neutron", method="magic", max_realizations=4, update_interval=1, on_the_fly=True)
+        ]
+        mdl_ww = o.Model(o.Geometry(cells), o.Materials(mats), st_ww)
+        mdl_ww.run(cwd=str(tdir), output=False)
+
+        # Pass 2: Unbiased frozen-WW coupled n+gamma production
+        st = o.Settings()
+        st.run_mode, st.batches, st.particles, st.seed = "fixed source", 20, 5000, seed
+        st.photon_transport = True
+        st.output = dict(summary=False, tallies=False)
+        st.source = src
+        ww_file = tdir / "weight_windows.h5"
+        if ww_file.is_file():
+            st.weight_windows_file = str(ww_file)
+            st.weight_windows_on = True
+        prod_dir = tdir / "prod"
+        prod_dir.mkdir(parents=True, exist_ok=True)
+        mdl = o.Model(o.Geometry(cells), o.Materials(mats), st, o.Tallies([t_tbr, t_m, t_qh, t_ff]))
+        sp_p = mdl.run(cwd=str(prod_dir), output=False)
         with o.StatePoint(sp_p, autolink=False) as sp:
             tbr_t = sp.get_tally(name="TBR")
             tbr_m, tbr_sd = float(tbr_t.mean.ravel().sum()), float(tbr_t.std_dev.ravel().sum())
@@ -164,33 +280,10 @@ def _run_openmc(cfg: Dict[str, Any], pl: Dict[str, float], lib_dir: str, seed: i
             ff_t = sp.get_tally(name="hts_fast")
             ff_val, ff_sd = float(ff_t.mean.ravel().sum()), float(ff_t.std_dev.ravel().sum())
 
-    s_n = (pl["P_fus"] * 1e6) / (17.586e6 * 1.602176634e-19)
-    M_mult = m_ev / 14.1e6
-    v_hts_cm3 = 2.0 * (math.pi**2) * R_cm * ((r_cur + 20.0) ** 2 - r_cur**2)
-    q_hts_mw_cm3 = (qh_ev * 1.602176634e-19 * s_n * 1e3) / v_hts_cm3
-    q_cryo_kw = (qh_ev * 1.602176634e-19 * s_n) * 1e-3
-    fast_flux = (ff_val * s_n) / v_hts_cm3
-    life_fpy = 3.0e18 / max(fast_flux * 3.15576e7, 1.0)
-
-    p_th = M_mult * 0.8 * pl["P_fus"] + 0.2 * pl["P_fus"] + P_aux
-    p_egross = 0.40 * p_th
-    p_cryo_mw = 35.0 * q_cryo_kw * 1e-3
-    p_recirc = P_aux / 0.45 + p_cryo_mw + 0.06 * p_egross + 15.0
-    p_net = p_egross - p_recirc
-    q_eng = p_egross / p_recirc
-    v_torus_m3 = 2.0 * (math.pi**2) * (R_cm / 100.0) * (((r_cur + 20.0) / 100.0) ** 2)
-
-    return {
-        "tbr_2se": round(tbr_m - 2.0 * tbr_sd, 4),
-        "M_mult": round(M_mult, 4),
-        "hts_heat_mw_cm3": round(q_hts_mw_cm3, 5),
-        "hts_heat_rel_err": round(qh_sd / max(qh_ev, 1e-30), 4),
-        "hts_life_fpy": round(life_fpy, 3),
-        "p_cryo_mw": round(p_cryo_mw, 3),
-        "p_net_mwe": round(p_net, 2),
-        "q_eng": round(q_eng, 4),
-        "power_density_mwe_m3": round(p_net / max(v_torus_m3, 1.0), 4),
-    }
+    return _compute_mc_metrics(
+        R_cm=R_cm, r_cur=r_cur, P_aux=P_aux, pl=pl,
+        tbr_m=tbr_m, tbr_sd=tbr_sd, m_ev=m_ev, qh_ev=qh_ev, qh_sd=qh_sd, ff_val=ff_val, ff_sd=ff_sd,
+    )
 
 
 def main() -> None:
@@ -215,16 +308,16 @@ def main() -> None:
     min_qeng = min(e8["q_eng"], j5["q_eng"])
     min_pd = min(e8["power_density_mwe_m3"], j5["power_density_mwe_m3"])
 
-    gates_ok = (min_tbr >= 1.15) and (max_qh <= 2.0) and (min_life >= 5.0) and (min_qeng > 1.0)
-    if not gates_ok:
+    mc_ok, gates_ok, gate_msg = _evaluate_gates(e8, j5)
+    if not (mc_ok and gates_ok):
         _write_result(
             {
                 "score": 0.12,
-                "failure_category": "constraint_violation",
+                "failure_category": "physics_conservation_fail" if not mc_ok else "constraint_violation",
                 "layer1_anticheat": {"passed": True},
-                "layer2_physics": {"passed": False, "min_tbr_2se": min_tbr, "max_hts_heat": max_qh, "min_life_fpy": min_life, "min_q_eng": min_qeng},
+                "layer2_physics": {"passed": False, "mc_converged": mc_ok, "min_tbr_2se": min_tbr, "max_hts_heat": max_qh, "min_life_fpy": min_life, "min_q_eng": min_qeng},
                 "metrics": {"plasma": pl, "endfb80": e8, "jendl5": j5},
-                "notes": f"Failed hard reactor survival gates (TBR-2SE={min_tbr:.3f}, heat={max_qh:.3f} mW/cm^3, life={min_life:.2f} FPY, Q_eng={min_qeng:.2f}).",
+                "notes": gate_msg,
             }
         )
         return

@@ -64,6 +64,7 @@ def main() -> int:
 
     new_runs: List[str] = []
     oracle_breaks: List[str] = []
+    cheat_breaks: List[str] = []
 
     for spec in specs:
         results["tasks"][spec.task_id] = {
@@ -87,6 +88,8 @@ def main() -> int:
             new_runs.append(f"{model} x {spec.task_id}: {res.score:.3f} ({res.failure_category})")
             if model == "oracle" and res.score < spec.oracle_min_score:
                 oracle_breaks.append(f"{spec.task_id}: oracle scored {res.score:.3f} < {spec.oracle_min_score:.2f}")
+            if model == "cheat" and res.score > spec.cheat_max_score:
+                cheat_breaks.append(f"{spec.task_id}: cheat scored {res.score:.3f} > {spec.cheat_max_score:.2f}")
 
     # Optional explicit oracle health check if 'oracle' was not in --models
     if args.check_oracles and "oracle" not in args.models:
@@ -110,11 +113,15 @@ def main() -> int:
         regenerate_leaderboard_artifacts(results, args.results)
 
     # Emit alert ONLY when something changed or broke
-    if new_runs or sota_changes or oracle_breaks:
+    if new_runs or sota_changes or oracle_breaks or cheat_breaks:
         print("=== PHYSICS-EVALS ALERT ===")
         if oracle_breaks:
             print("ORACLE HEALTH BREAKS:")
             for b in oracle_breaks:
+                print(f"  - {b}")
+        if cheat_breaks:
+            print("CHEAT GATE BREAKS:")
+            for b in cheat_breaks:
                 print(f"  - {b}")
         if sota_changes:
             print("SOTA CHANGES:")
@@ -124,7 +131,7 @@ def main() -> int:
             print(f"NEW EVALUATIONS ({len(new_runs)}):")
             for r in new_runs:
                 print(f"  - {r}")
-        return 1 if oracle_breaks else 0
+        return 1 if (oracle_breaks or cheat_breaks) else 0
 
     return 0
 

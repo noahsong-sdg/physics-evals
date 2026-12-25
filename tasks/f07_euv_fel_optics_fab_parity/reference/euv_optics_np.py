@@ -454,7 +454,7 @@ def evaluate_euv_design(
     footprint_ok = footprint_m <= 0.35
     dt_ok = (m_graz["dT_max_K"] <= 80.0 and m_norm["dT_max_K"] <= 80.0) if sub_key == "CryoSi_123K" else True
     optics_ok = bool(m_graz["strehl"] >= 0.80 and m_norm["strehl"] >= 0.80 and footprint_ok and dt_ok)
-    bbu_ok = erl_max["bbu_margin"] >= 2.0
+    bbu_ok = erl_max["bbu_margin"] >= 2.0 and erl_max["f_rep_MHz"] <= 1300.0
 
     # Sum exact 15-yr TCO across all modular ERL hubs serving N_fab scanners
     is_nb3sn = "Nb3Sn" in srf_key

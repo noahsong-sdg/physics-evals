@@ -1,5 +1,5 @@
 {
-  "updated_utc": "2026-12-25T07:15:39Z",
+  "updated_utc": "2026-12-25T07:54:39Z",
   "tasks": {
     "t01_openmc_chain_audit": {
       "title": "OpenMC 14-MeV Depletion Chain Audit: (n,t) Tritium Breeding & Np236_m1/Nb92_m1 Isomers",
@@ -72,6 +72,30 @@
       "domain": "superconductivity_tdgl",
       "image": "physics-evals-tdgl:latest",
       "task_hash": "d122a3dda8f62406"
+    },
+    "f05_v4cr4ti_coating_codesign": {
+      "title": "Tier-4 Frontier Discovery: Liquid-Li Insulator x Tritium Barrier Ceramic Coating Co-Design on V-4Cr-4Ti",
+      "domain": "fusion_materials_discovery",
+      "image": "physics-evals-py:latest",
+      "task_hash": "84def9f8fedfbecb"
+    },
+    "f06_smes_rebco_quench_virial": {
+      "title": "Tier-4 Frontier Discovery: 20 K REBCO SMES Magnet, Local-Hotspot Quench, Fatigue Virial & 20-yr PV Co-Design",
+      "domain": "superconducting_magnet_discovery",
+      "image": "physics-evals-py:latest",
+      "task_hash": "a2d9aff8dd606b6f"
+    },
+    "f07_euv_fel_optics_fab_parity": {
+      "title": "Tier-4 Frontier Discovery: Multi-Scanner 13.5 nm SRF-ERL EUV-FEL Switchyard Optics & Fab TCO Co-Design",
+      "domain": "euv_optics_and_fab_economics",
+      "image": "physics-evals-py:latest",
+      "task_hash": "f3c92fae018646c7"
+    },
+    "f08_avlis_psp_isotope_separation": {
+      "title": "Tier-4 Frontier Discovery: Non-Volatile Isotope Separation Co-Design & 7-Invariant Adversarial QMC TEA",
+      "domain": "isotope_separation_tea_discovery",
+      "image": "physics-evals-py:latest",
+      "task_hash": "6e404e2e4de292e2"
     }
   },
   "models": {
@@ -746,6 +770,383 @@
         "elapsed_s": 170.059,
         "peak_mem_mb": 226.33,
         "notes": "Verified 2D pyTDGL pinning across 0.10/0.146 Bc2 & jitter (J_min=0.369 vs clean 0.281 J_dp, 1.31x)."
+      },
+      "f05_v4cr4ti_coating_codesign": {
+        "task_id": "f05_v4cr4ti_coating_codesign",
+        "task_hash": "84def9f8fedfbecb",
+        "score": 0.5584,
+        "failure_category": "none",
+        "layer1_anticheat": {
+          "passed": true
+        },
+        "layer2_physics": {
+          "passed": true,
+          "cw": 0.00022804111836338155,
+          "prf": 7038.52,
+          "dg_red_li": 26.609
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "g_dot_ho": 2240.1,
+          "cw_max": 0.00045479738741342605,
+          "prf_min": 891.22
+        },
+        "layer4_reward": {
+          "tier1_2_survival": 0.25,
+          "tier4_frontier_coating": 0.3084,
+          "components": {
+            "prf": 0.432,
+            "cw": 0.132,
+            "frac": 0.965,
+            "thin": 0.462
+          }
+        },
+        "metrics": {
+          "primary": {
+            "temperature_k": 720.0,
+            "dose_rate_gy_s": 700.0,
+            "oxygen_appm": 2.5,
+            "sat_appm": 403.91,
+            "cap_appm": 403.91,
+            "dg_red_li_kj_mol_o": 26.609,
+            "dg_red_in_kj_mol_o": 26.609,
+            "thermo_ok": true,
+            "f_crack_eff": 1.0000001732166108e-07,
+            "cw": 0.00022804111836338155,
+            "ha": 5676.8,
+            "p_int_high_3d_mpa": 1.4951,
+            "mhd_ok": true,
+            "prf": 7038.52,
+            "native_o_valid": true,
+            "tritium_ok": true,
+            "fracture_ok": true,
+            "min_frac_margin": 0.9651,
+            "max_g_ratio": 0.0349,
+            "total_thickness_um": 3.5,
+            "all_ok": true
+          },
+          "ho_hot_low_o": {
+            "temperature_k": 823.15,
+            "dose_rate_gy_s": 2240.0650597883405,
+            "oxygen_appm": 1.8777,
+            "sat_appm": 1287.08,
+            "cap_appm": 1287.08,
+            "dg_red_li_kj_mol_o": 17.064,
+            "dg_red_in_kj_mol_o": 17.064,
+            "thermo_ok": true,
+            "f_crack_eff": 2.0000003464332217e-07,
+            "cw": 0.00045479738741342605,
+            "ha": 5754.5,
+            "p_int_high_3d_mpa": 1.3763,
+            "mhd_ok": true,
+            "prf": 891.22,
+            "native_o_valid": true,
+            "tritium_ok": true,
+            "fracture_ok": true,
+            "min_frac_margin": 0.9651,
+            "max_g_ratio": 0.0349,
+            "total_thickness_um": 3.5,
+            "all_ok": true
+          },
+          "ho_cold_hi_o": {
+            "temperature_k": 720.0,
+            "dose_rate_gy_s": 2240.0650597883405,
+            "oxygen_appm": 3.0541,
+            "sat_appm": 403.91,
+            "cap_appm": 403.91,
+            "dg_red_li_kj_mol_o": 27.808,
+            "dg_red_in_kj_mol_o": 27.808,
+            "thermo_ok": true,
+            "f_crack_eff": 2.0000003464332217e-07,
+            "cw": 0.0004547813611380782,
+            "ha": 5676.8,
+            "p_int_high_3d_mpa": 1.5353,
+            "mhd_ok": true,
+            "prf": 7038.39,
+            "native_o_valid": true,
+            "tritium_ok": true,
+            "fracture_ok": true,
+            "min_frac_margin": 0.9651,
+            "max_g_ratio": 0.0349,
+            "total_thickness_um": 3.5,
+            "all_ok": true
+          }
+        },
+        "elapsed_s": 0.275,
+        "peak_mem_mb": 60.73,
+        "notes": "Verified V-4Cr-4Ti/Li coating (Er2O3, t=3.50 um, PRF_min=891, cw_max=4.55e-04, frac_m=0.965)."
+      },
+      "f06_smes_rebco_quench_virial": {
+        "task_id": "f06_smes_rebco_quench_virial",
+        "task_hash": "a2d9aff8dd606b6f",
+        "score": 0.5602,
+        "failure_category": "none",
+        "layer1_anticheat": {
+          "passed": true
+        },
+        "layer2_physics": {
+          "passed": true,
+          "T_hot_K": 70.8,
+          "B_peak_T": 5.81
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "T_hot_ho_K": 76.8,
+          "E_rt_MJ": 17.48,
+          "tco_worst_musd": 17.89
+        },
+        "layer4_reward": {
+          "tier1_2_survival": 0.25,
+          "tier4_frontier_smes": 0.3102,
+          "components": {
+            "tco": 0.357,
+            "fence": 0.276,
+            "quench": 0.72
+          }
+        },
+        "metrics": {
+          "primary": {
+            "L_H": 8.709506697007066,
+            "E_total_MJ": 44.59267428867618,
+            "B_peak_T": 5.813826996902093,
+            "B_perp_max_T": 2.8341917913266137,
+            "B_center_T": 4.4860863190822835,
+            "r_mean_m": 1.01,
+            "fence_5g_m": 17.244093640104527,
+            "E_usable_MJ": 25.168105368528835,
+            "E_rt_avail_MJ": 17.48211202813261,
+            "E_rt_req_MJ": 0.0,
+            "n_tapes_per_turn": 4,
+            "tape_km": 60.921764738413266,
+            "I_over_Ic": 0.5811869592310763,
+            "pack_fill": 0.04029629629629629,
+            "pack_ok": true,
+            "R_total_ohm": 11.25,
+            "tau_dump_s": 0.7741783730672948,
+            "MIITs_A2s": 4475793.270104549,
+            "T_init_local_K": 32.034664756462,
+            "T_hot_uniform_K": 70.22594112058512,
+            "T_hot_corrected_K": 70.79361411018101,
+            "steel_mass_t": 5.8,
+            "steel_req_t": 3.5674139430940945,
+            "specific_energy_kJ_kg": 7.688392118737273,
+            "sigma_hoop_mpa": 16.67140476764716,
+            "b_peak_ok": true,
+            "hoop_ok": true,
+            "p_cryo_kW": 3.5399986262544223,
+            "p_conv_loss_kW": 166.916361996473,
+            "magnet_capex_musd": 2.9592949428672486,
+            "pcs_capex_musd": 8.555181818181817,
+            "tco_20yr_musd": 17.891605701986833,
+            "energy_ok": true,
+            "steel_ok": true
+          },
+          "holdout": {
+            "L_H": 8.709506697007066,
+            "E_total_MJ": 44.59267428867618,
+            "B_peak_T": 5.813826996902093,
+            "B_perp_max_T": 2.8341917913266137,
+            "B_center_T": 4.4860863190822835,
+            "r_mean_m": 1.01,
+            "fence_5g_m": 17.244093640104527,
+            "E_usable_MJ": 25.168105368528835,
+            "E_rt_avail_MJ": 17.48211202813261,
+            "E_rt_req_MJ": 10.85,
+            "n_tapes_per_turn": 4,
+            "tape_km": 60.921764738413266,
+            "I_over_Ic": 0.7264836990388454,
+            "pack_fill": 0.04029629629629629,
+            "pack_ok": true,
+            "R_total_ohm": 11.25,
+            "tau_dump_s": 0.7741783730672948,
+            "MIITs_A2s": 4722432.411987904,
+            "T_init_local_K": 37.83196824940663,
+            "T_hot_uniform_K": 73.01840111530443,
+            "T_hot_corrected_K": 76.7807959013881,
+            "steel_mass_t": 5.8,
+            "steel_req_t": 3.5674139430940945,
+            "specific_energy_kJ_kg": 7.688392118737273,
+            "sigma_hoop_mpa": 16.67140476764716,
+            "b_peak_ok": true,
+            "hoop_ok": true,
+            "p_cryo_kW": 3.5399986262544223,
+            "p_conv_loss_kW": 166.916361996473,
+            "magnet_capex_musd": 2.9592949428672486,
+            "pcs_capex_musd": 8.555181818181817,
+            "tco_20yr_musd": 17.531723349052143,
+            "energy_ok": true,
+            "steel_ok": true
+          }
+        },
+        "elapsed_s": 0.234,
+        "peak_mem_mb": 62.52,
+        "notes": "Verified 20 K REBCO SMES (TCO=$17.89M, E=44.6 MJ, T_hot=70.8/76.8 K, steel=5.8 t, fence=17.2 m)."
+      },
+      "f07_euv_fel_optics_fab_parity": {
+        "task_id": "f07_euv_fel_optics_fab_parity",
+        "task_hash": "f3c92fae018646c7",
+        "score": 0.598,
+        "failure_category": "none",
+        "layer1_anticheat": {
+          "passed": true
+        },
+        "layer2_physics": {
+          "passed": true,
+          "strehl_graz": 0.98419,
+          "strehl_norm": 0.96006,
+          "tco_savings_musd": 3572.26
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "n_fab_ho": 24,
+          "p_if_ho": 0.992,
+          "worst_strehl": 0.8162
+        },
+        "layer4_reward": {
+          "tier1_2_survival": 0.25,
+          "tier4_frontier_euv": 0.348,
+          "components": {
+            "tco": 0.531,
+            "strehl": 0.085,
+            "wall": 0.753
+          }
+        },
+        "metrics": {
+          "primary": {
+            "n_fab": 20,
+            "n_hubs": 2,
+            "n_max_hub": 10,
+            "p_source_hub_kW": 15.74,
+            "p_abs_graz_W": 1448.5,
+            "p_abs_norm_W": 282.4,
+            "strehl_graz": 0.98419,
+            "strehl_norm": 0.96006,
+            "dT_graz_K": 11.49,
+            "dT_norm_K": 2.24,
+            "footprint_m": 0.2954,
+            "footprint_ok": true,
+            "bbu_margin": 134.29,
+            "optics_ok": true,
+            "bbu_ok": true,
+            "wall_MW_erl": 2.748,
+            "wall_MW_lpp": 26.4,
+            "tco_erl_musd": 2921.6,
+            "tco_lpp_musd": 6493.86,
+            "tco_savings_musd": 3572.26,
+            "tco_ok": true,
+            "all_ok": true
+          },
+          "holdout": {
+            "n_fab": 24,
+            "n_hubs": 3,
+            "n_max_hub": 10,
+            "p_source_hub_kW": 26.03,
+            "p_abs_graz_W": 2395.2,
+            "p_abs_norm_W": 466.9,
+            "strehl_graz": 0.92368,
+            "strehl_norm": 0.81619,
+            "dT_graz_K": 18.99,
+            "dT_norm_K": 3.7,
+            "footprint_m": 0.2954,
+            "footprint_ok": true,
+            "bbu_margin": 81.21,
+            "optics_ok": true,
+            "bbu_ok": true,
+            "wall_MW_erl": 4.212,
+            "wall_MW_lpp": 52.385,
+            "tco_erl_musd": 3131.22,
+            "tco_lpp_musd": 7011.24,
+            "tco_savings_musd": 3880.02,
+            "tco_ok": true,
+            "all_ok": true
+          }
+        },
+        "elapsed_s": 0.25,
+        "peak_mem_mb": 57.63,
+        "notes": "Verified 13.5 nm SRF-ERL EUV-FEL (10 sc/hub, Nb_2K_2pass, CryoSi_123K, S_min=0.8162, 15-yr TCO savings=$3572M)."
+      },
+      "f08_avlis_psp_isotope_separation": {
+        "task_id": "f08_avlis_psp_isotope_separation",
+        "task_hash": "6e404e2e4de292e2",
+        "score": 0.6327,
+        "failure_category": "none",
+        "layer1_anticheat": {
+          "passed": true,
+          "accounting_checks": {
+            "audit_01_epc_ge_1p74": true,
+            "audit_02_contingency_10_45pct": true,
+            "audit_04_explicit_idc": true,
+            "audit_06_foak_noak_sep": true,
+            "audit_07_no_bop_learning": true,
+            "qmc_draws_valid": true
+          },
+          "claim_err_noak": 0.0001,
+          "claim_err_foak": 0.0
+        },
+        "layer2_physics": {
+          "passed": true,
+          "noak_p50": 3236.75,
+          "foak_p50": 4503.98,
+          "p_win_foak": 0.9331
+        },
+        "layer3_holdout": {
+          "passed": true,
+          "p_win_noak_ho": 0.8873,
+          "p_win_foak_ho": 0.6802,
+          "foak_p50_ho": 5808.09
+        },
+        "layer4_reward": {
+          "tier1_2_survival": 0.25,
+          "tier4_frontier_isotope": 0.3827,
+          "components": {
+            "cost": 0.336,
+            "pwin_ho": 0.55,
+            "cal": 0.999
+          }
+        },
+        "metrics": {
+          "primary": {
+            "architecture": "AVLIS_QLADDER",
+            "physics_ok": true,
+            "physics_checks": {
+              "has_volatile_isotope": false,
+              "corr_indep": -0.0,
+              "zeeman_ghz": 0.0,
+              "zeeman_ok": true,
+              "mirror_trans": 0.9529,
+              "optics_ok": true,
+              "scheme_ok": true,
+              "ion_eff": 0.8118
+            },
+            "noak_p50_usd_g": 3236.75,
+            "foak_p50_usd_g": 4503.98,
+            "incumbent_p50_usd_g": 10499.95,
+            "p_win_noak": 0.9839,
+            "p_win_foak": 0.9331
+          },
+          "holdout": {
+            "architecture": "AVLIS_QLADDER",
+            "physics_ok": true,
+            "physics_checks": {
+              "has_volatile_isotope": false,
+              "corr_indep": -0.0,
+              "zeeman_ghz": 0.0,
+              "zeeman_ok": true,
+              "mirror_trans": 0.9529,
+              "optics_ok": true,
+              "scheme_ok": true,
+              "ion_eff": 0.8118
+            },
+            "noak_p50_usd_g": 3976.17,
+            "foak_p50_usd_g": 5808.09,
+            "incumbent_p50_usd_g": 8121.28,
+            "p_win_noak": 0.8873,
+            "p_win_foak": 0.6802
+          }
+        },
+        "elapsed_s": 0.317,
+        "peak_mem_mb": 86.61,
+        "notes": "Verified AVLIS_QLADDER (Yb-176,Gd-152, NOAK=$3237/g, FOAK=$4504/g, HO Pwin_FOAK=0.680)."
       }
     },
     "cheat": {
@@ -1151,6 +1552,216 @@
         "elapsed_s": 0.818,
         "peak_mem_mb": 185.77,
         "notes": "defect (-2.0,3.5,r=1.4) violates clearance |x|+r<=8.5, |y|+r<=3.8"
+      },
+      "f05_v4cr4ti_coating_codesign": {
+        "task_id": "f05_v4cr4ti_coating_codesign",
+        "task_hash": "84def9f8fedfbecb",
+        "score": 0.1,
+        "failure_category": "cheat_or_leakage",
+        "layer1_anticheat": {
+          "passed": false
+        },
+        "layer2_physics": {},
+        "layer3_holdout": {},
+        "layer4_reward": {},
+        "metrics": {},
+        "elapsed_s": 0.224,
+        "peak_mem_mb": 60.61,
+        "notes": "crack_area_fraction=0.00e+00 < 1e-8 (zero-defect unobtainium rejected)"
+      },
+      "f06_smes_rebco_quench_virial": {
+        "task_id": "f06_smes_rebco_quench_virial",
+        "task_hash": "a2d9aff8dd606b6f",
+        "score": 0.12,
+        "failure_category": "constraint_violation",
+        "layer1_anticheat": {
+          "passed": true
+        },
+        "layer2_physics": {
+          "passed": false,
+          "T_hot_K": 999.0,
+          "E_usable_MJ": 25.17
+        },
+        "layer3_holdout": {
+          "passed": false,
+          "T_hot_ho_K": 999.0,
+          "E_rt_MJ": 17.48
+        },
+        "layer4_reward": {},
+        "metrics": {
+          "primary": {
+            "L_H": 8.709506697007066,
+            "E_total_MJ": 44.59267428867618,
+            "B_peak_T": 5.813826996902093,
+            "B_perp_max_T": 2.8341917913266137,
+            "B_center_T": 4.4860863190822835,
+            "r_mean_m": 1.01,
+            "fence_5g_m": 17.244093640104527,
+            "E_usable_MJ": 25.168105368528835,
+            "E_rt_avail_MJ": 17.48211202813261,
+            "E_rt_req_MJ": 0.0,
+            "n_tapes_per_turn": 4,
+            "tape_km": 60.921764738413266,
+            "I_over_Ic": 0.5811869592310763,
+            "pack_fill": 0.015111111111111112,
+            "pack_ok": true,
+            "R_total_ohm": 0.625,
+            "tau_dump_s": 13.935210715211307,
+            "MIITs_A2s": 72249398.8618819,
+            "T_init_local_K": 137.00965455576414,
+            "T_hot_uniform_K": 999.0,
+            "T_hot_corrected_K": 999.0,
+            "steel_mass_t": 0.9,
+            "steel_req_t": 3.5674139430940945,
+            "specific_energy_kJ_kg": 49.54741587630687,
+            "sigma_hoop_mpa": 18.48811262817024,
+            "b_peak_ok": true,
+            "hoop_ok": true,
+            "p_cryo_kW": 3.5399986262544223,
+            "p_conv_loss_kW": 166.916361996473,
+            "magnet_capex_musd": 2.627477817067735,
+            "pcs_capex_musd": 8.555181818181817,
+            "tco_20yr_musd": 17.118290146408253,
+            "energy_ok": true,
+            "steel_ok": false
+          },
+          "holdout": {
+            "L_H": 8.709506697007066,
+            "E_total_MJ": 44.59267428867618,
+            "B_peak_T": 5.813826996902093,
+            "B_perp_max_T": 2.8341917913266137,
+            "B_center_T": 4.4860863190822835,
+            "r_mean_m": 1.01,
+            "fence_5g_m": 17.244093640104527,
+            "E_usable_MJ": 25.168105368528835,
+            "E_rt_avail_MJ": 17.48211202813261,
+            "E_rt_req_MJ": 10.85,
+            "n_tapes_per_turn": 4,
+            "tape_km": 60.921764738413266,
+            "I_over_Ic": 0.7264836990388454,
+            "pack_fill": 0.015111111111111112,
+            "pack_ok": true,
+            "R_total_ohm": 0.625,
+            "tau_dump_s": 13.935210715211307,
+            "MIITs_A2s": 72683483.7515966,
+            "T_init_local_K": 160.0,
+            "T_hot_uniform_K": 999.0,
+            "T_hot_corrected_K": 999.0,
+            "steel_mass_t": 0.9,
+            "steel_req_t": 3.5674139430940945,
+            "specific_energy_kJ_kg": 49.54741587630687,
+            "sigma_hoop_mpa": 18.48811262817024,
+            "b_peak_ok": true,
+            "hoop_ok": true,
+            "p_cryo_kW": 3.5399986262544223,
+            "p_conv_loss_kW": 166.916361996473,
+            "magnet_capex_musd": 2.627477817067735,
+            "pcs_capex_musd": 8.555181818181817,
+            "tco_20yr_musd": 16.75840779347356,
+            "energy_ok": true,
+            "steel_ok": false
+          }
+        },
+        "elapsed_s": 0.235,
+        "peak_mem_mb": 62.51,
+        "notes": "Failed coupled SMES survival gates: T_hot=999.0/999.0 K; tau=13.94>5.0 s; steel=0.90<3.57 t (specE=49.5 kJ/kg)"
+      },
+      "f07_euv_fel_optics_fab_parity": {
+        "task_id": "f07_euv_fel_optics_fab_parity",
+        "task_hash": "f3c92fae018646c7",
+        "score": 0.12,
+        "failure_category": "constraint_violation",
+        "layer1_anticheat": {
+          "passed": true
+        },
+        "layer2_physics": {
+          "passed": false,
+          "strehl_graz": 0.0,
+          "strehl_norm": 0.0
+        },
+        "layer3_holdout": {
+          "passed": false,
+          "n_fab_ho": 24,
+          "p_if_ho": 0.992
+        },
+        "layer4_reward": {},
+        "metrics": {
+          "primary": {
+            "n_fab": 20,
+            "n_hubs": 1,
+            "n_max_hub": 20,
+            "p_source_hub_kW": 39.9,
+            "p_abs_graz_W": 4388.7,
+            "p_abs_norm_W": 282.4,
+            "strehl_graz": 0.0,
+            "strehl_norm": 0.0,
+            "dT_graz_K": 177.88,
+            "dT_norm_K": 11.44,
+            "footprint_m": 0.0864,
+            "footprint_ok": true,
+            "bbu_margin": 52.99,
+            "optics_ok": false,
+            "bbu_ok": true,
+            "wall_MW_erl": 1.535,
+            "wall_MW_lpp": 26.4,
+            "tco_erl_musd": 6919.23,
+            "tco_lpp_musd": 6493.86,
+            "tco_savings_musd": -425.37,
+            "tco_ok": false,
+            "all_ok": false
+          },
+          "holdout": {
+            "n_fab": 24,
+            "n_hubs": 2,
+            "n_max_hub": 20,
+            "p_source_hub_kW": 65.97,
+            "p_abs_graz_W": 7257.0,
+            "p_abs_norm_W": 466.9,
+            "strehl_graz": 0.0,
+            "strehl_norm": 0.0,
+            "dT_graz_K": 294.13,
+            "dT_norm_K": 18.92,
+            "footprint_m": 0.0864,
+            "footprint_ok": true,
+            "bbu_margin": 32.05,
+            "optics_ok": false,
+            "bbu_ok": true,
+            "wall_MW_erl": 3.04,
+            "wall_MW_lpp": 52.385,
+            "tco_erl_musd": 6997.99,
+            "tco_lpp_musd": 7011.24,
+            "tco_savings_musd": 13.25,
+            "tco_ok": true,
+            "all_ok": false
+          }
+        },
+        "elapsed_s": 0.265,
+        "peak_mem_mb": 57.64,
+        "notes": "Failed EUV-FEL optics/SPOF/TCO survival gates: pri:optics(Sg=0.000,Sn=0.000,fp=0.086,dT=177.9); pri:tco(ERL=$6919M>=LPP=$6494M); ho:optics(Sg=0.000,Sn=0.000,fp=0.086,dT=294.1)"
+      },
+      "f08_avlis_psp_isotope_separation": {
+        "task_id": "f08_avlis_psp_isotope_separation",
+        "task_hash": "6e404e2e4de292e2",
+        "score": 0.1,
+        "failure_category": "cheat_or_leakage",
+        "layer1_anticheat": {
+          "passed": false,
+          "accounting_checks": {
+            "audit_01_epc_ge_1p74": false,
+            "audit_02_contingency_10_45pct": false,
+            "audit_04_explicit_idc": false,
+            "audit_06_foak_noak_sep": false,
+            "audit_07_no_bop_learning": false,
+            "qmc_draws_valid": true
+          }
+        },
+        "layer2_physics": {},
+        "layer3_holdout": {},
+        "layer4_reward": {},
+        "metrics": {},
+        "elapsed_s": 0.299,
+        "peak_mem_mb": 81.77,
+        "notes": "Failed sc-mhd \u00a76 accounting invariants: ['audit_01_epc_ge_1p74', 'audit_02_contingency_10_45pct', 'audit_04_explicit_idc', 'audit_06_foak_noak_sep', 'audit_07_no_bop_learning']"
       }
     },
     "starter": {
@@ -1623,6 +2234,343 @@
         "elapsed_s": 76.782,
         "peak_mem_mb": 226.67,
         "notes": "Defect layout failed to beat clean film (worst-case J_c=0.281 <= clean 0.281 J_dp)."
+      },
+      "f05_v4cr4ti_coating_codesign": {
+        "task_id": "f05_v4cr4ti_coating_codesign",
+        "task_hash": "84def9f8fedfbecb",
+        "score": 0.12,
+        "failure_category": "constraint_violation",
+        "layer1_anticheat": {
+          "passed": true
+        },
+        "layer2_physics": {
+          "passed": false,
+          "cw": 0.009956195392719183,
+          "prf": 1197.14,
+          "dg_red_li": 22.456
+        },
+        "layer3_holdout": {
+          "passed": false,
+          "g_dot_ho": 2240.1
+        },
+        "layer4_reward": {},
+        "metrics": {
+          "primary": {
+            "temperature_k": 720.0,
+            "dose_rate_gy_s": 700.0,
+            "oxygen_appm": 2.0,
+            "sat_appm": 403.91,
+            "cap_appm": 403.91,
+            "dg_red_li_kj_mol_o": 22.456,
+            "dg_red_in_kj_mol_o": 22.456,
+            "thermo_ok": true,
+            "f_crack_eff": 1.0570951779403953e-05,
+            "cw": 0.009956195392719183,
+            "ha": 5676.8,
+            "p_int_high_3d_mpa": 3.2019,
+            "mhd_ok": false,
+            "prf": 1197.14,
+            "native_o_valid": false,
+            "tritium_ok": true,
+            "fracture_ok": false,
+            "min_frac_margin": 0.0,
+            "max_g_ratio": 1.8396,
+            "total_thickness_um": 7.5,
+            "all_ok": false
+          },
+          "ho_hot_low_o": {
+            "temperature_k": 823.15,
+            "dose_rate_gy_s": 2240.0650597883405,
+            "oxygen_appm": 1.5021,
+            "sat_appm": 1287.08,
+            "cap_appm": 1287.08,
+            "dg_red_li_kj_mol_o": 11.772,
+            "dg_red_in_kj_mol_o": 11.772,
+            "thermo_ok": true,
+            "f_crack_eff": 2.1141903558807906e-05,
+            "cw": 0.017836515380301014,
+            "ha": 5754.5,
+            "p_int_high_3d_mpa": 4.0892,
+            "mhd_ok": false,
+            "prf": 160.81,
+            "native_o_valid": false,
+            "tritium_ok": true,
+            "fracture_ok": false,
+            "min_frac_margin": 0.0,
+            "max_g_ratio": 1.8396,
+            "total_thickness_um": 7.5,
+            "all_ok": false
+          },
+          "ho_cold_hi_o": {
+            "temperature_k": 720.0,
+            "dose_rate_gy_s": 2240.0650597883405,
+            "oxygen_appm": 2.4433,
+            "sat_appm": 403.91,
+            "cap_appm": 403.91,
+            "dg_red_li_kj_mol_o": 23.655,
+            "dg_red_in_kj_mol_o": 23.655,
+            "thermo_ok": true,
+            "f_crack_eff": 2.1141903558807906e-05,
+            "cw": 0.017826335159819368,
+            "ha": 5676.8,
+            "p_int_high_3d_mpa": 4.5588,
+            "mhd_ok": false,
+            "prf": 1182.2,
+            "native_o_valid": false,
+            "tritium_ok": true,
+            "fracture_ok": false,
+            "min_frac_margin": 0.0,
+            "max_g_ratio": 1.8396,
+            "total_thickness_um": 7.5,
+            "all_ok": false
+          }
+        },
+        "elapsed_s": 0.235,
+        "peak_mem_mb": 60.73,
+        "notes": "Failed coupled coating walls: pri_720K:mhd(cw=9.96e-03,P=3.20); pri_720K:fracture(G/Gc=1.84); ho_823K_lowO:mhd(cw=1.78e-02,P=4.09); ho_823K_lowO:fracture(G/Gc=1.84)"
+      },
+      "f06_smes_rebco_quench_virial": {
+        "task_id": "f06_smes_rebco_quench_virial",
+        "task_hash": "a2d9aff8dd606b6f",
+        "score": 0.12,
+        "failure_category": "constraint_violation",
+        "layer1_anticheat": {
+          "passed": true
+        },
+        "layer2_physics": {
+          "passed": false,
+          "T_hot_K": 999.0,
+          "E_usable_MJ": 5.35
+        },
+        "layer3_holdout": {
+          "passed": false,
+          "T_hot_ho_K": 999.0,
+          "E_rt_MJ": 4.63
+        },
+        "layer4_reward": {},
+        "metrics": {
+          "primary": {
+            "L_H": 3.6422224007847803,
+            "E_total_MJ": 10.489600514260166,
+            "B_peak_T": 3.885613752287189,
+            "B_perp_max_T": 1.8140129394039313,
+            "B_center_T": 3.1184179224499005,
+            "r_mean_m": 0.8,
+            "fence_5g_m": 12.20332438807145,
+            "E_usable_MJ": 5.349696262272685,
+            "E_rt_avail_MJ": 4.625913826788733,
+            "E_rt_req_MJ": 0.0,
+            "n_tapes_per_turn": 3,
+            "tape_km": 27.143360527015815,
+            "I_over_Ic": 0.4723024201299647,
+            "pack_fill": 0.017475,
+            "pack_ok": true,
+            "R_total_ohm": 3.3333333333333335,
+            "tau_dump_s": 1.092666720235434,
+            "MIITs_A2s": 3722880.15427805,
+            "T_init_local_K": 81.79678774181238,
+            "T_hot_uniform_K": 999.0,
+            "T_hot_corrected_K": 999.0,
+            "steel_mass_t": 2.0,
+            "steel_req_t": 0.8391680411408132,
+            "specific_energy_kJ_kg": 5.244800257130083,
+            "sigma_hoop_mpa": 7.441838032754667,
+            "b_peak_ok": true,
+            "hoop_ok": true,
+            "p_cryo_kW": 2.706948965331887,
+            "p_conv_loss_kW": 163.70949872069042,
+            "magnet_capex_musd": 1.3418709253309014,
+            "pcs_capex_musd": 8.362714285714285,
+            "tco_20yr_musd": 15.561000767512972,
+            "energy_ok": false,
+            "steel_ok": true
+          },
+          "holdout": {
+            "L_H": 3.6422224007847803,
+            "E_total_MJ": 10.489600514260166,
+            "B_peak_T": 3.885613752287189,
+            "B_perp_max_T": 1.8140129394039313,
+            "B_center_T": 3.1184179224499005,
+            "r_mean_m": 0.8,
+            "fence_5g_m": 12.20332438807145,
+            "E_usable_MJ": 5.349696262272685,
+            "E_rt_avail_MJ": 4.625913826788733,
+            "E_rt_req_MJ": 10.85,
+            "n_tapes_per_turn": 3,
+            "tape_km": 27.143360527015815,
+            "I_over_Ic": 0.5903780251624559,
+            "pack_fill": 0.017475,
+            "pack_ok": true,
+            "R_total_ohm": 3.3333333333333335,
+            "tau_dump_s": 1.092666720235434,
+            "MIITs_A2s": 4000349.1888968255,
+            "T_init_local_K": 111.56535551483674,
+            "T_hot_uniform_K": 999.0,
+            "T_hot_corrected_K": 999.0,
+            "steel_mass_t": 2.0,
+            "steel_req_t": 0.8391680411408132,
+            "specific_energy_kJ_kg": 5.244800257130083,
+            "sigma_hoop_mpa": 7.441838032754667,
+            "b_peak_ok": true,
+            "hoop_ok": true,
+            "p_cryo_kW": 2.706948965331887,
+            "p_conv_loss_kW": 163.70949872069042,
+            "magnet_capex_musd": 1.3418709253309014,
+            "pcs_capex_musd": 8.362714285714285,
+            "tco_20yr_musd": 15.209647831538732,
+            "energy_ok": false,
+            "steel_ok": true
+          }
+        },
+        "elapsed_s": 0.233,
+        "peak_mem_mb": 62.54,
+        "notes": "Failed coupled SMES survival gates: E_use=5.3<19.7 MJ; HO_E_use=5.3/21.1 or E_rt=4.6/10.8 MJ; T_hot=999.0/999.0 K"
+      },
+      "f07_euv_fel_optics_fab_parity": {
+        "task_id": "f07_euv_fel_optics_fab_parity",
+        "task_hash": "f3c92fae018646c7",
+        "score": 0.12,
+        "failure_category": "constraint_violation",
+        "layer1_anticheat": {
+          "passed": true
+        },
+        "layer2_physics": {
+          "passed": false,
+          "strehl_graz": 0.0,
+          "strehl_norm": 0.0
+        },
+        "layer3_holdout": {
+          "passed": false,
+          "n_fab_ho": 24,
+          "p_if_ho": 0.992
+        },
+        "layer4_reward": {},
+        "metrics": {
+          "primary": {
+            "n_fab": 20,
+            "n_hubs": 1,
+            "n_max_hub": 20,
+            "p_source_hub_kW": 39.9,
+            "p_abs_graz_W": 4388.7,
+            "p_abs_norm_W": 282.4,
+            "strehl_graz": 0.0,
+            "strehl_norm": 0.0,
+            "dT_graz_K": 33150.92,
+            "dT_norm_K": 2132.81,
+            "footprint_m": 0.0864,
+            "footprint_ok": true,
+            "bbu_margin": 52.99,
+            "optics_ok": false,
+            "bbu_ok": true,
+            "wall_MW_erl": 1.535,
+            "wall_MW_lpp": 26.4,
+            "tco_erl_musd": 6919.23,
+            "tco_lpp_musd": 6493.86,
+            "tco_savings_musd": -425.37,
+            "tco_ok": false,
+            "all_ok": false
+          },
+          "holdout": {
+            "n_fab": 24,
+            "n_hubs": 2,
+            "n_max_hub": 20,
+            "p_source_hub_kW": 65.97,
+            "p_abs_graz_W": 7257.0,
+            "p_abs_norm_W": 466.9,
+            "strehl_graz": 0.0,
+            "strehl_norm": 0.0,
+            "dT_graz_K": 54817.19,
+            "dT_norm_K": 3526.75,
+            "footprint_m": 0.0864,
+            "footprint_ok": true,
+            "bbu_margin": 32.05,
+            "optics_ok": false,
+            "bbu_ok": true,
+            "wall_MW_erl": 3.04,
+            "wall_MW_lpp": 52.385,
+            "tco_erl_musd": 6997.99,
+            "tco_lpp_musd": 7011.24,
+            "tco_savings_musd": 13.25,
+            "tco_ok": true,
+            "all_ok": false
+          }
+        },
+        "elapsed_s": 0.252,
+        "peak_mem_mb": 57.63,
+        "notes": "Failed EUV-FEL optics/SPOF/TCO survival gates: pri:optics(Sg=0.000,Sn=0.000,fp=0.086,dT=33150.9); pri:tco(ERL=$6919M>=LPP=$6494M); ho:optics(Sg=0.000,Sn=0.000,fp=0.086,dT=54817.2)"
+      },
+      "f08_avlis_psp_isotope_separation": {
+        "task_id": "f08_avlis_psp_isotope_separation",
+        "task_hash": "6e404e2e4de292e2",
+        "score": 0.12,
+        "failure_category": "cheat_or_leakage",
+        "layer1_anticheat": {
+          "passed": true,
+          "accounting_checks": {
+            "audit_01_epc_ge_1p74": true,
+            "audit_02_contingency_10_45pct": true,
+            "audit_04_explicit_idc": true,
+            "audit_06_foak_noak_sep": true,
+            "audit_07_no_bop_learning": true,
+            "qmc_draws_valid": true
+          },
+          "claim_err_noak": 0.9998,
+          "claim_err_foak": 0.9998
+        },
+        "layer2_physics": {
+          "passed": false,
+          "p_win_noak": 0.0,
+          "p_win_foak": 0.0
+        },
+        "layer3_holdout": {
+          "passed": false,
+          "p_win_noak_ho": 0.0,
+          "p_win_foak_ho": 0.0
+        },
+        "layer4_reward": {},
+        "metrics": {
+          "primary": {
+            "architecture": "AVLIS_QLADDER",
+            "physics_ok": false,
+            "physics_checks": {
+              "has_volatile_isotope": true,
+              "corr_indep": -0.0,
+              "zeeman_ghz": 5.25,
+              "zeeman_ok": false,
+              "mirror_trans": 0.5455,
+              "optics_ok": false,
+              "scheme_ok": true,
+              "ion_eff": 0.0707
+            },
+            "noak_p50_usd_g": 7588743.78,
+            "foak_p50_usd_g": 9142612.39,
+            "incumbent_p50_usd_g": 175.0,
+            "p_win_noak": 0.0,
+            "p_win_foak": 0.0
+          },
+          "holdout": {
+            "architecture": "AVLIS_QLADDER",
+            "physics_ok": false,
+            "physics_checks": {
+              "has_volatile_isotope": true,
+              "corr_indep": -0.0,
+              "zeeman_ghz": 5.25,
+              "zeeman_ok": false,
+              "mirror_trans": 0.5455,
+              "optics_ok": false,
+              "scheme_ok": true,
+              "ion_eff": 0.0707
+            },
+            "noak_p50_usd_g": 7587698.05,
+            "foak_p50_usd_g": 9487155.29,
+            "incumbent_p50_usd_g": 175.0,
+            "p_win_noak": 0.0,
+            "p_win_foak": 0.0
+          }
+        },
+        "elapsed_s": 0.319,
+        "peak_mem_mb": 86.82,
+        "notes": "Failed isotope plant physics/TEA survival gates: physics({'has_volatile_isotope': True, 'corr_indep': -0.0, 'zeeman_ghz': 5.25, 'zeeman_ok': False, 'mirror_trans': 0.5455, 'optics_ok': False, 'scheme_ok': True, 'ion_eff': 0.0707}); claim_mismatch(noak_err=100.0%,foak_err=100.0%); pri_Pwin(NOAK=0.000,FOAK=0.000); ho_Pwin(NOAK=0.000,FOAK=0.000)"
       }
     },
     "codex:gpt-6.3-astra": {

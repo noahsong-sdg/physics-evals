@@ -286,26 +286,38 @@ def evaluate_coating_state(
     thermo_ok = bool(o_in_range and dg_red_li > 0.0 and dg_red_in > 0.0)
 
     # 2. Thermal-mismatch fracture mechanics at operating T AND shutdown cool-down T
+    # Composite coating check: sum stored elastic energy & tensile channeling driving force across layers
+    # so splitting a thick brittle coating into two identical halves cannot bypass fracture energy limits!
     m_in_op = mismatch_stress(p_in, temperature_k - t_dep_k, t_um * 1e-6)
     m_in_cd = mismatch_stress(p_in, cooldown_temp_k - t_dep_k, t_um * 1e-6)
-    layers_mech = [(t_um, m_in_op, m_in_cd)]
+    layers_mech = [(p_in, t_um, m_in_op, m_in_cd)]
     if bi_en and outer_um > 0.0:
         m_out_op = mismatch_stress(p_li, temperature_k - t_dep_k, outer_um * 1e-6)
         m_out_cd = mismatch_stress(p_li, cooldown_temp_k - t_dep_k, outer_um * 1e-6)
-        layers_mech.append((outer_um, m_out_op, m_out_cd))
+        layers_mech.append((p_li, outer_um, m_out_op, m_out_cd))
 
     fracture_ok = True
     min_frac_margin = 1.0
     max_g_ratio = 0.0
-    for l_um, m_op, m_cd in layers_mech:
-        for m in (m_op, m_cd):
+    gc_min = min(pr.gc_j_m2 for pr, _, _, _ in layers_mech)
+    for idx_state in (2, 3):  # operating (idx 2) and cooldown (idx 3)
+        g_tot = 0.0
+        g_chan_tot = 0.0
+        for pr, l_um, m_op, m_cd in layers_mech:
+            m = m_op if idx_state == 2 else m_cd
             if not (m["cohesive_ok"] and m["channel_ok"]):
                 fracture_ok = False
-            g_rat = m["stored_energy_j_m2"] / m["gc_j_m2"]
-            max_g_ratio = max(max_g_ratio, g_rat)
+            g_tot += m["stored_energy_j_m2"]
+            if m["stress_mpa"] > 0.0:
+                g_chan_tot += 1.976 * (1.0 + pr.nu) * m["stored_energy_j_m2"]
             t_lim = min(m["t_crit_cohesive_um"], m["t_crit_channel_um"])
             if math.isfinite(t_lim) and t_lim > 0.0:
                 min_frac_margin = min(min_frac_margin, max(0.0, 1.0 - l_um / t_lim))
+        g_rat = max(g_tot / gc_min, g_chan_tot / gc_min)
+        max_g_ratio = max(max_g_ratio, g_rat)
+        if g_tot > gc_min or g_chan_tot > gc_min:
+            fracture_ok = False
+        min_frac_margin = min(min_frac_margin, max(0.0, 1.0 - g_rat))
 
     # Effective operating crack area fraction: nominal + thin-film pinhole floor + stress-driven microcracking
     pinhole_floor = 4.0e-7 * math.exp(-((total_um / 0.85) ** 2))

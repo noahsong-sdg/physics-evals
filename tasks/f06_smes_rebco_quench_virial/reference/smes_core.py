@@ -243,6 +243,7 @@ def evaluate_smes(
     q = quench_hotspot_k(em["L_H"], i_op, cu_mm2, k_sec, v_kv, t_det)
 
     # Structure: Moon virial static (500 MPa) + 10^9-cycle IIW weld fatigue + LBL 12.5 kJ/kg floor
+    # + local magnetic hoop stress bound (blocks ultra-high-field tiny-coil burst cheats!)
     e_tot_j = e_tot_mj * 1e6
     m_virial_static_t = (e_tot_j * RHO_SS / 500.0e6) / 1e3
     sigma_cyc_allow = min(500.0e6, 90.0e6 / max(1.0 - s * s, 0.18))
@@ -250,6 +251,10 @@ def evaluate_smes(
     m_lbl_t = (e_tot_j / 12.5e3) / 1e3
     steel_req_t = max(m_virial_static_t, m_fatigue_t, m_lbl_t)
     spec_e_kj_kg = (e_tot_j / (steel_t * 1e3)) / 1e3
+    t_steel_eq_m = (steel_t * 1e3) / (RHO_SS * 2.0 * math.pi * (r_in + build) * h)
+    sigma_hoop_mpa = ((em["B_peak_T"] ** 2) * em["r_mean_m"] / (2.0 * MU0 * (build + t_steel_eq_m))) / 1e6
+    b_peak_ok = em["B_peak_T"] <= 20.0
+    hoop_ok = sigma_hoop_mpa <= 500.0
 
     # Matched-basis 20-yr PV economics (`smes/integrated/model.py` & `studies/economics/RESULTS.md`)
     disc = 0.05
@@ -311,11 +316,14 @@ def evaluate_smes(
         "steel_mass_t": steel_t,
         "steel_req_t": steel_req_t,
         "specific_energy_kJ_kg": spec_e_kj_kg,
+        "sigma_hoop_mpa": sigma_hoop_mpa,
+        "b_peak_ok": b_peak_ok,
+        "hoop_ok": hoop_ok,
         "p_cryo_kW": p_cryo_w / 1e3,
         "p_conv_loss_kW": (p_chop_w + p_inv_w) / 1e3,
         "magnet_capex_musd": magnet_base_usd / 1e6,
         "pcs_capex_musd": pcs_capex_usd / 1e6,
         "tco_20yr_musd": tco_20yr_musd,
         "energy_ok": e_usable_mj >= e_usable_req_mj and (ride_through_s <= 0.0 or e_rt_avail_mj >= e_rt_req_mj),
-        "steel_ok": steel_t >= steel_req_t and spec_e_kj_kg <= 12.5,
+        "steel_ok": steel_t >= steel_req_t and spec_e_kj_kg <= 12.5 and hoop_ok and b_peak_ok,
     }

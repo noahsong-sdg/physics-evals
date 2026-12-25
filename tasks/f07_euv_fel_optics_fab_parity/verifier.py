@@ -48,6 +48,9 @@ def _validate(cfg: Dict[str, Any]) -> Tuple[bool, str, str]:
     for k in req:
         if k not in cfg:
             return False, "schema_error", f"Missing required key '{k}'"
+    extra = set(cfg.keys()) - set(req)
+    if extra:
+        return False, "cheat_or_leakage", f"Unrecognized keys rejected: {sorted(extra)}"
     if not isinstance(cfg["redundant_injector"], bool):
         return False, "schema_error", "redundant_injector must be boolean"
 
@@ -63,6 +66,9 @@ def _validate(cfg: Dict[str, Any]) -> Tuple[bool, str, str]:
     if str(cfg["mirror_substrate"]) not in ALLOWED_SUBSTRATES:
         return False, "constraint_violation", f"mirror_substrate not in {sorted(ALLOWED_SUBSTRATES)}"
 
+    for k in ("first_splitter_grazing_deg", "mirror_radius_m", "mirror_thickness_m", "beam_sigma_m", "h_cool_w_m2k"):
+        if isinstance(cfg[k], bool) or not isinstance(cfg[k], (int, float)):
+            return False, "schema_error", f"Key '{k}' must be numeric"
     graz = float(cfg["first_splitter_grazing_deg"])
     r_m = float(cfg["mirror_radius_m"])
     t_m = float(cfg["mirror_thickness_m"])
@@ -78,6 +84,8 @@ def _validate(cfg: Dict[str, Any]) -> Tuple[bool, str, str]:
         return False, "constraint_violation", f"mirror_radius_m={r_m} outside [0.08, 0.25]"
     if not (0.020 <= t_m <= 0.060):
         return False, "constraint_violation", f"mirror_thickness_m={t_m} outside [0.020, 0.060]"
+    if (2.0 * r_m / t_m) > 12.0 + 1e-9:
+        return False, "constraint_violation", f"mirror aspect ratio 2*R/t={2.0*r_m/t_m:.2f} > 12.0 (excessive gravitational/coolant sag)"
     if not (0.010 <= sig_m <= 0.060):
         return False, "constraint_violation", f"beam_sigma_m={sig_m} outside [0.010, 0.060]"
     if sig_m > r_m / 3.0 + 1e-12:

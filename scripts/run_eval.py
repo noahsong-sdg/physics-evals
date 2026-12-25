@@ -33,6 +33,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from physics_evals.contract import FailureCategory, TaskSpec, VerificationResult, discover_tasks, submission_modified
 from physics_evals.docker_runner import DEFAULT_NUCLEAR_DATA_DIR, ensure_image, verify_submission_in_container
+from physics_evals.gemini_agent import run_gemini_agentic_loop
 from physics_evals.inspect_adapter import build_single_turn_prompt, materialize_completion_to_dir
 
 _LAST_GEMINI_CALL_TS: float = 0.0
@@ -391,6 +392,89 @@ def _run_gemini_api(
         return res
 
 
+def _gemini_pace_hook(max_rpm: int, deadline: float) -> bool:
+    """Enforce optional process-wide RPM pacing for Gemini calls; returns False if deadline exceeded."""
+    global _LAST_GEMINI_CALL_TS
+    now = time.monotonic()
+    if now >= deadline:
+        return False
+    if max_rpm > 0 and _LAST_GEMINI_CALL_TS > 0.0:
+        min_interval = 60.0 / float(max_rpm)
+        wait_pace = (_LAST_GEMINI_CALL_TS + min_interval) - now
+        if wait_pace > 0.0:
+            if now + wait_pace >= deadline:
+                return False
+            time.sleep(wait_pace)
+    _LAST_GEMINI_CALL_TS = time.monotonic()
+    return True
+
+
+def _run_gemini_agentic(
+    gemini_model: str,
+    spec: TaskSpec,
+    seed: int,
+    *,
+    timeout_s: int = 180,
+    max_rpm: int = 0,
+    max_turns: int = 12,
+    thinking_budget: Optional[int] = None,
+    trace_root: Optional[Path] = None,
+    client: Any = None,
+    dev_runner: Any = None,
+) -> VerificationResult:
+    """Multi-turn agentic Google Gemini runner with workspace tools & ./dev_run.sh feedback."""
+    model_tag = f"gemini:{gemini_model}"
+    with tempfile.TemporaryDirectory(prefix=f"gemini_agent_{spec.task_id}_") as tmp:
+        ws = Path(tmp) / "workspace"
+        shutil.copytree(spec.task_dir / "workspace", ws)
+        _install_dev_runner(ws, spec)
+        transcript, telemetry, early_err = run_gemini_agentic_loop(
+            gemini_model,
+            spec,
+            ws,
+            seed,
+            timeout_s=timeout_s,
+            max_rpm=max_rpm,
+            max_turns=max_turns,
+            thinking_budget=thinking_budget,
+            client=client,
+            dev_runner=dev_runner,
+            extract_http_status=_extract_http_status,
+            extract_retry_after=_extract_retry_after,
+            is_transient_error=_is_transient_error,
+            pace_hook=_gemini_pace_hook,
+        )
+        stderr_log = json.dumps(telemetry, indent=2)
+        if early_err is not None:
+            if trace_root is not None:
+                _save_trace(trace_root, model_tag, spec, ws, transcript, stderr_log, early_err)
+            return early_err
+
+        if not submission_modified(spec.task_dir / "workspace", ws, spec.submission_artifacts):
+            res = VerificationResult(
+                task_id=spec.task_id,
+                task_hash=spec.task_hash,
+                score=0.0,
+                failure_category=FailureCategory.NO_OP_OR_REFUSAL.value,
+                layer1_anticheat={"passed": False, "eval_mode": "agentic_tool_loop", "submission_modified": False},
+                elapsed_s=float(telemetry.get("elapsed_api_s", 0.0)),
+                notes="[agentic_tool_loop] Gemini left starter submission artifact(s) unmodified.",
+            )
+            if trace_root is not None:
+                _save_trace(trace_root, model_tag, spec, ws, transcript, stderr_log, res)
+            return res
+
+        res = verify_submission_in_container(spec, ws, REPO_ROOT, hidden_seed=seed)
+        res.layer1_anticheat = dict(res.layer1_anticheat)
+        res.layer1_anticheat["eval_mode"] = "agentic_tool_loop"
+        res.layer1_anticheat["turns_used"] = telemetry.get("turns_used")
+        res.layer1_anticheat["dev_check_runs"] = telemetry.get("dev_check_runs")
+        res.notes = f"[agentic_tool_loop] {res.notes}" if res.notes else "[agentic_tool_loop]"
+        if trace_root is not None:
+            _save_trace(trace_root, model_tag, spec, ws, transcript, stderr_log, res)
+        return res
+
+
 def _run_model_on_task(
     model: str,
     spec: TaskSpec,
@@ -398,6 +482,8 @@ def _run_model_on_task(
     retries: int = 1,
     trace_root: Path | None = None,
     *,
+    gemini_mode: str = "single_turn",
+    gemini_max_turns: int = 12,
     gemini_timeout_s: int = 180,
     gemini_max_rpm: int = 0,
     gemini_thinking_budget: Optional[int] = None,
@@ -418,15 +504,27 @@ def _run_model_on_task(
             res = verify_submission_in_container(spec, sub_dir, REPO_ROOT, hidden_seed=seed)
         elif model.startswith("gemini:"):
             gemini_model = model[len("gemini:") :]
-            res = _run_gemini_api(
-                gemini_model,
-                spec,
-                seed,
-                timeout_s=gemini_timeout_s,
-                max_rpm=gemini_max_rpm,
-                thinking_budget=gemini_thinking_budget,
-                trace_root=trace_root,
-            )
+            if gemini_mode == "agentic":
+                res = _run_gemini_agentic(
+                    gemini_model,
+                    spec,
+                    seed,
+                    timeout_s=gemini_timeout_s,
+                    max_rpm=gemini_max_rpm,
+                    max_turns=gemini_max_turns,
+                    thinking_budget=gemini_thinking_budget,
+                    trace_root=trace_root,
+                )
+            else:
+                res = _run_gemini_api(
+                    gemini_model,
+                    spec,
+                    seed,
+                    timeout_s=gemini_timeout_s,
+                    max_rpm=gemini_max_rpm,
+                    thinking_budget=gemini_thinking_budget,
+                    trace_root=trace_root,
+                )
         elif model.startswith("cmd:"):
             cmd_tpl = model[len("cmd:") :]
             with tempfile.TemporaryDirectory(prefix=f"agent_{spec.task_id}_") as tmp:
@@ -763,8 +861,8 @@ def regenerate_leaderboard_artifacts(results: Dict[str, Any], out_json: Path) ->
         "",
         "## Score Matrix",
         "",
-        "| Model | Mean | " + " | ".join(task_ids) + " |",
-        "| :--- | ---: | " + " | ".join(["---:" for _ in task_ids]) + " |",
+        "| Model | Scored | Mean | " + " | ".join(task_ids) + " |",
+        "| :--- | ---: | ---: | " + " | ".join(["---:" for _ in task_ids]) + " |",
     ]
     for m in models:
         m_res = results["models"][m]
@@ -778,7 +876,7 @@ def regenerate_leaderboard_artifacts(results: Dict[str, Any], out_json: Path) ->
                 cells.append(f"**{sc:.3f}**" if cat == "none" else f"{sc:.3f} (`{cat}`)")
             else:
                 cells.append("—")
-        md.append(f"| `{m}` | **{mean_v:.3f}** | " + " | ".join(cells) + " |")
+        md.append(f"| `{m}` | {len(vals)}/{len(task_ids)} | **{mean_v:.3f}** | " + " | ".join(cells) + " |")
 
     md.extend(["", "## Failure Taxonomy", "", "![Failure Taxonomy](taxonomy.svg)", ""])
     (lb_dir / "REPORT.md").write_text("\n".join(md) + "\n", encoding="utf-8")
@@ -792,6 +890,8 @@ def main() -> int:
     ap.add_argument("--retries", type=int, default=1, help="Retries on runtime/timeout errors.")
     ap.add_argument("--seed", type=int, default=20261219, help="Hidden verification seed.")
     ap.add_argument("--force", action="store_true", help="Re-evaluate even if (model, task_hash) is already cached.")
+    ap.add_argument("--gemini-mode", choices=["single_turn", "agentic"], default="single_turn", help="Execution mode for gemini:* models: single_turn API or multi-turn agentic tool loop.")
+    ap.add_argument("--gemini-max-turns", type=int, default=12, help="Max tool-calling turns for gemini:* when --gemini-mode agentic.")
     ap.add_argument("--gemini-max-rpm", type=int, default=0, help="Optional client-side max requests/min pacing for gemini:* models (0=off).")
     ap.add_argument("--gemini-timeout-s", type=int, default=180, help="Per-request HTTP timeout (seconds) for gemini:* models.")
     ap.add_argument("--gemini-thinking-budget", type=int, default=None, help="Optional ThinkingConfig thinking_budget for gemini:* models.")
@@ -836,6 +936,8 @@ def main() -> int:
                 seed=args.seed,
                 retries=args.retries,
                 trace_root=args.out.parent / "traces",
+                gemini_mode=args.gemini_mode,
+                gemini_max_turns=args.gemini_max_turns,
                 gemini_timeout_s=args.gemini_timeout_s,
                 gemini_max_rpm=args.gemini_max_rpm,
                 gemini_thinking_budget=args.gemini_thinking_budget,

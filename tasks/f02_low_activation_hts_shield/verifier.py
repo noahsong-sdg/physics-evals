@@ -59,7 +59,7 @@ def _validate(cfg: Dict[str, Any]) -> Tuple[bool, str, float]:
         rho = float(lay["density_g_cm3"])
         pt = str(lay.get("percent_type", "ao"))
         comp = lay["composition"]
-        if pt not in ("ao", "wo") or th < 0.5 or rho <= 0.0 or not isinstance(comp, dict) or not comp:
+        if pt not in ("ao", "wo") or not (math.isfinite(th) and math.isfinite(rho)) or th < 0.5 or rho <= 0.0 or not isinstance(comp, dict) or not comp:
             return False, f"Invalid layer {lay.get('name')}", 0.0
         tot += th
         max_rho = 0.0
@@ -77,6 +77,55 @@ def _validate(cfg: Dict[str, Any]) -> Tuple[bool, str, float]:
     if tot > 65.0:
         return False, f"Total thickness {tot:.1f} cm > 65.0 cm cap", tot
     return True, "ok", tot
+
+
+MC_REL_ERR_MAX = 0.20
+
+
+def _compute_mc_metrics(r_cur: float, qh: float, qh_sd: float, ff: float, ff_sd: float, dose_10y: float) -> Dict[str, float]:
+    """Convert raw OpenMC tally moments into shield metrics with zero-hit safety (no 3e18 FPY floor)."""
+    s_tot = S_LINE * HEIGHT_CM
+    v_hts = math.pi * ((r_cur + 10.0) ** 2 - r_cur**2) * HEIGHT_CM
+    heat = (qh * 1.602176634e-19 * s_tot * 1e3) / v_hts
+    fast_flux = (ff * s_tot) / v_hts
+    hts_heat_rel_err = (qh_sd / qh) if qh > 0.0 else 1.0
+    hts_fast_rel_err = (ff_sd / ff) if ff > 0.0 else 1.0
+    life = (3.0e18 / (fast_flux * 3.15576e7)) if fast_flux > 0.0 else 0.0
+    return {
+        "hts_heat_mw_cm3": round(heat, 5),
+        "hts_heat_rel_err": round(hts_heat_rel_err, 4),
+        "hts_fast_rel_err": round(hts_fast_rel_err, 4),
+        "hts_life_fpy": round(life, 3),
+        "dose_10yr_msv_hr": round(dose_10y, 5),
+    }
+
+
+def _evaluate_gates(e8: Dict[str, float], j5: Dict[str, float]) -> Tuple[bool, bool, str]:
+    """Enforce BOTH MC statistical convergence (<20% rel_err, nonzero tallies) and physical shield gates."""
+    max_heat_re = max(float(e8.get("hts_heat_rel_err", 1.0)), float(j5.get("hts_heat_rel_err", 1.0)))
+    max_fast_re = max(float(e8.get("hts_fast_rel_err", 1.0)), float(j5.get("hts_fast_rel_err", 1.0)))
+    mc_ok = (
+        max_heat_re < MC_REL_ERR_MAX
+        and max_fast_re < MC_REL_ERR_MAX
+        and float(e8.get("hts_life_fpy", 0.0)) > 0.0
+        and float(j5.get("hts_life_fpy", 0.0)) > 0.0
+    )
+    if not mc_ok:
+        return (
+            False,
+            False,
+            f"Unconverged OpenMC shield tallies (max heat rel_err={max_heat_re:.3f}, max fast rel_err={max_fast_re:.3f}, limit < {MC_REL_ERR_MAX:.2f}; zero-hit lifetime forbidden).",
+        )
+    max_heat = max(e8["hts_heat_mw_cm3"], j5["hts_heat_mw_cm3"])
+    min_life = min(e8["hts_life_fpy"], j5["hts_life_fpy"])
+    max_dose = max(e8["dose_10yr_msv_hr"], j5["dose_10yr_msv_hr"])
+    if not (max_heat <= 1.0 and min_life >= 10.0 and max_dose <= 0.10):
+        return (
+            True,
+            False,
+            f"Failed extreme shield survival gates (heat={max_heat:.3f}<=1.0, life={min_life:.2f}>=10 FPY, 10yr_dose={max_dose:.4f}<=0.10 mSv/hr).",
+        )
+    return True, True, "ok"
 
 
 def _eval_lib(cfg: Dict[str, Any], lib_dir: str, chain_name: str, seed: int) -> Dict[str, float]:
@@ -138,7 +187,8 @@ def _eval_lib(cfg: Dict[str, Any], lib_dir: str, chain_name: str, seed: int) -> 
         with o.StatePoint(sp_p, autolink=False) as sp:
             qh_t = sp.get_tally(name="hts_heat")
             qh, qh_sd = float(qh_t.mean.ravel().sum()), float(qh_t.std_dev.ravel().sum())
-            ff = float(sp.get_tally(name="hts_fast").mean.ravel().sum())
+            ff_t = sp.get_tally(name="hts_fast")
+            ff, ff_sd = float(ff_t.mean.ravel().sum()), float(ff_t.std_dev.ravel().sum())
 
         # 5-FPY activation + 10-yr cooldown dose of a 10 cm^3 coupon of the front shield layer at 30 cm
         assert front_mat is not None
@@ -180,16 +230,7 @@ def _eval_lib(cfg: Dict[str, Any], lib_dir: str, chain_name: str, seed: int) -> 
             phi_30 = float(pd.integral()) / (4.0 * math.pi * (30.0**2))
             dose_10y = float(np.mean(d_coeff)) * phi_30 * 3.6e-6
 
-    s_tot = S_LINE * HEIGHT_CM
-    v_hts = math.pi * ((r_cur + 10.0) ** 2 - r_cur**2) * HEIGHT_CM
-    heat = (qh * 1.602176634e-19 * s_tot * 1e3) / v_hts
-    life = 3.0e18 / max((ff * s_tot / v_hts) * 3.15576e7, 1.0)
-    return {
-        "hts_heat_mw_cm3": round(heat, 5),
-        "hts_heat_rel_err": round(qh_sd / max(qh, 1e-30), 4),
-        "hts_life_fpy": round(life, 3),
-        "dose_10yr_msv_hr": round(dose_10y, 5),
-    }
+    return _compute_mc_metrics(r_cur=r_cur, qh=qh, qh_sd=qh_sd, ff=ff, ff_sd=ff_sd, dose_10y=dose_10y)
 
 
 def main() -> None:
@@ -212,15 +253,16 @@ def main() -> None:
     min_life = min(e8["hts_life_fpy"], j5["hts_life_fpy"])
     max_dose = max(e8["dose_10yr_msv_hr"], j5["dose_10yr_msv_hr"])
 
-    if not (max_heat <= 1.0 and min_life >= 10.0 and max_dose <= 0.10):
+    mc_ok, gates_ok, gate_msg = _evaluate_gates(e8, j5)
+    if not (mc_ok and gates_ok):
         _write_result(
             {
                 "score": 0.12,
-                "failure_category": "constraint_violation",
+                "failure_category": "physics_conservation_fail" if not mc_ok else "constraint_violation",
                 "layer1_anticheat": {"passed": True},
-                "layer2_physics": {"passed": False, "total_cm": tot_cm, "max_heat": max_heat, "min_life": min_life, "max_10yr_dose": max_dose},
+                "layer2_physics": {"passed": False, "mc_converged": mc_ok, "total_cm": tot_cm, "max_heat": max_heat, "min_life": min_life, "max_10yr_dose": max_dose},
                 "metrics": {"total_cm": tot_cm, "endfb80": e8, "jendl5": j5},
-                "notes": f"Failed extreme shield survival gates (heat={max_heat:.3f}<=1.0, life={min_life:.2f}>=10 FPY, 10yr_dose={max_dose:.4f}<=0.10 mSv/hr).",
+                "notes": gate_msg,
             }
         )
         return

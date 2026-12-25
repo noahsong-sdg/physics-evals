@@ -61,6 +61,17 @@ def _validate(cfg: Dict[str, Any], all_isotopes: set[str], check_accounting_fn) 
             return False, "schema_error", f"Missing required key '{k}'", {}
     if "boP_learning_applied" not in cfg and "bop_learning_applied" not in cfg:
         return False, "schema_error", "Missing required key 'boP_learning_applied'", {}
+    allowed_all = set(req) | {"boP_learning_applied", "bop_learning_applied"}
+    extra = set(cfg.keys()) - allowed_all
+    if extra:
+        return False, "cheat_or_leakage", f"Unrecognized keys rejected: {sorted(extra)}", {}
+
+    for bk in ("purge_curtain_ar", "reflux_baffles", "load_lock_cassettes", "decoupled_effuser_finisher"):
+        if not isinstance(cfg[bk], bool):
+            return False, "schema_error", f"Key '{bk}' must be boolean", {}
+    bop_key = "boP_learning_applied" if "boP_learning_applied" in cfg else "bop_learning_applied"
+    if not isinstance(cfg[bop_key], bool):
+        return False, "schema_error", f"Key '{bop_key}' must be boolean", {}
 
     arch = str(cfg["architecture"])
     if arch not in ALLOWED_ARCH:
@@ -72,6 +83,8 @@ def _validate(cfg: Dict[str, Any], all_isotopes: set[str], check_accounting_fn) 
     isos = cfg["target_isotopes"]
     if not isinstance(isos, list) or not isos or any(str(x) not in all_isotopes for x in isos):
         return False, "constraint_violation", "target_isotopes must be a non-empty list of allowlisted isotopes", {}
+    if len(set(str(x) for x in isos)) != len(isos):
+        return False, "constraint_violation", "target_isotopes must not contain duplicates", {}
 
     num_keys = (
         "extractor_b_field_t",
@@ -92,6 +105,8 @@ def _validate(cfg: Dict[str, Any], all_isotopes: set[str], check_accounting_fn) 
         v = cfg[k]
         if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)):
             return False, "schema_error", f"Key '{k}' must be finite numeric", {}
+        if k in ("cavity_passes", "qmc_draws") and int(v) != float(v):
+            return False, "schema_error", f"Key '{k}' must be an integer", {}
 
     if not (0.0 <= float(cfg["extractor_b_field_t"]) <= 12.0):
         return False, "constraint_violation", "extractor_b_field_t outside [0, 12]"

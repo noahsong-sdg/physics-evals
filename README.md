@@ -16,11 +16,15 @@ Every task runs a **4-layer deterministic verifier** (zero LLM-as-a-judge) insid
 # 3. Run evaluations and regenerate leaderboard/REPORT.md + SVG plots
 .venv/bin/python scripts/run_eval.py --models oracle cheat starter --tasks all --out leaderboard/results.json
 
-# 4. Run native Google Gemini single-turn API evaluation (requires `uv pip install -e ".[gemini]"`)
+# 4. Run native Google Gemini evaluation (single-turn OR multi-turn agentic tool loop; requires `uv pip install -e ".[gemini]"`)
 GEMINI_API_KEY=... .venv/bin/python scripts/run_eval.py \
-  --models gemini:gemini-2.5-pro --tasks f05_v4cr4ti_coating_codesign --gemini-max-rpm 10
+  --models gemini:gemini-2.5-pro --gemini-mode agentic --gemini-max-turns 12 \
+  --tasks f05_v4cr4ti_coating_codesign --gemini-max-rpm 10
 
-# 5. Idempotent cron/automation check (skips cached (model, task_hash) pairs; silent unless SOTA/oracle changes)
+# 5. Export all 16 tasks into Harbor v1 / Kaggle Benchmarks bundles
+.venv/bin/python scripts/export_harbor.py --tasks all --out /tmp/physics_evals_harbor
+
+# 6. Idempotent cron/automation check (skips cached (model, task_hash) pairs; silent unless SOTA/oracle/cheat changes)
 .venv/bin/python scripts/check_and_alert.py --models oracle cheat --tasks all
 ```
 
@@ -30,7 +34,7 @@ Optional Inspect AI integration (when `inspect-ai` is installed via `uv pip inst
 inspect eval physics_evals/inspect_adapter.py@physics_evals_suite -T tasks=all --model google/gemini-2.5-pro
 ```
 
-See [PROPOSAL.md](PROPOSAL.md) for the Kaggle Benchmark Fund RFB proposal, audited 12-task pilot + `f03`/`f04` anti-exploit findings, and 36-task expansion roadmap, and [leaderboard/REPORT.md](leaderboard/REPORT.md) for the live 12-task cross-lab pilot scores (`f05–f08` oracle/cheat/starter verified via `verify_tasks.py` and queued for the uncontended 16-task + Gemini pilot).
+See [PROPOSAL.md](PROPOSAL.md) for the Kaggle Benchmark Fund RFB proposal, audited 12-task pilot + `f03`/`f04` anti-exploit findings, and 36-task expansion roadmap, and [leaderboard/REPORT.md](leaderboard/REPORT.md) for live scores (`16/16` `oracle`/`cheat`/`starter` baselines + `12/16` frontier pilot; uncontended 16-task + Gemini agentic sweep queued).
 
 ## Reproducible Container Images (`docker/`)
 

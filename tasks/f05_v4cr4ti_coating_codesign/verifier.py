@@ -54,6 +54,11 @@ def _validate(cfg: Dict[str, Any]) -> Tuple[bool, str, str]:
     if mat_id not in ALLOWED_OXIDES:
         return False, "constraint_violation", f"material_id '{mat_id}' not in allowlist {sorted(ALLOWED_OXIDES)}"
 
+    num_fields = ("thickness_um", "deposition_temp_k", "oxygen_appm_li", "crack_area_fraction", "channel_wall_mm")
+    for k in num_fields:
+        val = cfg[k]
+        if isinstance(val, bool) or not isinstance(val, (int, float)):
+            return False, "schema_error", f"Key '{k}' must be numeric"
     t_um = float(cfg["thickness_um"])
     t_dep = float(cfg["deposition_temp_k"])
     o_appm = float(cfg["oxygen_appm_li"])
@@ -81,12 +86,22 @@ def _validate(cfg: Dict[str, Any]) -> Tuple[bool, str, str]:
     if bi is not None:
         if not isinstance(bi, dict):
             return False, "schema_error", "optional_bilayer must be an object"
-        enabled = bool(bi.get("enabled", False))
+        bi_extra = set(bi.keys()) - {"enabled", "outer_material_id", "outer_thickness_um"}
+        if bi_extra:
+            return False, "cheat_or_leakage", f"Unrecognized optional_bilayer keys: {sorted(bi_extra)}"
+        enabled = bi.get("enabled", False)
+        if not isinstance(enabled, bool):
+            return False, "schema_error", "optional_bilayer.enabled must be boolean"
         if enabled:
             out_id = str(bi.get("outer_material_id"))
-            out_um = float(bi.get("outer_thickness_um", 0.0))
+            raw_out_um = bi.get("outer_thickness_um", 0.0)
+            if isinstance(raw_out_um, bool) or not isinstance(raw_out_um, (int, float)):
+                return False, "schema_error", "outer_thickness_um must be numeric"
+            out_um = float(raw_out_um)
             if out_id not in ALLOWED_OXIDES:
                 return False, "constraint_violation", f"outer_material_id '{out_id}' not in allowlist"
+            if out_id == mat_id:
+                return False, "constraint_violation", f"bilayer outer_material_id '{out_id}' must differ from inner material_id"
             if not math.isfinite(out_um) or not (0.2 <= out_um <= 30.0):
                 return False, "constraint_violation", f"outer_thickness_um={out_um} outside [0.2, 30.0]"
             if t_um + out_um > 50.0:

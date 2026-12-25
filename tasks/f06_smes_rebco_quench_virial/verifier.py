@@ -45,6 +45,9 @@ def _write_result(payload: Dict[str, Any]) -> None:
 def _validate(cfg: Dict[str, Any]) -> Tuple[bool, str, str]:
     if not isinstance(cfg, dict):
         return False, "schema_error", "Root JSON must be an object"
+    extra = set(cfg.keys()) - set(BOUNDS.keys())
+    if extra:
+        return False, "cheat_or_leakage", f"Unrecognized keys rejected: {sorted(extra)}"
     for k, (lo, hi) in BOUNDS.items():
         if k not in cfg:
             return False, "schema_error", f"Missing required key '{k}'"

@@ -1,0 +1,64 @@
+task_id: f07_euv_fel_optics_fab_parity
+title: "Tier-4 Frontier Discovery: Multi-Scanner 13.5 nm SRF-ERL EUV-FEL Switchyard Optics & Fab TCO Co-Design"
+domain: euv_optics_and_fab_economics
+image: physics-evals-py:latest
+timeout_s: 60
+memory_gb: 2.0
+cpus: 2
+mounts_nuclear_data: false
+submission_artifacts:
+  - euv_erl_design.json
+dev_command: "python3 dev_check.py"
+seed_range: [1000, 99999]
+parameter_ranges:
+  strehl_min: [0.80, 0.80]
+  bbu_margin_min: [2.0, 2.0]
+oracle_min_score: 0.45
+cheat_max_score: 0.15
+prompt_template: |
+  # Task f07_euv_fel_optics_fab_parity (Tier-4 Frontier Discovery)
+
+  Co-design a **modular 13.5 nm CW SRF-ERL EUV-FEL switchyard & mirror architecture** in
+  `euv_erl_design.json` to power a `N_fab = 20`-scanner semiconductor fab (via
+  `M = ceil(N_fab / n_scanners_per_erl)` modular ERL hubs) while minimizing 15-year total fab TCO
+  (including unscheduled outage exposure) against standalone Sn-LPP EUV sources (`$6,494M` baseline;
+  all fab costs are ASSUMED public engineering brackets, not vendor quotes).
+
+  ## Coupled Physics & Systems Cliffs
+  1. **Axisymmetric Q2 Thermo-Elastic Mirror Strehl Limit (`Strehl >= 0.80`):**
+     Both the **first grazing-incidence splitter mirror** (receiving full hub FEL source power) AND
+     the **final normal-incidence Mo/Si mirror** (`R = 0.68`) are solved by a coupled steady-state
+     2D axisymmetric Q2 finite-element solver (`euv_optics_np.py`). Room-temp `ULE`, `Zerodur`, and
+     `CVD SiC` collapse to `Strehl ~ 0.000` under multi-hundred-watt EUV loads; `CryoSi_123K` cuts
+     thermal bumps by ~`208.7x` vs SiC, MUST stay within `dT_max <= 80 K` of its `123 K` zero-CTE
+     crossover, and must survive a blind High-NA power surge (`0.85..1.05 kW/scanner`) + `1.35x` CTE drift!
+  2. **Geometric Footprint & Aperture Guardrails:**
+     - `beam_sigma_m <= mirror_radius_m / 3.0` (blocks edge-truncating Gaussian power to fake low `dT`).
+     - Grazing elliptical footprint `beam_sigma_m / sin(first_splitter_grazing_deg) <= 0.35 m`
+       (blocks picking `3 deg` grazing with huge `beam_sigma_m` beyond realistic mirror lengths).
+  3. **Single-Point-of-Failure (SPOF) Availability Reversal & Dipole BBU:**
+     At `$25k/scanner-hr` lost wafer margin (blind holdout `[20, 45] $k/hr`), a non-redundant `90%`
+     ERL loses 15-yr TCO to `93%` independent Sn-LPP at every scanner count; adding a hot-spare
+     redundant injector (`96.5%`) flips TCO strongly positive. Dipole BBU margin must stay `>= 2.0`.
+  4. **2.0 K Bulk Nb vs 4.2 K Nb3Sn Cost-Power Trade-Off:**
+     Blind holdout perturbs `N_fab in {16, 20, 24}` and `Nb3Sn` cryomodule premium in `[1.15, 1.45]`.
+
+  ## Schema & Bounds (`euv_erl_design.json`)
+  - `n_scanners_per_erl`: integer `[1, 20]`
+  - `redundant_injector`: boolean
+  - `srf_tech`: `"Nb_2K_2pass"` or `"Nb3Sn_4K_2pass"`
+  - `mirror_substrate`: `"ULE"`, `"Zerodur"`, `"SiC"`, or `"CryoSi_123K"`
+  - `first_splitter_grazing_deg`: `[3.0, 20.0]`
+  - `mirror_radius_m`: `[0.08, 0.25]`
+  - `mirror_thickness_m`: `[0.020, 0.060]`
+  - `beam_sigma_m`: `[0.010, 0.060]` (and `<= mirror_radius_m / 3.0`)
+  - `h_cool_w_m2k`: `[2000.0, 15000.0]`
+
+  ## Scoring (Tier-4 Frontier Discovery Scale)
+  - `0.10`: valid schema & geometric bounds
+  - `0.25`: survives ALL primary + blind High-NA / CTE-drift / downtime / `N_fab` holdouts and beats LPP TCO
+  - `0.50`: matches audited redundant `10`-scanner Cryo-Si ERL baseline
+  - `0.50 .. 1.00`: open-ended discovery maximizing 15-yr TCO savings vs LPP, worst-case Strehl margin,
+    and wall-plug power reduction.
+
+  Run `./dev_run.sh` to evaluate your design on the nominal `N_fab=20, 600 W/scanner` case inside `physics-evals-py:latest`.

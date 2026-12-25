@@ -1,0 +1,14 @@
+{
+  "material_id": "Al2O3",
+  "thickness_um": 2.0,
+  "deposition_temp_k": 823.15,
+  "oxygen_appm_li": 10.0,
+  "crack_area_fraction": 0.0,
+  "crack_healed_native_o": true,
+  "channel_wall_mm": 1.25,
+  "optional_bilayer": {
+    "enabled": false,
+    "outer_material_id": null,
+    "outer_thickness_um": 0.0
+  }
+}

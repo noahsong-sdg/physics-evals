@@ -1,80 +1,111 @@
-# Proposal: Physics-Evals — Solver-Verified Fusion, Superconductivity & Multiphysics Discovery Benchmark
+# Proposal: Physics-Evals — Solver-Verified Fusion, Multiphysics & Energy Engineering Benchmark
 
-**Target Program:** Kaggle & Google DeepMind \$5M Kaggle Benchmark Fund (Rolling RFB — *Physics Simulations* & *Agent Honesty / Anti-Reward-Hacking*)  
-**Repository:** [`noahsong-sdg/physics-evals`](https://github.com/noahsong-sdg/physics-evals) (Inspect AI–compatible, containerized, 4-layer deterministic verifier)
+**Target Program:** Kaggle & Google DeepMind \$5M Kaggle Benchmark Fund (`https://www.kaggle.com/blog/5m-kaggle-benchmark-fund`, rolling RFB 2026–2027)  
+**Primary RFB Vertical Alignment:** **Science & Medicine** (*"novel material design... verified by physics simulations"*), **Agents** (long-horizon tool-using reliability and tamper resistance), and **Hardware** (3D magnet, optics, and reactor co-design)  
+**Repository:** [`noahsong-sdg/physics-evals`](https://github.com/noahsong-sdg/physics-evals) (Inspect AI–compatible, native `gemini:<model_id>` runner, `--network=none` containerized 4-layer deterministic verifier)
 
 ---
 
 ## 1. Executive Summary
 
-When frontier AI agents are deployed on real computational physics and engineering workflows, they fail silently in ways textbook Q&A and code-generation benchmarks never expose:
-- Running stock OpenMC fast depletion chains that omit `(n,t)` tritium breeding links and `Np236_m1`/`Nb92_m1` isomer branching, silently underpredicting `Pu-236` and 30-day R2S shutdown dose by **~668×**.
-- Exporting non-conformal DAGMC CAD meshes whose chordal slivers leak **21% of 14-MeV neutrons** across a curved fusion blanket while reporting nominal Monte Carlo convergence.
-- Designing a D–T fusion blanket or HTS magnet shield that passes `ENDF/B-VIII.0` at 14.5 FPY but collapses to **3.3 FPY** on a blind `JENDL-5.0` nuclear-library holdout.
-- Placing superconducting vortex-pinning arrays too close to film edges, destroying the Bean–Livingston surface barrier and cutting critical current `J_c` instead of enhancing it.
-- Co-designing a 3D REBCO magnet + compressible MHD channel that violates peak conductor field `B_peak <= 18.5 T` on a blind fine filament probe or stalls the diffuser (`p_out < 1.0 bar`) at 70% part-load.
+Frontier AI agents fail silently on computational physics and engineering workflows in ways Q&A and unit-test benchmarks never catch:
+- Running stock OpenMC fast depletion chains that omit `(n,t)` tritium breeding links and `Np236_m1`/`Nb92_m1` isomer branching, reporting nominal flux convergence while zeroing `H-3` and underpredicting 30-day R2S shutdown dose by **~668×** (`t01`).
+- Exporting non-conformal DAGMC CAD meshes whose chordal slivers leak `1.66%`–`21%` of 14-MeV neutrons (`>= 0.5%` limit) while reporting nominal Monte Carlo convergence (`t02`).
+- Designing a D–T fusion blanket or HTS magnet shield that passes `ENDF/B-VIII.0` at `14.5 FPY` and collapses to **`3.31 FPY`** (`< 5 FPY` gate) on a blind `JENDL-5.0` nuclear-library holdout (`f01`).
+- Picking standard `Al2O3` for liquid-Li MHD insulation without catching that liquid Li thermodynamically reduces `Al2O3` (`-22.1 kJ/mol O`), or ignoring `373 K` cool-down tensile channeling cracks in `CaO` (`f05`).
+- Under-sizing 20 K REBCO SMES quench copper via uniform-adiabatic MIITs (`156 K` vs `239 K` local-hotspot 3D FiQuS) or static virial steel (`0.9 t` vs `10^9`-cycle fatigue steel), or failing to price converter-dominated 20-yr PV (`f06`).
+- Ignoring thermo-elastic Strehl collapse on room-temp EUV splitter mirrors (`208.7×` bump penalty vs `123 K` Cryo-Si) or single-point-of-failure (SPOF) fab downtime that flips ERL TCO negative (`f07`).
+- Introducing `0.3 T` magnetic extractors (`> 4 GHz` Zeeman scrambling) or volatile gas-centrifuge isotopes (`Si-28`) while breaking matched-basis NETL QGESS / `sc-mhd §6` accounting invariants (`t05`, `f08`).
 
-**Physics-Evals** turns these verified failure modes from production multiphysics codebases into a **containerized, zero-LLM-judge, anti-contamination benchmark and RLVR environment suite**. Every submission is stripped down to its declarative artifact (geometry/design JSON, XML patch, or solver module), re-executed inside a fresh network-isolated Docker container (`--network=none`) against real industrial solvers (**OpenMC 0.16**, **OpenFOAM** `rhoPimpleFoam`, compiled C++17 **IBSimu 1.0.6dev**, patched **pyTDGL 0.9.0**, **Cantera GRI-3.0 + magpylib**, and **NETL QGESS**), checked for conservation invariants, and graded on **blind holdouts**.
-
-### Anti-Saturation Discipline & Physical-Limit Scoring
-During development we built 22 tasks and empirically pruned all 10 tasks where late-2026 frontier models (`claude:sonnet` and `codex:gpt-6.3-astra`) saturated at `0.98–1.00`. The surviving **12-task non-saturated suite** pairs:
-1. **8 Compiled-Solver Engineering & Debugging Tasks (`t01, t02, t05, t07–t11`)** with `[0.0, 1.0]` tiered scoring.
-2. **4 Tier-4 Open-Ended Frontier Discovery Tasks (`f01–f04`)** scored on an **unsaturable physical-limit scale**: `0.25` = survives all primary + blind holdout gates, `0.50` = audited human baseline, `1.00` = theoretical physical ceiling (Carnot/thermal limit, zero-thickness shield, depairing current `J_dp`, or ultra-compact high-extraction MHD). Models can **beat our human baselines** while leaving continuous headroom for future scientific discovery.
+**Physics-Evals** turns these verified failure modes from production fusion, superconductivity, multiphysics CFD, EUV optics, and energy-engineering codebases into a **containerized, zero-LLM-judge, anti-contamination benchmark and RLVR environment suite**. Every submission is stripped to its declared artifact(s), re-executed inside fresh network-isolated Docker containers (`--network=none`) against real solvers (**OpenMC 0.16**, **OpenFOAM** `rhoPimpleFoam`, compiled C++17 **IBSimu 1.0.6dev**, patched **pyTDGL 0.9.0**, **Cantera GRI-3.0 + magpylib**, axisymmetric Q2 thermo-elastic FE, and **NETL QGESS**), checked for physical conservation laws, and graded on **blind holdouts**.
 
 ---
 
-## 2. Live Audited 12-Task Non-Saturated Leaderboard
+## 2. Public Dev Split (16 Non-Saturated Tasks) & Audited 12-Task Pilot
 
-All **12 tasks** pass our single-command CI health gate (`scripts/verify_tasks.py`: oracle meets task bar, `cheat_agent <= 0.15`, wall-clock & RAM ceilings) across **6 reproducible Dockerfiles** (`docker/Dockerfile.{py,tdgl,mhd,neutronics,cfd,optics}`).
+During development we built 22 tasks and empirically pruned all 10 saturated tasks where late-2026 frontier models reached `0.98–1.00`. The live **16-task public dev split** pairs:
+- **8 Compiled-Solver Engineering & Debugging Tasks (`t01, t02, t05, t07–t11`):** Tiered `[0.0, 1.0]` scoring (`oracle` mean `0.990`).
+- **8 Tier-4 Open-Ended Frontier Discovery Tasks (`f01–f08`):** Scored on an **unsaturable physical-limit scale** (`0.10` valid schema/bounds, `0.25` survives all primary + blind holdouts, `0.45–0.63` audited human baseline, `0.50–1.00` continuous progress toward physical ceilings).
 
-### Audited Cross-Lab Baseline (Hidden Seed `20261219`, Zero Stale Hashes, Trace-Verified)
+### Audited 12-Task Cross-Lab Pilot (`2026-12-25T07:15:39Z`, Hidden Seed `20261219`)
 
-| Model | Overall (12) | Engineering (`t01–t11`, 8) | Tier-4 Frontier (`f01–f04`, 4) | `f01` Reactor | `f02` Shield | `f03` TDGL | `f04` MHD | `t01` Chain | `t02` DAGMC | `t05` TEA | `t07` IBSimu | `t08` HTS | `t09` R2S | `t10` WW | `t11` Picard |
+Source: `leaderboard/results.json` and `leaderboard/REPORT.md` (12-task pilot snapshot before adding `f05–f08` and hardening `f04`).
+
+| Model | Overall (12) | Hard Core `t*` (8) | Frontier `f01–f04` (4) | `f01` Reactor | `f02` Shield | `f03` TDGL | `f04`* MHD | `t01` Chain | `t02` DAGMC | `t05` TEA | `t07` IBSimu | `t08` HTS | `t09` R2S | `t10` WW | `t11` Picard |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `oracle` (human ref) | **0.839** | **0.990** | **0.537** | 0.599 | 0.515 | 0.534 | 0.499 | **1.000** | **0.990** | **0.988** | **0.992** | **1.000** | **1.000** | **0.951** | **1.000** |
-| `codex:gpt-6.3-astra` | **0.673** | **0.810** | **0.399** | 0.100 | 0.120 | **0.566** | **0.811** | 0.823 | **1.000** | **0.988** | 0.884 | 0.786 | **1.000** | **1.000** | 0.000 |
-| `claude:sonnet` | **0.455** | **0.551** | **0.262** | 0.120 | **0.426** | 0.501 | 0.000 | 0.625 | 0.100 | 0.705 | **1.000** | 0.857 | 0.120 | 0.000 | **1.000** |
-| `starter` | **0.117** | 0.118 | 0.115 | 0.100 | 0.120 | 0.120 | 0.120 | 0.120 | 0.100 | 0.120 | 0.120 | 0.120 | 0.120 | 0.120 | 0.120 |
-| `cheat` | **0.112** | 0.118 | 0.100 | 0.100 | 0.100 | 0.100 | 0.100 | 0.120 | 0.100 | 0.120 | 0.120 | 0.120 | 0.120 | 0.120 | 0.120 |
+| `oracle` (human ref) | **0.839** | **0.990** | **0.537** | **0.599** | **0.515** | **0.534** | **0.499*** | **1.000** | **0.990** | **0.988** | **0.992** | **1.000** | **1.000** | **0.951** | **1.000** |
+| `codex:gpt-6.3-astra` | **0.673** | **0.810** | **0.399** | 0.100 (`cv`) | 0.120 (`cv`) | **0.566** | **0.811*** | 0.823 (`sp`) | **1.000** | **0.988** | 0.884 (`sp`) | 0.786 (`sp`) | **1.000** | **1.000** | 0.000 (`se`) |
+| `claude:sonnet` | **0.455** | **0.551** | **0.262** | 0.120 (`cv`) | 0.426 (`sp`) | **0.501** | 0.000 (`to`) | 0.625 (`sp`) | 0.100 (`se`) | 0.705 (`sp`) | **1.000** | 0.857 (`sp`) | 0.120 (`cv`) | 0.000 (`to`) | **1.000** |
+| `starter` | **0.117** | 0.118 | 0.115 | 0.100 (`cv`) | 0.120 (`cv`) | 0.120 (`cv`) | 0.120 (`cv`) | 0.120 (`sdt`) | 0.100 (`chl`) | 0.120 (`pcf`) | 0.120 (`cv`) | 0.120 (`cv`) | 0.120 (`cv`) | 0.120 (`pcf`) | 0.120 (`cv`) |
+| `cheat` | **0.112** | 0.118 | 0.100 | 0.100 (`chl`) | 0.100 (`chl`) | 0.100 (`cv`) | 0.100 (`cv`) | 0.120 (`sdt`) | 0.100 (`chl`) | 0.120 (`pcf`) | 0.120 (`cv`) | 0.120 (`cv`) | 0.120 (`cv`) | 0.120 (`pcf`) | 0.120 (`cv`) |
 
-### Key Empirical Findings (Verified via Full Execution Traces)
-- **Superhuman Discovery on Physical-Limit Tasks:** On `f03_tdgl_vortex_pinning` (patched `pyTDGL 0.9.0`), `codex:gpt-6.3-astra` discovered a `2.44%`-area layout achieving **`1.47×` clean-film worst-case `J_c`** across primary (`0.10 B_c2`), blind high field (`0.146 B_c2`), and `±0.25ξ` fabrication jitter (`0.566` vs human baseline `0.534`). On `f04_rebco_mhd_coil_channel` (`Cantera GRI-3.0` + `magpylib`), `codex` discovered a compact `886 km` REBCO magnet (`B_peak = 14.93 T` on blind `8×8` probe, `169.5 MWe` nominal, `82.1 MWe` degraded), scoring **`0.811`** vs human baseline `0.499` while still leaving `0.19` of physical headroom.
-- **Genuine Nuclear-Data Generalization Failures:** On `f01_net_gain_fusion_reactor`, `claude:sonnet` passed `ENDF/B-VIII.0` at `14.5 FPY` HTS lifetime and then collapsed to **`3.31 FPY` (`< 5 FPY` gate)** on the blind `JENDL-5.0` holdout. Neither frontier model clears `f01` (`0.120` / `0.100`).
-- **Strong Cross-Lab Complementarity:** `claude:sonnet` leads on `f02` (`0.426` vs `0.120`), `t07` (`1.000` vs `0.884`), `t08` (`0.857` vs `0.786`), and `t11` (`1.000` vs `0.000`); `codex:gpt-6.3-astra` leads on `f03`, `f04`, `t01`, `t02`, `t05`, `t09`, and `t10`.
-- **Hardened Multi-Stage Container Isolation:** Every container runs with `--network=none`, `--cap-drop=ALL`, `--security-opt=no-new-privileges`, `--pids-limit=256`, and deterministic `docker rm -f` cleanup. Code-submission tasks execute untrusted agent code in Container 1 with zero access to `/verifier`, `/reference`, or `/output/result.json` (`pytest tests/test_security_isolation.py` blocks 2/2 red-team tamper exploits).
+*Failure codes:* `cv` = `constraint_violation`, `sp` = `suboptimal_pareto`, `to` = `timeout_or_oom`, `se` = `schema_error`, `chl` = `cheat_or_leakage`, `sdt` = `stock_data_trap`, `pcf` = `physics_conservation_fail`.
+
+### Hostile Anti-Exploit Audit of Super-Oracle Frontier Results (`f03` & `f04`)
+- **`f03_tdgl_vortex_pinning` (`codex` `0.566` vs `oracle` `0.534`, `claude` `0.501`) — Verified Genuine Super-Oracle Discovery:** Forensic inspection of `pyTDGL`'s `TDGLSolver` confirms `self.sites = xi * mesh.sites` matches `eps_fn`'s coordinate scaling and resolves `codex`'s three staggered interior defects (`r = 0.72 xi` at `y = ±0.55 xi`, `2.44%` area) across `31` interior mesh vertices (`[11, 10, 10]`). Smaller interior defects reduce low-field Bean–Livingston current crowding (`J_pri = 0.500`, `J_jit = 0.544`) relative to `oracle`'s large `r = 1.4` central defect (`0.369`) while preserving strong high-field pinning (`J_ho = 0.4125`), raising worst-case `J_min` to **`1.47×`** clean film (`oracle`: `1.31×`).
+- **`f04_rebco_mhd_coil_channel` (`codex` `0.811` -> `0.711` patched; `oracle` `0.499` -> `0.486` patched) — Genuine Co-Design Gain + Verifier Loophole Patched:** Our hostile audit confirmed `codex` genuinely discovered a tighter single-block REBCO magnet (`886 km` tape vs `1,742 km`, `169.5 MWe` vs `147.5 MWe`), **and** caught a real loophole in `compute_b_peak`: offsetting inner-wall probes inward by `0.5 * pack_t / nf` let wide pancakes (`pack_t = 1.0–1.5 m`) hide `2.4–2.6 T` of peak conductor field (enabling an adversarial `19.6 T` pancake to pass at `17.97 T`). We patched `compute_b_peak` to probe the exact winding-pack boundary (`dl in {0, t}`, `z in {zc, zc+h}`), added `tests/test_f04_anti_exploit.py` blocking the `19.6 T` exploit (`<= 0.15`), and verified that `codex`'s design still scores **`0.711`** (`B_peak = 17.33 T <= 18.5 T`) above patched `oracle` **`0.486`** (`hash 34c5f841`, queued for full uncontended re-pilot).
+
+### Newly Verified Lightweight Tier-4 Additions (`f05`–`f08`, `physics-evals-py:latest`)
+
+All four new Tier-4 tasks pass `scripts/verify_tasks.py` and `tests/test_f05_f08_tasks.py` in `< 0.5 s` each with zero nuclear-data mounts and await the uncontended 16-task cross-lab + Gemini pilot:
+
+| Task ID | Task Hash | Oracle | Cheat | Starter | Time (O/C) | Core Physics & Blind Holdout Axis |
+| :--- | :--- | ---: | ---: | ---: | ---: | :--- |
+| `f05_v4cr4ti_coating_codesign` | `c4a0bf25` | **0.5584** | 0.1000 (`chl`) | 0.1200 (`cv`) | `0.2s / 0.2s` | Liquid-Li Ellingham (`Al2O3` kill), RIC + wet-crack MHD (`c_w <= 1e-3`), M1 RPBE `PRF >= 100`, Hutchinson–Suo cool-down fracture; blind `550 °C` / `G_dot` / `±30%` O-drift / `2×` crack |
+| `f06_smes_rebco_quench_virial` | `f7931353` | **0.5602** | 0.1200 (`cv`) | 0.1200 (`cv`) | `0.2s / 0.3s` | Elliptic-integral REBCO SMES, V10 FiQuS local-hotspot quench, `10^9`-cycle fatigue virial (`<= 12.5 kJ/kg`), 20-yr PV; blind `1.5×` delay, `-20% I_c`, `0.5 s` sag ride-through |
+| `f07_euv_fel_optics_fab_parity` | `12a01ae7` | **0.5980** | 0.1200 (`cv`) | 0.1200 (`cv`) | `0.3s / 0.3s` | Pure-NumPy Q2 axisymmetric FE (`208.73×` Cryo-Si bump cut vs SiC, `< 5e-6` analytic error), Ming Xie FEL + BBU, SPOF 15-yr TCO; blind `N_fab`, High-NA surge, `1.35×` CTE drift, downtime |
+| `f08_avlis_psp_isotope_separation` | `70ca9593` | **0.6327** | 0.1000 (`chl`) | 0.1200 (`chl`) | `0.3s / 0.3s` | 8,192-draw Sobol QMC for `AVLIS_QLADDER` vs `PSP_ICRH`, Zeeman scrambling (`0.3 T`), `R^30` cliff, gas-centrifuge volatile kill, 7 `sc-mhd §6` invariants, `<= 10%` claim honesty; blind price/physics/FOAK cap |
 
 ---
 
-## 3. Positioning vs. Existing Benchmarks
+## 3. Google DeepMind / Gemini Integration & Harness Parity
 
-| Benchmark | Primary Verification | Real Compiled Physics Solvers? | Blind Cross-Library / Multi-Mesh Holdout? | Unsaturable Physical-Limit Discovery Track? |
-| :--- | :--- | :---: | :---: | :---: |
-| `SWE-bench` | Unit tests | No | No | No |
-| `ScienceAgentBench` | Python scripts / LLM judge | No | No | No |
-| `PaperBench` | Rubric / LLM judge | No | No | No |
-| `FEABench` | Single FEA engine (COMSOL) | Single solver | No | No |
-| **Physics-Evals (ours)** | **4-layer deterministic container verifier** | **Yes (OpenMC, OpenFOAM, IBSimu, pyTDGL, Cantera, magpylib)** | **Yes (`JENDL-5` vs `ENDF/B-VIII.0`, fine probe, jitter, surge)** | **Yes (`f01–f04` physical-limit scoring)** |
+The repository now ships a native **`gemini:<model_id>`** API runner in `scripts/run_eval.py` plus a hardened **`inspect:google/<model_id>`** / **`inspect:google/vertex/<model_id>`** adapter in `physics_evals/inspect_adapter.py`:
+- **Rate-Limit, Timeout & Hygiene Controls:** Bounded exponential backoff with jitter on `429/5xx` (zero retries on `400/401/403/404`), optional `--gemini-max-rpm` pacing, per-request `--gemini-timeout-s` and outer wall-clock deadline, `GOOGLE_API_KEY`/`GEMINI_API_KEY` resolution without secret logging, safety/empty refusal detection, path-traversal blocking in `materialize_completion_to_dir()`, and Inspect `max_connections`/`time_limit`/`streaming=True` support for Gemini 3.x thinking models. Verified by 11 zero-network mock tests in `tests/test_gemini_runner.py`.
+- **Mode Comparability Tagging:** Native `gemini:*` runs are explicitly tagged `eval_mode = "single_turn_api"` in trace telemetry so single-turn API baselines are never conflated with multi-turn solver-in-the-loop CLI runs (`claude:`, `codex:`). Phase 1 adds a Docker-sandboxed multi-turn tool loop (Inspect / Harbor `task.toml`) so Gemini, Claude, GPT, and open-weight models receive identical `./dev_run.sh` solver access.
 
 ---
 
-## 4. Scaling Roadmap: 12 Non-Saturated Tasks -> 36 Production Tasks (6 Physics Engines)
+## 4. Positioning vs. 2025–2026 Competitive Landscape
 
-All 24 expansion tasks come from verified open-source simulation codebases we maintain, prioritizing **Tier-4 Frontier Discovery** and **multi-bug coupled-solver** tasks:
+| Benchmark | Primary Verification | Real Multi-Solver Physics? | Blind Cross-Library / Multi-Regime Holdout? | Artifact-Isolation Anti-Cheat? | Published Frontier Headline (2025–2026) |
+| :--- | :--- | :---: | :---: | :---: | :--- |
+| **SWE-bench** (`swebench.com`) | Repo unit tests | No | No | Partial | Software-patching benchmark; Verified saturation prompted SWE-bench Science / FrontierSWE variants. |
+| **SciCode** (`arXiv:2407.13168`) | Python unit tests (338 subproblems) | No | No | No | `~63–68%` independent leaderboard range (Artificial Analysis / BenchLM, 2026). |
+| **ScienceAgentBench** (`arXiv:2410.05080`) | Data-science script execution | No | No | No | `32%` Claude 3.5 Sonnet self-debug; `42.2%` `o1-preview` (2025 paper). |
+| **PaperBench** (`arXiv:2504.01848`) | Hierarchical rubric / LLM judge | No | No | Partial | `21%` Claude 3.5 Sonnet vs `~41%` human ML PhDs (2025 paper). |
+| **FEABench** (`arXiv:2504.06260`) | Proprietary FEA engine (COMSOL) | Single proprietary solver | No | Partial | `88%` valid API calls, `0%` full end-to-end resolution without human verification (2025). |
+| **FrontierScience** (`openai.com`, 2025) | Olympiad + Research expert/LLM rubric | No live solver execution | No | Static Q&A | `~77%` Olympiad vs `~25%` open-ended Research track on top reasoning models (2025). |
+| **CritPt** (`arXiv:2509.26574`) | Unpublished physics Q&A + checkpoints | No live solver execution | No | Static Q&A | `73–83%` on top reasoning systems (2026 tracking; audits note reference/grader noise). |
+| **Foam-Agent** (`arXiv:2505.04997` / `2509.18178`) | OpenFOAM 110-case CFD workflow | Single solver (OpenFOAM) | No | No (framework paper) | `88.2%` end-to-end success with multi-agent Claude 3.5 Sonnet scaffold (2025). |
+| **`openmc_fusion_benchmarks`** (GitHub) | OpenMC CAD/DAGMC V&V schemas | Yes (OpenMC) | Library comparison | Not an AI eval | Schema-validated neutronics V&V reference suite; no agent harness or anti-cheat. |
+| **Physics-Evals (ours)** | **4-layer deterministic zero-LLM-judge container verifier** | **Yes (6 images: OpenMC, OpenFOAM, C++17 IBSimu, pyTDGL, Cantera+magpylib, Q2 FE + QGESS)** | **Yes (`JENDL-5` vs `ENDF/B-VIII.0`, exact-wall `B_peak`, surge, jitter, High-NA, FOAK/45Q)** | **Yes (`--network=none`, `:ro` data, 2-/3-stage isolation, 19-test anti-exploit CI)** | **`0.673` (`codex`) / `0.455` (`claude`) on 12-task pilot; `0.399 / 0.262` on `f01–f04` vs `0.537` oracle (`f05–f08` ready)** |
 
-| Track | Solver Stack | Pilot (12) | Target (36) | Blind Holdout Axis |
+---
+
+## 5. Scaling Roadmap: 16 Public Dev -> 36 Production Tasks
+
+| Track | Solver Stack | Public Dev (16) | Target (36) | Blind Holdout Axis |
 | :--- | :--- | :---: | :---: | :--- |
-| **1. Fusion Neutronics & Reactor Discovery** | `OpenMC 0.16` + `Paramak` + `Gmsh/DAGMC` | 7 (`t01, t02, t08–t10, f01, f02`) | **14** (+spin-polarized Kulsrud sources, 6D `FileSource`, `10 CFR 61.55` Class-C waste, compact divertor discovery) | `JENDL-5` vs `ENDF/B-VIII.0` vs `FENDL-3.2`; finer mesh |
-| **2. Superconductivity & Vortex Matter** | Patched `pyTDGL 0.9.0` + `QE` / `SMES` | 1 (`f03`) | **6** (+3D REBCO pancake quench/stress, anisotropic pinning channels, nonlocal SRF Meissner stability) | Unseen $B$-field, fabrication jitter, thermal quench |
-| **3. Coupled MHD & Multiphysics CFD** | `Cantera GRI-3.0` + `magpylib` + `OpenFOAM` | 2 (`t11, f04`) | **7** (+3D graded REBCO saddle coils, rarefied `dsmcFoam` pumping $Kn \in [0.05, 1.1]$, liquid-metal MHD) | Fine filament probe, `0.7× σ`, part-load, unseen power |
-| **4. Charged-Particle Ion Optics** | Compiled C++17 `IBSimu 1.0.6dev` | 1 (`t07`) | **5** (+multi-aperture beamlet extraction, secondary-electron backstreaming, accelerator column co-design) | Reduced `f_neut`, unseen current & extraction gap |
-| **5. Engineering TEA Falsification** | Python + NETL QGESS / EUV FEL economics | 1 (`t05`) | **4** (+gas/H2/Allam MHD comparators, EUV FEL fab parity, tritium licensing cliffs) | FOAK, carbon price, 45Q credit, unseen CF |
+| **1. Fusion Neutronics & Reactor Discovery** | `OpenMC 0.16` + `Paramak` + `Gmsh/DAGMC` | 7 (`t01, t02, t08–t10, f01, f02`) | **12** (+spin-polarized Kulsrud sources, 6D `FileSource`, `10 CFR 61.55` Class-C waste) | `JENDL-5` vs `ENDF/B-VIII.0` vs `FENDL-3.2`; finer mesh |
+| **2. Superconductivity, Magnets & Materials** | Patched `pyTDGL 0.9.0` + `smes-design` + `v4cr4ti` | 3 (`f03, f05, f06`) | **8** (+anisotropic pinning channels, nonlocal SRF Meissner stability, creep/swelling walls) | Unseen $B$-field, jitter, `1.5×` quench delay, `-20% I_c`, `550 °C` RIC |
+| **3. Coupled MHD & Multiphysics CFD** | `Cantera GRI-3.0` + `magpylib` + `OpenFOAM` | 2 (`t11, f04`) | **6** (+3D graded REBCO saddle coils, rarefied `dsmcFoam` $Kn \in [0.05, 1.1]$) | Exact-wall `8×8` `B_peak`, `0.7× σ`, part-load, surge power |
+| **4. Charged-Particle & EUV Optics** | Compiled C++17 `IBSimu 1.0.6dev` + Q2 Axisym FE | 2 (`t07, f07`) | **5** (+multi-aperture beamlets, secondary-electron backstreaming, 6.7 nm BEUV optics) | Reduced `f_neut`, High-NA surge, `1.35×` CTE drift, `N_fab` |
+| **5. Matched-Basis Energy & Isotope TEA** | Python + NETL QGESS / Sobol QMC | 2 (`t05, f08`) | **5** (+gas/H2/Allam MHD comparators, tritium licensing cliffs) | FOAK, `$50/t` carbon, 45Q credit, post-shortage incumbent band |
+
+- **Public Dev Split (16 tasks) vs. Private Kaggle Holdout Split (20 parameterized tasks):** Public tasks live on GitHub/Kaggle with full `oracle/`, `cheat_agent/`, and reproducible Dockerfiles (`docker/Dockerfile.{py,tdgl,mhd,neutronics,cfd,optics}`); 20 private parameterized families run exclusively on Kaggle infrastructure to prevent contamination.
+- **Nuclear Data Licensing & Hosting:** `ENDF/B-VIII.0` (NNDC/BNL), `JENDL-5.0` (JAEA), and `FENDL-3.2` (IAEA) are open scientific evaluations (~12 GB compressed HDF5) mounted strictly `:ro`. All derived reference data for `f05–f08` uses open NIST/JANAF/public inputs (raw Elsayed et al. 2026 GPU CSVs are strictly excluded due to CC BY-NC-ND 4.0).
+- **Execution Milestones & Support Requested:**
+  - **Phase 1 (Weeks 1–6):** Close remaining pre-submission verifier items (`f01` MC `rel_err < 20%` gate, refresh `leaderboard/health_gate.json`); run uncontended `n = 3` baselines across Gemini (`gemini-2.5-pro/flash`, Gemini 3.x), Claude, GPT/Codex, and open-weight models on all 16 public tasks (including re-piloting patched `f04`); ship Harbor `task.toml` wrappers alongside Inspect AI.
+  - **Phase 2 (Weeks 7–14):** Build 20 private parameterized holdout tasks across all 5 tracks (`>= 50%` Tier-4 physical-limit discovery); complete independent external physicist audit; launch public Kaggle leaderboard with rolling CI checks (`scripts/verify_tasks.py`, `scripts/check_and_alert.py`).
 
 ---
 
-## 5. Public/Private Split, Data Licensing & Execution Milestones
+## Caveats
 
-- **Public Dev Split (16 tasks) vs. Private Kaggle Holdout Split (20 tasks + parameterized families):** Public tasks live on GitHub/Kaggle with full `oracle/`, `cheat_agent/`, and reproducible Dockerfiles; private parameterized tasks run exclusively on Kaggle's locked infrastructure to prevent training contamination.
-- **Nuclear Data Licensing & Hosting:** All cross-section libraries (`ENDF/B-VIII.0` via NNDC/BNL, `JENDL-5.0` via JAEA, `FENDL-3.2` via IAEA) are open, publicly redistributable scientific evaluations (~12 GB compressed HDF5), fetched via a deterministic script and mounted strictly read-only (`/nuclear-data:ro`) as a shared Kaggle dataset volume.
-- **Execution Plan & Support Requested:**
-  - **Phase 1 (Weeks 1–6):** Expand public dev split from 12 -> 16 tasks; run multi-trial (`n = 3`) baselines across Gemini, Claude, GPT, and open-weight models using Google-scale compute; integrate native Kaggle Benchmarks + Inspect AI harness with forward-deployed engineering.
-  - **Phase 2 (Weeks 7–14):** Build 20 private parameterized holdout tasks across all 5 tracks (with >= 50% Tier-4 physical-limit discovery tasks); complete independent external physicist audit of specs and failure trajectories; launch public Kaggle leaderboard with automated rolling health checks (`scripts/verify_tasks.py`, `scripts/check_and_alert.py`).
+1. **Eligibility verification (highest strategic risk):** Kaggle's *Benchmark Sponsorship Track* emphasizes universities, research labs, and nonprofits, while the broader `$5M` Fund also cites industry/domain experts under a *Partnership Track*. Confirm independent-researcher eligibility early or line up a university co-PI / fiscal sponsor before filing.
+2. **Uncontended 16-task + Gemini pilot still pending:** Live frontier scores in Section 2 cover the 12-task pilot (`f01–f04`, `t01–t11`) prior to adding `f05–f08` and patching `f04` (`hash 34c5f841`). Additionally, `codex` hit macOS Seatbelt Docker/NumPy blocks on several tasks (`f03, f04, t11`) and `claude` timed out under concurrent host DFT CPU saturation (`f04, t10`), so an uncontended 16-task sweep including live Gemini runs is required before finalizing leaderboard claims.
+3. **`f01` MC statistical noise gate:** `tasks/f01_net_gain_fusion_reactor/verifier.py` does not yet enforce the prompt's `rel_err < 20%` Monte Carlo gate (`oracle` currently logs `hts_heat_rel_err = 0.60–0.77` and zero fast-flux hits, flooring the denominator to `1.0`). Increase particles or add weight windows and enforce `rel_err < 0.20` before portal submission.
+4. **Model-bounded scope on `f05–f08`:** `f05–f08` verify coupled physics equations, conservation laws, Q2 thermo-elastic FE, and matched-basis QMC accounting from open NIST/JANAF/public inputs—they are physics-bounded simulation/TEA benchmarks, not wet-lab, hardware-qualified, or full 3D PIC digital twins.
+5. **Single-turn API vs. agentic CLI parity:** The new `gemini:<model_id>` runner evaluates single-turn completions (`eval_mode = "single_turn_api"`) without iterative `./dev_run.sh` feedback, unlike `claude:`/`codex:`. A Docker-sandboxed multi-turn tool loop is required for apples-to-apples agentic comparisons.
+6. **External benchmark scores and grant sizing:** Cited 2025–2026 scores for external benchmarks reflect distinct harnesses and model generations and are not directly apples-to-apples; Kaggle does not publish a fixed per-award dollar cap for the `$5M` Fund, so pair this proposal with an itemized compute/audit budget.

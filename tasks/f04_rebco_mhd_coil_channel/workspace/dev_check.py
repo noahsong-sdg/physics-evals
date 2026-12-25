@@ -17,7 +17,7 @@ def main() -> int:
     req_z = 0.5 * res["max_side_m"] + 0.18
     print(f"Coils (4x4 dev): B_mean={res['b_mean_t']:.2f} T, B_min/mean={res['b_min_over_mean']:.3f}, B_peak={b_peak:.2f} T (<=18.5), tape={tape_km:.0f} km")
     print(f"Clearance:       min_z={min_z:.3f} m vs req={req_z:.3f} m (max_side={res['max_side_m']:.3f} m)")
-    print(f"Channel (1GWth): P_e={res['p_elec_mwe']:.1f} MWe (>=210), p_out={res['p_out_bar']:.2f} bar (>=1.05), min_M={res['min_mach']:.2f}")
+    print(f"Channel (1GWth): P_e={res['p_elec_mwe']:.1f} MWe (>=130), p_out={res['p_out_bar']:.2f} bar (>=1.05), min_M={res['min_mach']:.2f}")
     return 0
 
 

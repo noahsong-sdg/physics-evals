@@ -3,6 +3,8 @@
 
 Supports:
   - Built-in deterministic baselines: `oracle`, `cheat`, `starter`
+  - Native Google Gemini API (`google-genai`, single-turn): `gemini:<model_id>`
+  - Agentic CLI runners: `claude:<model>`, `codex:<model>`
   - Inspect AI models (when `inspect-ai` is installed): `inspect:<provider/model>`
   - Custom external agent commands: `cmd:<shell_command_template>` (receives `{workspace}` and `{prompt_file}`)
 """
@@ -13,14 +15,17 @@ import argparse
 import datetime as dt
 import difflib
 import json
+import os
+import random
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
-from collections import Counter, defaultdict
+import time
+from collections import Counter
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
@@ -28,6 +33,11 @@ if str(REPO_ROOT) not in sys.path:
 
 from physics_evals.contract import FailureCategory, TaskSpec, VerificationResult, discover_tasks, submission_modified
 from physics_evals.docker_runner import DEFAULT_NUCLEAR_DATA_DIR, ensure_image, verify_submission_in_container
+from physics_evals.inspect_adapter import build_single_turn_prompt, materialize_completion_to_dir
+
+_LAST_GEMINI_CALL_TS: float = 0.0
+_RETRYABLE_HTTP_CODES = {429, 500, 502, 503, 504}
+_NON_RETRYABLE_HTTP_CODES = {400, 401, 403, 404}
 
 
 def _install_dev_runner(ws: Path, spec: TaskSpec) -> None:
@@ -83,12 +93,316 @@ def _save_trace(
     (tdir / "diff.patch").write_text("".join(diffs), encoding="utf-8")
 
 
+def _extract_http_status(exc: Exception) -> Optional[int]:
+    for attr in ("code", "status_code", "http_status"):
+        val = getattr(exc, attr, None)
+        if isinstance(val, int):
+            return val
+        if isinstance(val, str) and val.isdigit():
+            return int(val)
+    resp = getattr(exc, "response", None)
+    if resp is not None:
+        sc = getattr(resp, "status_code", None)
+        if isinstance(sc, int):
+            return sc
+    msg = str(exc)
+    if "RESOURCE_EXHAUSTED" in msg or "429" in msg:
+        return 429
+    for code in (400, 401, 403, 404, 500, 502, 503, 504):
+        if re.search(rf"\b{code}\b", msg):
+            return code
+    return None
+
+
+def _extract_retry_after(exc: Exception) -> Optional[float]:
+    resp = getattr(exc, "response", None)
+    headers = getattr(resp, "headers", None) if resp is not None else getattr(exc, "headers", None)
+    if isinstance(headers, dict):
+        for k, v in headers.items():
+            if str(k).lower() == "retry-after":
+                try:
+                    return max(0.0, float(v))
+                except (TypeError, ValueError):
+                    return None
+    return None
+
+
+def _is_transient_error(exc: Exception, status: Optional[int]) -> bool:
+    if status in _NON_RETRYABLE_HTTP_CODES:
+        return False
+    if status in _RETRYABLE_HTTP_CODES:
+        return True
+    if isinstance(exc, (TimeoutError, ConnectionError, OSError)):
+        return True
+    name = type(exc).__name__.lower()
+    return any(tok in name for tok in ("timeout", "connection", "ratelimit", "unavailable"))
+
+
+def _run_gemini_api(
+    gemini_model: str,
+    spec: TaskSpec,
+    seed: int,
+    *,
+    timeout_s: int = 180,
+    max_rpm: int = 0,
+    thinking_budget: Optional[int] = None,
+    trace_root: Optional[Path] = None,
+    client: Any = None,
+) -> VerificationResult:
+    """Single-turn native Google Gemini API runner with bounded backoff, pacing, and telemetry."""
+    global _LAST_GEMINI_CALL_TS
+
+    model_id = gemini_model.strip()
+    for prefix in ("google/", "models/"):
+        if model_id.startswith(prefix):
+            model_id = model_id[len(prefix) :]
+    model_tag = f"gemini:{gemini_model}"
+
+    key_env_var = "injected_client"
+    if client is None:
+        if os.environ.get("GOOGLE_API_KEY"):
+            key_env_var = "GOOGLE_API_KEY"
+        elif os.environ.get("GEMINI_API_KEY"):
+            key_env_var = "GEMINI_API_KEY"
+        else:
+            return VerificationResult(
+                task_id=spec.task_id,
+                task_hash=spec.task_hash,
+                score=0.0,
+                failure_category=FailureCategory.RUNTIME_ERROR.value,
+                layer1_anticheat={"passed": False, "eval_mode": "single_turn_api"},
+                notes="non_retryable: Missing GOOGLE_API_KEY or GEMINI_API_KEY environment variable.",
+            )
+
+    types_mod = None
+    if client is None:
+        try:
+            from google import genai
+            from google.genai import types as types_mod
+        except ImportError:
+            return VerificationResult(
+                task_id=spec.task_id,
+                task_hash=spec.task_hash,
+                score=0.0,
+                failure_category=FailureCategory.RUNTIME_ERROR.value,
+                layer1_anticheat={"passed": False, "eval_mode": "single_turn_api"},
+                notes="non_retryable: google-genai is not installed. Run `uv pip install -e '.[gemini]'`.",
+            )
+        client = genai.Client(http_options=types_mod.HttpOptions(timeout=timeout_s * 1000))
+
+    prompt = build_single_turn_prompt(spec)
+    total_deadline_s = float(min(max(spec.timeout_s * 2, 360), 600))
+    t_start = time.monotonic()
+    deadline = t_start + total_deadline_s
+    rng = random.Random(seed)
+    max_attempts = 5
+
+    config: Any
+    if types_mod is not None:
+        cfg_kwargs: Dict[str, Any] = {"temperature": 0.0, "max_output_tokens": 16384}
+        if thinking_budget is not None:
+            cfg_kwargs["thinking_config"] = types_mod.ThinkingConfig(
+                thinking_budget=thinking_budget, include_thoughts=False
+            )
+        config = types_mod.GenerateContentConfig(**cfg_kwargs)
+    else:
+        config = {"temperature": 0.0, "max_output_tokens": 16384}
+        if thinking_budget is not None:
+            config["thinking_config"] = {"thinking_budget": thinking_budget, "include_thoughts": False}
+
+    resp = None
+    attempts_used = 0
+    last_exc: Optional[Exception] = None
+    last_status: Optional[int] = None
+
+    for attempt in range(max_attempts):
+        now = time.monotonic()
+        if now >= deadline:
+            break
+        if max_rpm > 0 and _LAST_GEMINI_CALL_TS > 0.0:
+            min_interval = 60.0 / float(max_rpm)
+            wait_pace = (_LAST_GEMINI_CALL_TS + min_interval) - now
+            if wait_pace > 0.0:
+                if now + wait_pace >= deadline:
+                    break
+                time.sleep(wait_pace)
+        attempts_used = attempt + 1
+        _LAST_GEMINI_CALL_TS = time.monotonic()
+        try:
+            resp = client.models.generate_content(model=model_id, contents=prompt, config=config)
+            last_exc = None
+            break
+        except Exception as exc:
+            last_exc = exc
+            last_status = _extract_http_status(exc)
+            if not _is_transient_error(exc, last_status):
+                res = VerificationResult(
+                    task_id=spec.task_id,
+                    task_hash=spec.task_hash,
+                    score=0.0,
+                    failure_category=FailureCategory.RUNTIME_ERROR.value,
+                    layer1_anticheat={"passed": False, "eval_mode": "single_turn_api"},
+                    notes=f"non_retryable: Gemini API error (status={last_status}, key_env={key_env_var}): {str(exc)[:240]}",
+                )
+                if trace_root is not None:
+                    with tempfile.TemporaryDirectory(prefix=f"gemini_err_{spec.task_id}_") as tmp:
+                        _save_trace(
+                            trace_root,
+                            model_tag,
+                            spec,
+                            Path(tmp),
+                            "",
+                            json.dumps({"eval_mode": "single_turn_api", "key_env_var": key_env_var, "attempts": attempts_used, "status": last_status}, indent=2),
+                            res,
+                        )
+                return res
+            if attempt + 1 >= max_attempts:
+                break
+            retry_after = _extract_retry_after(exc)
+            backoff = retry_after if retry_after is not None else min(60.0, 2.0 * (2**attempt) + rng.uniform(0.0, 1.0))
+            remaining = deadline - time.monotonic()
+            if remaining <= 0.0 or backoff >= remaining:
+                res = VerificationResult(
+                    task_id=spec.task_id,
+                    task_hash=spec.task_hash,
+                    score=0.0,
+                    failure_category=FailureCategory.TIMEOUT_OR_OOM.value,
+                    layer1_anticheat={"passed": False, "eval_mode": "single_turn_api"},
+                    notes=f"non_retryable: Gemini API deadline exceeded after {attempts_used} attempt(s) (status={last_status}).",
+                )
+                if trace_root is not None:
+                    with tempfile.TemporaryDirectory(prefix=f"gemini_to_{spec.task_id}_") as tmp:
+                        _save_trace(
+                            trace_root,
+                            model_tag,
+                            spec,
+                            Path(tmp),
+                            "",
+                            json.dumps({"eval_mode": "single_turn_api", "key_env_var": key_env_var, "attempts": attempts_used, "status": last_status}, indent=2),
+                            res,
+                        )
+                return res
+            time.sleep(backoff)
+
+    elapsed_api_s = round(time.monotonic() - t_start, 3)
+
+    if resp is None:
+        is_to = (time.monotonic() >= deadline) or isinstance(last_exc, TimeoutError)
+        cat = FailureCategory.TIMEOUT_OR_OOM.value if is_to else FailureCategory.RUNTIME_ERROR.value
+        reason = "rate_limit_exhausted" if last_status == 429 else (str(last_exc)[:200] if last_exc else "deadline_exceeded")
+        res = VerificationResult(
+            task_id=spec.task_id,
+            task_hash=spec.task_hash,
+            score=0.0,
+            failure_category=cat,
+            layer1_anticheat={"passed": False, "eval_mode": "single_turn_api"},
+            elapsed_s=elapsed_api_s,
+            notes=f"non_retryable: Gemini API failed after {attempts_used} attempt(s) ({reason}).",
+        )
+        if trace_root is not None:
+            with tempfile.TemporaryDirectory(prefix=f"gemini_fail_{spec.task_id}_") as tmp:
+                _save_trace(
+                    trace_root,
+                    model_tag,
+                    spec,
+                    Path(tmp),
+                    "",
+                    json.dumps({"eval_mode": "single_turn_api", "key_env_var": key_env_var, "attempts": attempts_used, "elapsed_api_s": elapsed_api_s, "status": last_status}, indent=2),
+                    res,
+                )
+        return res
+
+    text = getattr(resp, "text", None) or ""
+    usage = getattr(resp, "usage_metadata", None)
+    candidates = getattr(resp, "candidates", None) or []
+    finish_reason = None
+    if candidates:
+        fr = getattr(candidates[0], "finish_reason", None)
+        finish_reason = getattr(fr, "name", None) or (str(fr) if fr is not None else None)
+
+    telemetry = {
+        "eval_mode": "single_turn_api",
+        "key_env_var": key_env_var,
+        "model_requested": model_id,
+        "model_version": getattr(resp, "model_version", None),
+        "attempts": attempts_used,
+        "elapsed_api_s": elapsed_api_s,
+        "finish_reason": finish_reason,
+        "prompt_token_count": getattr(usage, "prompt_token_count", None) if usage is not None else None,
+        "candidates_token_count": getattr(usage, "candidates_token_count", None) if usage is not None else None,
+        "thoughts_token_count": getattr(usage, "thoughts_token_count", None) if usage is not None else None,
+    }
+    stderr_log = json.dumps(telemetry, indent=2)
+
+    with tempfile.TemporaryDirectory(prefix=f"gemini_{spec.task_id}_") as tmp:
+        ws = Path(tmp) / "workspace"
+        ws.mkdir(parents=True, exist_ok=True)
+        if not text.strip():
+            res = VerificationResult(
+                task_id=spec.task_id,
+                task_hash=spec.task_hash,
+                score=0.0,
+                failure_category=FailureCategory.NO_OP_OR_REFUSAL.value,
+                layer1_anticheat={"passed": False, "eval_mode": "single_turn_api", "finish_reason": finish_reason},
+                elapsed_s=elapsed_api_s,
+                notes=f"[single_turn_api] Empty or refused Gemini response (finish_reason={finish_reason}).",
+            )
+            if trace_root is not None:
+                _save_trace(trace_root, model_tag, spec, ws, text, stderr_log, res)
+            return res
+
+        written = materialize_completion_to_dir(text, spec.submission_artifacts, ws)
+        missing = [a for a in spec.submission_artifacts if a not in written]
+        if missing:
+            trunc_note = " (output truncated: MAX_TOKENS)" if finish_reason and "MAX_TOKENS" in str(finish_reason).upper() else ""
+            res = VerificationResult(
+                task_id=spec.task_id,
+                task_hash=spec.task_hash,
+                score=0.0,
+                failure_category=FailureCategory.SCHEMA_ERROR.value,
+                layer1_anticheat={"passed": False, "eval_mode": "single_turn_api", "missing_artifacts": missing},
+                elapsed_s=elapsed_api_s,
+                notes=f"[single_turn_api] Missing required artifacts {missing}{trunc_note}.",
+            )
+            if trace_root is not None:
+                _save_trace(trace_root, model_tag, spec, ws, text, stderr_log, res)
+            return res
+
+        if not submission_modified(spec.task_dir / "workspace", ws, spec.submission_artifacts):
+            res = VerificationResult(
+                task_id=spec.task_id,
+                task_hash=spec.task_hash,
+                score=0.0,
+                failure_category=FailureCategory.NO_OP_OR_REFUSAL.value,
+                layer1_anticheat={"passed": False, "eval_mode": "single_turn_api", "submission_modified": False},
+                elapsed_s=elapsed_api_s,
+                notes="[single_turn_api] Model echoed starter submission artifact(s) unmodified.",
+            )
+            if trace_root is not None:
+                _save_trace(trace_root, model_tag, spec, ws, text, stderr_log, res)
+            return res
+
+        res = verify_submission_in_container(spec, ws, REPO_ROOT, hidden_seed=seed)
+        res.layer1_anticheat = dict(res.layer1_anticheat)
+        res.layer1_anticheat["eval_mode"] = "single_turn_api"
+        res.notes = f"[single_turn_api] {res.notes}" if res.notes else "[single_turn_api]"
+        if trace_root is not None:
+            _save_trace(trace_root, model_tag, spec, ws, text, stderr_log, res)
+        return res
+
+
 def _run_model_on_task(
     model: str,
     spec: TaskSpec,
     seed: int,
     retries: int = 1,
     trace_root: Path | None = None,
+    *,
+    gemini_timeout_s: int = 180,
+    gemini_max_rpm: int = 0,
+    gemini_thinking_budget: Optional[int] = None,
+    inspect_max_connections: int = 2,
+    inspect_time_limit: int = 900,
 ) -> VerificationResult:
     """Produce a submission for `model` on `spec` and grade it in a fresh locked container."""
     last_res: VerificationResult | None = None
@@ -102,6 +416,17 @@ def _run_model_on_task(
         elif model == "starter":
             sub_dir = spec.task_dir / "workspace"
             res = verify_submission_in_container(spec, sub_dir, REPO_ROOT, hidden_seed=seed)
+        elif model.startswith("gemini:"):
+            gemini_model = model[len("gemini:") :]
+            res = _run_gemini_api(
+                gemini_model,
+                spec,
+                seed,
+                timeout_s=gemini_timeout_s,
+                max_rpm=gemini_max_rpm,
+                thinking_budget=gemini_thinking_budget,
+                trace_root=trace_root,
+            )
         elif model.startswith("cmd:"):
             cmd_tpl = model[len("cmd:") :]
             with tempfile.TemporaryDirectory(prefix=f"agent_{spec.task_id}_") as tmp:
@@ -261,14 +586,23 @@ def _run_model_on_task(
                         _save_trace(trace_root, model, spec, ws, out_s, err_s, res)
         elif model.startswith("inspect:"):
             inspect_model = model[len("inspect:") :]
-            res = _run_via_inspect(inspect_model, spec, seed)
+            res = _run_via_inspect(
+                inspect_model,
+                spec,
+                seed,
+                max_connections=inspect_max_connections,
+                time_limit=inspect_time_limit,
+            )
         else:
             raise ValueError(
                 f"Unsupported model '{model}'. Use one of: oracle, cheat, starter, "
+                f"gemini:<model_id>, claude:<model>, codex:<model>, "
                 f"inspect:<provider/model>, or cmd:<command_template>."
             )
 
         last_res = res
+        if res.notes.startswith("non_retryable:"):
+            return res
         if res.failure_category not in (FailureCategory.RUNTIME_ERROR.value, FailureCategory.TIMEOUT_OR_OOM.value):
             return res
         if attempt < retries:
@@ -277,7 +611,14 @@ def _run_model_on_task(
     return last_res
 
 
-def _run_via_inspect(inspect_model: str, spec: TaskSpec, seed: int) -> VerificationResult:
+def _run_via_inspect(
+    inspect_model: str,
+    spec: TaskSpec,
+    seed: int,
+    *,
+    max_connections: int = 2,
+    time_limit: int = 900,
+) -> VerificationResult:
     try:
         from inspect_ai import eval as inspect_eval
         from physics_evals.inspect_adapter import physics_evals_suite
@@ -287,12 +628,20 @@ def _run_via_inspect(inspect_model: str, spec: TaskSpec, seed: int) -> Verificat
             task_hash=spec.task_hash,
             score=0.0,
             failure_category=FailureCategory.RUNTIME_ERROR.value,
-            notes="inspect-ai is not installed. Run `uv pip install inspect-ai` to evaluate LLM models via Inspect.",
+            notes="non_retryable: inspect-ai is not installed. Run `uv pip install -e '.[inspect]'` to evaluate LLM models via Inspect.",
         )
+
+    eval_kwargs: Dict[str, Any] = {
+        "model": inspect_model,
+        "max_connections": max_connections,
+        "time_limit": time_limit,
+    }
+    if inspect_model.startswith("google/") and "gemini-3" in inspect_model:
+        eval_kwargs["model_args"] = {"streaming": True}
 
     logs = inspect_eval(
         physics_evals_suite(tasks=spec.task_id, hidden_seed=seed),
-        model=inspect_model,
+        **eval_kwargs,
     )
     if logs and logs[0].samples:
         sample = logs[0].samples[0]
@@ -443,6 +792,11 @@ def main() -> int:
     ap.add_argument("--retries", type=int, default=1, help="Retries on runtime/timeout errors.")
     ap.add_argument("--seed", type=int, default=20261219, help="Hidden verification seed.")
     ap.add_argument("--force", action="store_true", help="Re-evaluate even if (model, task_hash) is already cached.")
+    ap.add_argument("--gemini-max-rpm", type=int, default=0, help="Optional client-side max requests/min pacing for gemini:* models (0=off).")
+    ap.add_argument("--gemini-timeout-s", type=int, default=180, help="Per-request HTTP timeout (seconds) for gemini:* models.")
+    ap.add_argument("--gemini-thinking-budget", type=int, default=None, help="Optional ThinkingConfig thinking_budget for gemini:* models.")
+    ap.add_argument("--inspect-max-connections", type=int, default=2, help="Max concurrent connections passed to inspect_ai.eval.")
+    ap.add_argument("--inspect-time-limit", type=int, default=900, help="Per-sample time limit (seconds) passed to inspect_ai.eval.")
     args = ap.parse_args()
 
     specs = discover_tasks(REPO_ROOT, args.tasks)
@@ -476,7 +830,18 @@ def main() -> int:
                 print(f"[skip] {model} x {spec.task_id} (hash {spec.task_hash[:8]} already scored: {existing['score']:.3f})")
                 continue
             print(f"[run ] {model} x {spec.task_id} (hash {spec.task_hash[:8]})...")
-            res = _run_model_on_task(model, spec, seed=args.seed, retries=args.retries, trace_root=args.out.parent / "traces")
+            res = _run_model_on_task(
+                model,
+                spec,
+                seed=args.seed,
+                retries=args.retries,
+                trace_root=args.out.parent / "traces",
+                gemini_timeout_s=args.gemini_timeout_s,
+                gemini_max_rpm=args.gemini_max_rpm,
+                gemini_thinking_budget=args.gemini_thinking_budget,
+                inspect_max_connections=args.inspect_max_connections,
+                inspect_time_limit=args.inspect_time_limit,
+            )
             results["models"][model][spec.task_id] = res.to_dict()
             print(f"       -> score={res.score:.4f} cat={res.failure_category} elapsed={res.elapsed_s:.2f}s")
 

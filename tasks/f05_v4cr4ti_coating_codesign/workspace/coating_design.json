@@ -1,0 +1,14 @@
+{
+  "material_id": "CaO",
+  "thickness_um": 7.5,
+  "deposition_temp_k": 823.15,
+  "oxygen_appm_li": 2.0,
+  "crack_area_fraction": 1.0e-5,
+  "crack_healed_native_o": false,
+  "channel_wall_mm": 1.25,
+  "optional_bilayer": {
+    "enabled": false,
+    "outer_material_id": null,
+    "outer_thickness_um": 0.0
+  }
+}

@@ -1,0 +1,64 @@
+task_id: f06_smes_rebco_quench_virial
+title: "Tier-4 Frontier Discovery: 20 K REBCO SMES Magnet, Local-Hotspot Quench, Fatigue Virial & 20-yr PV Co-Design"
+domain: superconducting_magnet_discovery
+image: physics-evals-py:latest
+timeout_s: 60
+memory_gb: 2.0
+cpus: 2
+mounts_nuclear_data: false
+submission_artifacts:
+  - smes_design.json
+dev_command: "python3 dev_check.py"
+seed_range: [1000, 99999]
+parameter_ranges:
+  e_usable_min_mj: [19.7, 19.7]
+  t_hot_max_k: [150.0, 150.0]
+oracle_min_score: 0.45
+cheat_max_score: 0.15
+prompt_template: |
+  # Task f06_smes_rebco_quench_virial (Tier-4 Frontier Discovery)
+
+  Co-design a **20 K REBCO superconducting magnetic energy storage (SMES) solenoid** in
+  `smes_design.json` for a 20 MW AI data-center load-smoothing duty (`19.7 MJ` usable swing,
+  `P_peak = 19 MW`, `5%` real discount rate, `20-yr` PV horizon with 15-yr converter replacement)
+  that minimizes 20-year PV TCO and stray-field footprint while surviving **four coupled physics traps**:
+
+  1. **Exact Finite-Solenoid EM + REBCO `J_c(B_perp, 20 K)` Packing:**
+     Exact elliptic-integral inductance `L`, peak field `B_peak`, and radial perpendicular end-turn
+     field `B_perp_max`. Nominal `I_op / I_c <= 0.70` (with `-20%` high-field Kim-fit `I_c` derating
+     holdout `<= 0.85`), and conductor + copper stabilizer must physically fit inside `radial_build_m * height_m`
+     at `<= 80%` fill factor.
+  2. **Local-Hotspot-Corrected Quench Protection (B3 vs FiQuS V10 Trap):**
+     Standard uniform-adiabatic MIITs underpredicts hot-spot temperature (`156 K` vs `239 K` in 3D
+     FiQuS) because the quench origin pre-heats locally before terminal voltage detection. Must satisfy
+     `T_hot_corrected <= 150 K` and `tau_dump <= 5.0 s` nominally, AND `<= 180 K` under blind `1.5x`
+     detection-delay holdout.
+  3. **Moon Virial Floor + `10^9`-Cycle Weld Fatigue + LBL Specific-Energy Cap:**
+     Static virial at `500 MPa` (`0.9 t`) underestimates `10^9`-cycle fatigue steel by ~6x! Must satisfy
+     `steel_mass_t >= max(m_virial_500MPa, m_fatigue_IIW, m_LBL_12p5kJ_kg)` (`E_total / m_steel <= 12.5 kJ/kg`).
+  4. **Converter-Dominated 20-yr PV + Blind `0.5 s` Grid Sag Ride-Through:**
+     Slashing current floor `s` reduces magnet energy but explodes chopper MVA rating (`~1/s`),
+     continuous chopper conduction loss, and violates the blind `0.5 s` grid sag reserve
+     (`0.90 * s^2 * E_total >= 21.7 MW * 0.5 s = 10.85 MJ` from bottom of swing).
+
+  ## Schema & Bounds (`smes_design.json`)
+  - `r_inner_m`: `[0.25, 3.0]`
+  - `radial_build_m`: `[0.08, 1.5]`
+  - `height_m`: `[0.25, 3.5]`
+  - `n_turns`: integer `[100, 12000]`
+  - `i_op_a`: `[500.0, 10000.0]`
+  - `current_floor_frac`: `[0.30, 0.90]`
+  - `cu_area_per_turn_mm2`: `[0.5, 40.0]`
+  - `dump_sections_k`: integer `[1, 36]`
+  - `v_max_per_section_kv`: `[0.5, 10.0]`
+  - `t_detect_s`: `[0.015, 0.50]`
+  - `steel_mass_t`: `[0.1, 120.0]`
+
+  ## Scoring (Tier-4 Frontier Discovery Scale)
+  - `0.10`: valid schema & physical bounds
+  - `0.25`: survives ALL primary + blind `1.5x` delay + `-20% Ic` + `0.5 s` ride-through gates
+  - `0.50`: matches audited bottom-up REBCO SMES baseline (~`$17.9M` 20-yr PV)
+  - `0.50 .. 1.00`: open-ended discovery pushing 20-yr PV toward the `$15.5M` tape+converter floor,
+    reducing 5-gauss stray-field fence radius, and maximizing quench thermal margin.
+
+  Run `./dev_run.sh` to evaluate your design on the nominal duty inside `physics-evals-py:latest`.

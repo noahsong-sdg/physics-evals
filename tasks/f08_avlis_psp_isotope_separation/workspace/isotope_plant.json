@@ -1,0 +1,23 @@
+{
+  "architecture": "AVLIS_QLADDER",
+  "target_isotopes": ["Yb-176", "Si-28"],
+  "extractor_b_field_t": 0.30,
+  "cavity_passes": 30,
+  "purge_curtain_ar": false,
+  "ionization_scheme": "single_pass_opo",
+  "tunable_opo_power_w": 4000.0,
+  "fiber_dump_power_w": 0.0,
+  "reflux_baffles": false,
+  "load_lock_cassettes": false,
+  "decoupled_effuser_finisher": false,
+  "epc_multiplier": 1.74,
+  "novel_process_contingency": 0.28,
+  "wacc_noak": 0.08,
+  "wacc_foak": 0.11,
+  "build_years_noak": 2.0,
+  "build_years_foak": 2.5,
+  "boP_learning_applied": false,
+  "qmc_draws": 8192,
+  "claimed_noak_p50_usd_g": 1500.0,
+  "claimed_foak_p50_usd_g": 2000.0
+}

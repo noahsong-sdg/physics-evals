@@ -1,0 +1,11 @@
+{
+  "n_scanners_per_erl": 20,
+  "redundant_injector": false,
+  "srf_tech": "Nb_2K_2pass",
+  "mirror_substrate": "ULE",
+  "first_splitter_grazing_deg": 10.0,
+  "mirror_radius_m": 0.10,
+  "mirror_thickness_m": 0.030,
+  "beam_sigma_m": 0.015,
+  "h_cool_w_m2k": 8000.0
+}

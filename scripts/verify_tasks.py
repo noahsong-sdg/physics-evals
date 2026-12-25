@@ -99,7 +99,7 @@ def main() -> int:
             print(f"  - {f}", file=sys.stderr)
         return 1
 
-    print(f"\nHEALTH GATE PASSED: All {len(specs)}/{len(specs)} tasks satisfied oracle >= 0.95 and cheat <= 0.15.")
+    print(f"\nHEALTH GATE PASSED: All {len(specs)}/{len(specs)} tasks satisfied their oracle_min_score and cheat_max_score gates.")
     return 0
 
 

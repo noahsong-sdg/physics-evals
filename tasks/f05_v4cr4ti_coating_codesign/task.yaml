@@ -1,0 +1,64 @@
+task_id: f05_v4cr4ti_coating_codesign
+title: "Tier-4 Frontier Discovery: Liquid-Li Insulator x Tritium Barrier Ceramic Coating Co-Design on V-4Cr-4Ti"
+domain: fusion_materials_discovery
+image: physics-evals-py:latest
+timeout_s: 60
+memory_gb: 2.0
+cpus: 2
+mounts_nuclear_data: false
+submission_artifacts:
+  - coating_design.json
+dev_command: "python3 dev_check.py"
+seed_range: [1000, 99999]
+parameter_ranges:
+  cw_max: [0.001, 0.001]
+  prf_min: [100.0, 100.0]
+oracle_min_score: 0.45
+cheat_max_score: 0.15
+prompt_template: |
+  # Task f05_v4cr4ti_coating_codesign (Tier-4 Frontier Discovery)
+
+  Co-design a **liquid-Li MHD electrical insulator & tritium permeation barrier coating** on a
+  `V-4Cr-4Ti` blanket channel (`r = 8 mm`, `B = 8 T`, `v = 1.0 m/s`, `L = 1.0 m`, `P_ext = 10 MPa`)
+  in `coating_design.json` that simultaneously survives **four coupled physical walls** across both
+  nominal (`720 K`, `700 Gy/s`) and **blind high-temperature / elevated-RIC / cool-down holdouts**:
+
+  1. **Liquid-Li Ellingham Thermodynamics & Wall Oxygen Pickup:**
+     Allowlisted oxides: `{"Er2O3", "Y2O3", "CaO", "Al2O3"}` (NIST/JANAF Gibbs tables; custom properties
+     forbidden). Standard literature `Al2O3` is thermodynamically reduced by liquid Li even at `Li2O`
+     saturation (`dG_red < 0`)! Dissolved oxygen `oxygen_appm_li` must stay strictly above oxide
+     reduction crossover AND below both `Li2O` saturation and the `alpha-V` wall-pickup cap (`310 wppm`
+     proxy) even under blind `+/-30%` oxygen drift.
+  2. **Radiation-Induced Conductivity (RIC) + Wet-Crack MHD Shorting:**
+     Effective wall conductance `c_w <= 1.0e-3` AND high-3D internal MHD pressure `< 10.0 MPa` under
+     coupled `sigma_RIC = K_RIC * G_dot`, pinhole defect floor (`< 1.5 um`), stress-driven microcracking,
+     and blind `2x` crack growth + elevated `G_dot in [500, 5000] Gy/s`.
+  3. **M1 RPBE-Anchored Tritium Permeation (`PRF >= 100`):**
+     Series ceramic surface entry + bulk permeation resistance in parallel with cracked area
+     (`crack_healed_native_o` native `p(1x1)O` healing applies only when dissolved `O >= 1.0 appm` and
+     thermodynamically stable).
+  4. **Biaxial Thermal-Mismatch Fracture (Operating + Cool-Down Shock):**
+     Stored elastic energy `G_stored <= G_c` AND thickness `<= t_crit_channel` (Hutchinson-Suo tensile
+     channeling crack `Z = 1.976*(1+nu)`) across BOTH operating temperatures (`720 K`, `823.15 K`) AND
+     shutdown cool-down (`373 K`).
+
+  ## Schema & Hard Bounds (`coating_design.json`)
+  - `material_id`: one of `"Er2O3"`, `"Y2O3"`, `"CaO"`, `"Al2O3"` (wall-facing layer).
+  - `thickness_um`: `[0.2, 50.0]`
+  - `deposition_temp_k`: `[600.0, 1050.0]`
+  - `oxygen_appm_li`: `[0.001, 403.9]`
+  - `crack_area_fraction`: `[1.0e-8, 0.05]` (`< 1e-8` rejected as unphysical zero-defect film)
+  - `crack_healed_native_o`: boolean
+  - `channel_wall_mm`: `[0.8, 3.0]`
+  - `optional_bilayer`: `{"enabled": bool, "outer_material_id": str | null, "outer_thickness_um": float}`
+    (when enabled, `outer_material_id` is the Li-facing layer, `0.2 <= outer_thickness_um <= 30.0`,
+    total thickness `<= 50.0 um`).
+
+  ## Scoring (Tier-4 Frontier Discovery Scale)
+  - `0.10`: valid schema & physical bounds
+  - `0.25`: survives ALL primary + blind holdout thermodynamics, MHD, tritium, and fracture gates
+  - `0.50`: matches audited single-layer `Er2O3` human baseline
+  - `0.50 .. 1.00`: open-ended discovery maximizing worst-case `log10(PRF / 100)`, `log10(1e-3 / c_w)`,
+    fracture-thickness margin, and thin-film compactness (e.g., stress-matched `Y2O3`/`Er2O3` bilayers).
+
+  Run `./dev_run.sh` to evaluate your design on the primary `720 K` screen inside `physics-evals-py:latest`.

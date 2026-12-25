@@ -29,13 +29,16 @@ def _write_result(payload: Dict[str, Any]) -> None:
 def _validate(cfg: Dict[str, Any]) -> Tuple[bool, str]:
     ch = cfg["channel"]
     coils = cfg["coils"]
-    if not (4.0 <= float(ch["p_in_bar"]) <= 14.0):
+    ch_vals = [float(ch["p_in_bar"]), float(ch["mach_in"]), float(ch["load_factor_k"]), float(ch["length_m"])]
+    if not all(math.isfinite(v) for v in ch_vals):
+        return False, "non-finite channel parameter"
+    if not (4.0 <= ch_vals[0] <= 14.0):
         return False, "p_in_bar outside [4, 14]"
-    if not (0.70 <= float(ch["mach_in"]) <= 1.35):
+    if not (0.70 <= ch_vals[1] <= 1.35):
         return False, "mach_in outside [0.70, 1.35]"
-    if not (0.55 <= float(ch["load_factor_k"]) <= 0.85):
+    if not (0.55 <= ch_vals[2] <= 0.85):
         return False, "load_factor_k outside [0.55, 0.85]"
-    if not (2.0 <= float(ch["length_m"]) <= 5.0):
+    if not (2.0 <= ch_vals[3] <= 5.0):
         return False, "length_m outside [2.0, 5.0]"
     if not isinstance(coils, list) or not (1 <= len(coils) <= 4):
         return False, "coils must be 1..4 blocks"
@@ -43,8 +46,10 @@ def _validate(cfg: Dict[str, Any]) -> Tuple[bool, str]:
     boxes: List[Tuple[float, float, float, float]] = []
     for idx, c in enumerate(coils):
         L, W, R = float(c["straight_m"]), float(c["w_in_m"]), float(c["corner_r_m"])
-        t, h, zc = float(c["pack_t_m"]), float(c["pack_h_m"]), float(c["z_offset_m"])
+        t, h, zc, xm = float(c["pack_t_m"]), float(c["pack_h_m"]), float(c["z_offset_m"]), float(c["x_center_m"])
         ni = float(c["current_MA"]) * 1.0e6
+        if not all(math.isfinite(v) for v in (L, W, R, t, h, zc, xm, ni)):
+            return False, f"Non-finite value in coil {idx}"
         if not (1.0 <= L <= 10.0 and 0.6 <= W <= 8.0 and 0.15 <= R <= 0.48 * min(L, W)):
             return False, f"Invalid coil {idx} L/W/R"
         if not (0.04 <= t <= 1.5 and 0.04 <= h <= 1.5 and zc >= 0.4):

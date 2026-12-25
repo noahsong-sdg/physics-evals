@@ -1,52 +1,63 @@
 # physics-evals
 
-Self-verifying, containerized **Physics & Engineering Agent Eval / RL Environment Factory** built from verified failure modes and open-ended discovery problems across fusion neutronics, superconductivity, magnetohydrodynamics, CFD, ion optics, and techno-economic analysis.
+Self-verifying, containerized **Physics & Engineering Agent Eval / RL Environment Factory** built from verified failure modes and open-ended discovery problems across fusion neutronics, superconductivity, magnetohydrodynamics, CFD, ion & EUV optics, materials co-design, and techno-economic analysis.
 
-Every task runs a **4-layer deterministic verifier** (zero LLM-as-a-judge) inside a fresh network-isolated container (`--network=none`) with read-only nuclear data (`/nuclear-data:ro`), discarding agent-claimed numbers and re-executing real industrial solvers (**OpenMC 0.16**, **OpenFOAM** `rhoPimpleFoam`, compiled C++17 **IBSimu 1.0.6dev**, patched **pyTDGL 0.9.0**, **Cantera GRI-3.0 + magpylib**, and **NETL QGESS**).
+Every task runs a **4-layer deterministic verifier** (zero LLM-as-a-judge) inside a fresh network-isolated container (`--network=none`) with read-only nuclear data (`/nuclear-data:ro`), discarding agent-claimed numbers and re-executing real industrial solvers (**OpenMC 0.16**, **OpenFOAM** `rhoPimpleFoam`, compiled C++17 **IBSimu 1.0.6dev**, patched **pyTDGL 0.9.0**, **Cantera GRI-3.0 + magpylib**, axisymmetric Q2 thermo-elastic FE, and **NETL QGESS**).
 
 ## 1-Command Quick Start
 
 ```bash
-# 1. Verify every task's oracle and cheat_agent (<= 0.15) health gate
+# 1. Verify every task's oracle_min_score and cheat_max_score health gate
 .venv/bin/python scripts/verify_tasks.py
 
-# 2. Run evaluations and regenerate leaderboard/REPORT.md + SVG plots
+# 2. Run security, anti-exploit, and zero-network Gemini runner unit tests
+.venv/bin/pytest tests/ -v
+
+# 3. Run evaluations and regenerate leaderboard/REPORT.md + SVG plots
 .venv/bin/python scripts/run_eval.py --models oracle cheat starter --tasks all --out leaderboard/results.json
 
-# 3. Idempotent cron/automation check (skips cached (model, task_hash) pairs; silent unless SOTA/oracle changes)
+# 4. Run native Google Gemini single-turn API evaluation (requires `uv pip install -e ".[gemini]"`)
+GEMINI_API_KEY=... .venv/bin/python scripts/run_eval.py \
+  --models gemini:gemini-2.5-pro --tasks f05_v4cr4ti_coating_codesign --gemini-max-rpm 10
+
+# 5. Idempotent cron/automation check (skips cached (model, task_hash) pairs; silent unless SOTA/oracle changes)
 .venv/bin/python scripts/check_and_alert.py --models oracle cheat --tasks all
 ```
 
 Optional Inspect AI integration (when `inspect-ai` is installed via `uv pip install -e ".[inspect]"`):
 
 ```bash
-inspect eval physics_evals/inspect_adapter.py@physics_evals_suite -T tasks=all --model openai/gpt-5
+inspect eval physics_evals/inspect_adapter.py@physics_evals_suite -T tasks=all --model google/gemini-2.5-pro
 ```
 
-See [PROPOSAL.md](PROPOSAL.md) for the Kaggle Benchmark Fund RFB proposal, audited 12-task non-saturated leaderboard, and 36-task expansion roadmap, and [leaderboard/REPORT.md](leaderboard/REPORT.md) for live scores and failure taxonomy plots.
+See [PROPOSAL.md](PROPOSAL.md) for the Kaggle Benchmark Fund RFB proposal, audited 12-task pilot + `f03`/`f04` anti-exploit findings, and 36-task expansion roadmap, and [leaderboard/REPORT.md](leaderboard/REPORT.md) for the live 12-task cross-lab pilot scores (`f05–f08` oracle/cheat/starter verified via `verify_tasks.py` and queued for the uncontended 16-task + Gemini pilot).
 
 ## Reproducible Container Images (`docker/`)
 
 | Image | Dockerfile | Physics Stack |
 | :--- | :--- | :--- |
-| `physics-evals-py:latest` | `docker/Dockerfile.py` | Python 3.11, NumPy, SciPy |
+| `physics-evals-py:latest` | `docker/Dockerfile.py` | Python 3.11, NumPy, SciPy, PyYAML |
 | `physics-evals-tdgl:latest` | `docker/Dockerfile.tdgl` | Patched `pyTDGL 0.9.0` (verified `V0*tau0 = Phi0/(2*pi)` invariant) |
 | `physics-evals-mhd:latest` | `docker/Dockerfile.mhd` | `Cantera` (GRI-3.0) + 3D `magpylib` Biot–Savart |
 | `marathon-neutronics:latest` | `docker/Dockerfile.neutronics` | `OpenMC 0.16`, `Paramak`, `Gmsh`, `DAGMC` |
 | `beam-fusion-cfd:latest` | `docker/Dockerfile.cfd` | `OpenFOAM` (`rhoPimpleFoam`, `interFoam`) |
 | `beam-fusion-optics:latest` | `docker/Dockerfile.optics` | Compiled C++17 `IBSimu 1.0.6dev` |
 
-## Non-Saturated Task Suite (`tasks/`, 12 Tasks)
+## Public Dev Task Suite (`tasks/`, 16 Non-Saturated Tasks)
 
-### Tier-4 Open-Ended Frontier Discovery (`f01`–`f04`, Physical-Limit Scoring)
-`0.25` = survives all primary + blind holdout gates · `0.50` = human baseline · `1.00` = theoretical physical ceiling.
+### Tier-4 Open-Ended Frontier Discovery (`f01`–`f08`, Physical-Limit Scoring)
+`0.25` = survives all primary + blind holdout gates · `0.45–0.63` = audited human baseline · `1.00` = theoretical physical ceiling.
 
 | Task ID | Container Image | Open-Ended Discovery Objective | Blind Holdout |
 | :--- | :--- | :--- | :--- |
 | `f01_net_gain_fusion_reactor` | `marathon-neutronics:latest` | Blank-slate 3D tokamak blanket+shield+coil maximizing `Q_eng` (`TBR-2SE >= 1.15`, `HTS <= 2 mW/cm³`, `>= 5 FPY`, Class-A) | Unseen `JENDL-5.0` nuclear library holdout |
 | `f02_low_activation_hts_shield` | `marathon-neutronics:latest` | Blank-slate multi-layer HTS shield minimizing thickness (`<= 1 mW/cm³`, `>= 10 FPY`, 5-FPY 10-yr recycling `<= 0.10 mSv/hr`) | Unseen `JENDL-5.0` library + chain holdout |
 | `f03_tdgl_vortex_pinning` | `physics-evals-tdgl:latest` | Blank-slate 2D superconducting defect landscape (`1..8` sites, `<= 15%` area) maximizing worst-case persistent `J_c / J_dp` | Blind high field `[0.14, 0.17] B_c2` + `±0.25ξ` fabrication jitter |
-| `f04_rebco_mhd_coil_channel` | `physics-evals-mhd:latest` | Blank-slate 3D multi-block REBCO magnet + 1,000 MWth Cantera MHD channel maximizing `P_e` & compactness (`B_peak <= 18.5 T`) | Blind fine `8×8` filament probe + `0.70× σ` + `70%` part-load |
+| `f04_rebco_mhd_coil_channel` | `physics-evals-mhd:latest` | Blank-slate 3D multi-block REBCO magnet + 1,000 MWth Cantera MHD channel maximizing `P_e` & compactness (exact-wall `B_peak <= 18.5 T`) | Blind exact-wall `8×8` filament probe + `0.70× σ` + `70%` part-load |
+| `f05_v4cr4ti_coating_codesign` | `physics-evals-py:latest` | Liquid-Li insulator × tritium barrier ceramic coating on V-4Cr-4Ti (Ellingham `Al2O3` kill, RIC + wet-crack `c_w <= 1e-3`, M1 RPBE `PRF >= 100`, Hutchinson–Suo fracture) | Blind `550 °C` / `G_dot` RIC / `±30%` O-drift / `2×` crack / `373 K` cool-down |
+| `f06_smes_rebco_quench_virial` | `physics-evals-py:latest` | 20 K REBCO SMES solenoid minimizing 20-yr PV & stray field under elliptic-integral EM, V10 local-hotspot quench (`<= 150 K`), and `10^9`-cycle fatigue virial (`<= 12.5 kJ/kg`) | Blind `1.5×` quench delay, `-20% I_c` derating, `0.5 s` sag ride-through |
+| `f07_euv_fel_optics_fab_parity` | `physics-evals-py:latest` | Modular 13.5 nm SRF-ERL EUV-FEL switchyard & axisymmetric Q2 FE thermo-elastic mirrors (`Strehl >= 0.80`, footprint `<= 0.35 m`, BBU `>= 2.0`, SPOF 15-yr TCO) | Blind `N_fab`, High-NA power surge, `1.35×` Cryo-Si CTE drift, downtime & `Nb3Sn` premium |
+| `f08_avlis_psp_isotope_separation` | `physics-evals-py:latest` | Non-volatile lanthanide/metal `AVLIS_QLADDER` vs `PSP_ICRH` co-design under 8,192-draw Sobol QMC, Zeeman/`R^30`/centrifuge traps, 7 `sc-mhd §6` invariants, and `<= 10%` claim honesty | Blind post-shortage incumbent cut, physics stress, FOAK WACC & `2 kg/yr` demand cap |
 
 ### Compiled-Solver Engineering & Debugging (`t01, t02, t05, t07–t11`)
 

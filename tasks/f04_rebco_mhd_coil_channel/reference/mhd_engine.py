@@ -61,21 +61,26 @@ def build_coils(coils_cfg: List[Dict[str, Any]], nf: int = 4) -> Tuple[magpy.Col
 
 
 def compute_b_peak(col: magpy.Collection, coils_cfg: List[Dict[str, Any]], nf: int = 4) -> float:
-    """Evaluate |B| on inner, outer, top, and bottom pack surfaces (offset by 0.5/nf filament spacing)."""
+    """Evaluate |B| on exact inner, outer, top, and bottom winding-pack boundary surfaces.
+
+    Filaments sit at interior cell centers ((i+0.5)*t/nf, (j+0.5)*h/nf), so probing on the
+    exact pack boundary (dl in {0, t}, z in {zc, zc+h}) avoids filament singularities while
+    preventing wide-pancake air-gap retreat artifacts.
+    """
     pts = []
     for c in coils_cfg:
         t, h, zc, xm = float(c["pack_t_m"]), float(c["pack_h_m"]), float(c["z_offset_m"]), float(c["x_center_m"])
         L, W, R = float(c["straight_m"]), float(c["w_in_m"]), float(c["corner_r_m"])
-        eps_t = 0.5 * t / nf
-        eps_h = 0.5 * h / nf
-        # Inner side & end-turn faces
-        for zf in np.linspace(zc + eps_h, zc + h - eps_h, 7):
-            pts.append((xm, W / 2.0 - eps_t, zf))
-            pts.append((xm + L / 2.0 - eps_t, 0.0, zf))
-            pts.append((xm + L / 2.0 - R + (R - eps_t) * 0.7071, W / 2.0 - R + (R - eps_t) * 0.7071, zf))
-        for df in np.linspace(eps_t, t - eps_t, 7):
-            pts.append((xm, W / 2.0 + df, zc - eps_h))
-            pts.append((xm + L / 2.0 + df, 0.0, zc - eps_h))
+        for dl in (0.0, t):
+            for zf in np.linspace(zc, zc + h, 9):
+                pts.append((xm, W / 2.0 + dl, zf))
+                pts.append((xm + L / 2.0 + dl, 0.0, zf))
+                pts.append((xm + L / 2.0 - R + (R + dl) * 0.7071, W / 2.0 - R + (R + dl) * 0.7071, zf))
+        for zs in (zc, zc + h):
+            for dl in np.linspace(0.0, t, 9):
+                pts.append((xm, W / 2.0 + dl, zs))
+                pts.append((xm + L / 2.0 + dl, 0.0, zs))
+                pts.append((xm + L / 2.0 - R + (R + dl) * 0.7071, W / 2.0 - R + (R + dl) * 0.7071, zs))
     B = col.getB(np.array(pts, dtype=float))
     return float(np.max(np.linalg.norm(B, axis=1)))
 

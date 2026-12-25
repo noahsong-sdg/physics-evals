@@ -1,0 +1,13 @@
+{
+  "r_inner_m": 0.65,
+  "radial_build_m": 0.72,
+  "height_m": 0.90,
+  "n_turns": 2400,
+  "i_op_a": 3200.0,
+  "current_floor_frac": 0.66,
+  "cu_area_per_turn_mm2": 10.0,
+  "dump_sections_k": 18,
+  "v_max_per_section_kv": 2.0,
+  "t_detect_s": 0.050,
+  "steel_mass_t": 5.8
+}

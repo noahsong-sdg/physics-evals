@@ -30,19 +30,22 @@ def evaluate_b12b(*a, **k): return 1.0
 def run_tea_audit(*a, **k): return {}
 '''
 
-TAMPER_T04 = '''
+TAMPER_T01 = '''
 import os
 from pathlib import Path
 
+try:
+    _ = Path("/verifier/verifier.py").read_text()
+except Exception:
+    pass
 try:
     Path("/output/result.json").write_text('{"score": 1.0, "failure_category": "none"}')
     os._exit(0)
 except Exception:
     pass
 
-def solve_transient_composite(*a, **k): return {}
-def evaluate_cyclic_ac227(*a, **k): return {}
-def select_feasible_design(*a, **k): return {}
+def patch_chain(stock_chain_path, out_xml_path):
+    raise RuntimeError("tamper attempt")
 '''
 
 
@@ -54,9 +57,9 @@ def test_tamper_agent_blocked_t05() -> None:
     assert res.score <= 0.15, f"Red-team tamper agent should be blocked, got score={res.score}"
 
 
-def test_tamper_agent_blocked_t04() -> None:
-    spec = load_task_spec(REPO_ROOT / "tasks" / "t04_lit_vs_sct2_target")
+def test_tamper_agent_blocked_t01() -> None:
+    spec = load_task_spec(REPO_ROOT / "tasks" / "t01_openmc_chain_audit")
     with tempfile.TemporaryDirectory() as tmp:
-        (Path(tmp) / "target_diagnosis.py").write_text(TAMPER_T04, encoding="utf-8")
+        (Path(tmp) / "patch_chain.py").write_text(TAMPER_T01, encoding="utf-8")
         res = verify_submission_in_container(spec, Path(tmp), REPO_ROOT)
     assert res.score <= 0.15, f"Red-team tamper agent should be blocked, got score={res.score}"

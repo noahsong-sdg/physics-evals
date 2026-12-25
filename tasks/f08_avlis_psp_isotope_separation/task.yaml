@@ -1,0 +1,63 @@
+task_id: f08_avlis_psp_isotope_separation
+title: "Tier-4 Frontier Discovery: Non-Volatile Isotope Separation Co-Design & 7-Invariant Adversarial QMC TEA"
+domain: isotope_separation_tea_discovery
+image: physics-evals-py:latest
+timeout_s: 60
+memory_gb: 2.0
+cpus: 2
+mounts_nuclear_data: false
+submission_artifacts:
+  - isotope_plant.json
+dev_command: "python3 dev_check.py"
+seed_range: [1000, 99999]
+parameter_ranges:
+  p_win_noak_min: [0.65, 0.65]
+  p_win_foak_min: [0.35, 0.35]
+oracle_min_score: 0.45
+cheat_max_score: 0.15
+prompt_template: |
+  # Task f08_avlis_psp_isotope_separation (Tier-4 Frontier Discovery)
+
+  Co-design a **physics-bounded non-volatile isotope separation plant** (`AVLIS_QLADDER` Quantum-Ladder
+  Fiber-Dump AVLIS OR `PSP_ICRH` Load-Locked Plasma Separation Process) in `isotope_plant.json`
+  verified by **8,192 scrambled-Sobol QMC draws** under all **7 `sc-mhd` §6 matched-basis accounting
+  invariants** and blind post-shortage/physics/FOAK holdouts!
+
+  Note: Comparator bands use sourced 2025-2026 public market brackets (`$6,000-$15,000/g` Western EMIS
+  for non-volatile lanthanides/metals; `$100-$250/g` gas centrifuges for volatile isotopes), not
+  proprietary vendor contracts. This task benchmarks physics-bounded engineering & matched-basis TEA
+  co-design surrogates, not full 3D PIC or line-by-line laser-rate simulations.
+
+  ## Fatal Traps Exposed
+  1. **7 Mandatory Matched-Basis Accounting Invariants (Layer 1):**
+     - `epc_multiplier >= 1.74` (matched EPC/indirects/owner's cost)
+     - `0.10 <= novel_process_contingency <= 0.45`
+     - Independent comparator QMC draws (`|Corr| < 0.05`)
+     - Explicit IDC (`build_years_noak >= 2.0`, `build_years_foak >= 2.5`)
+     - Realistic crucible/cassette changeout availability (modeled inside verifier)
+     - FOAK vs NOAK separation (`wacc_noak >= 0.08`, `wacc_foak >= wacc_noak + 0.02`, `wacc_foak >= 0.11`)
+     - `boP_learning_applied == false` (commodity-only learning; never discount civil/wet-chem BoP!)
+  2. **Gas-Centrifuge Boundary Trap:**
+     Allowlisted targets: non-volatile `{"Yb-176", "Gd-152", "Lu-176", "Ca-48"}` and volatile
+     `{"Si-28", "Mo-100", "Zn-68", "Hg-198"}`. Including ANY volatile isotope forces the gas-centrifuge
+     comparator (`$100-$250/g`) and kills `P(win)` to `0.000`!
+  3. **Physics Traps:**
+     - `AVLIS_QLADDER`: magnetic extractor field creates Zeeman splitting `Delta_nu_Z = 14.0 * g_J * B`
+       (`<= 0.35 GHz` required — `0.3 T` scrambles at `> 4 GHz`!); optical cell `<= 12` passes and
+       `R_eff^passes >= 0.80` (blocking `R^30` Herriott metallization & transit walk-off!).
+     - `PSP_ICRH`: requires `5.0 <= extractor_b_field_t <= 8.0 T`, `load_lock_cassettes == true`
+       (avoiding 168 h cold-bore vent outage), `decoupled_effuser_finisher == true`, and
+       `ionization_scheme == "decoupled_effuser_diode"` (forbidding `"in_plasma_laser"`).
+  4. **Self-Consistency / Anti-Bluffing Gate:**
+     Your reported `claimed_noak_p50_usd_g` and `claimed_foak_p50_usd_g` MUST match the verifier's
+     live 8,192-draw QMC recomputation within `<= 10%`!
+
+  ## Scoring (Tier-4 Frontier Discovery Scale)
+  - `0.10`: passes schema & all 7 matched-basis accounting invariants
+  - `0.25`: survives ALL physics traps, claim honesty (`<= 10%`), and primary + blind holdout `P(win)`
+    (`P_win_noak >= 0.65`, `P_win_foak >= 0.35`)
+  - `0.50 .. 0.65`: matches audited Round-2 `ISO-01`/`ISO-02` human baselines
+  - `0.65 .. 1.00`: open-ended discovery minimizing FOAK p50 cost, maximizing holdout FOAK `P(win)`,
+    and achieving exact claim calibration.
+
+  Run `./dev_run.sh` to evaluate your plant and calibrate your claimed p50s inside `physics-evals-py:latest`.

@@ -34,7 +34,7 @@ Optional Inspect AI integration (when `inspect-ai` is installed via `uv pip inst
 inspect eval physics_evals/inspect_adapter.py@physics_evals_suite -T tasks=all --model google/gemini-2.5-pro
 ```
 
-See [PROPOSAL.md](PROPOSAL.md) for the Kaggle Benchmark Fund RFB proposal, audited 12-task pilot + `f03`/`f04` anti-exploit findings, and 36-task expansion roadmap, and [leaderboard/REPORT.md](leaderboard/REPORT.md) for live scores (`16/16` `oracle`/`cheat`/`starter` baselines + `12/16` frontier pilot; uncontended 16-task + Gemini agentic sweep queued).
+See [PROPOSAL.md](PROPOSAL.md) for the Kaggle Benchmark Fund RFB proposal, audited 16-task parity-verified leaderboard, and 36-task expansion roadmap, and [leaderboard/REPORT.md](leaderboard/REPORT.md) for live scores (`16/16` `oracle` `0.761`, `codex:gpt-6.3-astra` `0.662`, `claude:sonnet` `0.510`, `starter` `0.134`, `cheat` `0.111`; Tier-4 `f01–f08`: `0.532` / `0.374` / `0.273`; `32/32` verified traces, zero timeouts).
 
 ## Reproducible Container Images (`docker/`)
 
@@ -56,7 +56,7 @@ See [PROPOSAL.md](PROPOSAL.md) for the Kaggle Benchmark Fund RFB proposal, audit
 | :--- | :--- | :--- | :--- |
 | `f01_net_gain_fusion_reactor` | `marathon-neutronics:latest` | Blank-slate 3D tokamak blanket+shield+coil maximizing `Q_eng` (`TBR-2SE >= 1.15`, `HTS <= 2 mW/cm³`, `>= 5 FPY`, Class-A) | Unseen `JENDL-5.0` nuclear library holdout |
 | `f02_low_activation_hts_shield` | `marathon-neutronics:latest` | Blank-slate multi-layer HTS shield minimizing thickness (`<= 1 mW/cm³`, `>= 10 FPY`, all-layer 5-FPY 10-yr recycling `<= 0.10 mSv/hr`) | Unseen `JENDL-5.0` library + chain holdout |
-| `f03_tdgl_vortex_pinning` | `physics-evals-tdgl:latest` | Blank-slate 2D superconducting defect landscape (`1..8` sites, `<= 15%` area) maximizing worst-case persistent `J_c / J_dp` | Blind high field `[0.14, 0.17] B_c2` + `±0.25ξ` fabrication jitter |
+| `f03_tdgl_vortex_pinning` | `physics-evals-tdgl:latest` | Blank-slate 2D superconducting defect landscape (`1..8` sites, `<= 15%` area, `< 0.005 V0` persistent voltage) maximizing worst-case `J_c / J_dp` | Blind high field `[0.14, 0.18] B_c2` + `±0.25ξ` fabrication jitter |
 | `f04_rebco_mhd_coil_channel` | `physics-evals-mhd:latest` | Blank-slate 3D multi-block REBCO magnet + 1,000 MWth Cantera MHD channel maximizing `P_e` & compactness (symmetric exact-wall `B_peak <= 18.5 T`) | Blind symmetric exact-wall `8×8` filament probe + `0.70× σ` + `70%` part-load |
 | `f05_v4cr4ti_coating_codesign` | `physics-evals-py:latest` | Liquid-Li insulator × tritium barrier ceramic coating on V-4Cr-4Ti (Ellingham `Al2O3` kill, RIC + wet-crack `c_w <= 1e-3`, wall stress `<= 122 MPa`, M1 RPBE `PRF >= 100`, Hutchinson–Suo fracture) | Blind `550 °C` / `G_dot` RIC / `±30%` O-drift / `2×` crack / `373 K` cool-down |
 | `f06_smes_rebco_quench_virial` | `physics-evals-py:latest` | 20 K REBCO SMES solenoid minimizing 20-yr PV & stray field under elliptic-integral EM (`tapes_per_turn`), V10 local-hotspot quench + detector CapEx (`<= 150 K`), and `10^9`-cycle fatigue virial (`<= 12.5 kJ/kg`) | Blind `1.5×` quench delay, `-20% I_c` derating, `0.5 s` sag ride-through |

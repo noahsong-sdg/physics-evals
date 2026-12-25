@@ -168,8 +168,9 @@ def test_f01_f02_coupled_n_gamma_magic_ww_and_all_layer_depletion_wired() -> Non
     for src in (f01_src, f02_src):
         assert "photon_transport = True" in src
         assert 'particle_type="neutron"' in src
-        assert 'particle_type="photon"' in src
         assert "WeightWindowGenerator" in src
+    assert "ww.max_split = 5" in f01_src
+    assert 'particle_type="photon"' in f02_src
 
     assert "if i == 0:" not in f02_src
     assert "shield_mats.append(m)" in f02_src

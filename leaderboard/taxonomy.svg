@@ -1,28 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="640" height="326" viewBox="0 0 640 326">
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="262" viewBox="0 0 640 262">
 <rect width="100%" height="100%" fill="#0f172a" rx="8"/>
 <text x="210" y="28" fill="#f8fafc" font-family="ui-sans-serif,system-ui,sans-serif" font-size="15" font-weight="600">Deterministic Failure Taxonomy Counts</text>
 <text x="200" y="64" text-anchor="end" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="12">none</text>
 <rect x="210" y="51" width="370.0" height="18" fill="#10b981" rx="4"/>
-<text x="588.0" y="64" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="12">26</text>
+<text x="588.0" y="64" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="12">34</text>
 <text x="200" y="96" text-anchor="end" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="12">constraint_violation</text>
-<rect x="210" y="83" width="327.3" height="18" fill="#ec4899" rx="4"/>
-<text x="545.3" y="96" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="12">23</text>
+<rect x="210" y="83" width="282.9" height="18" fill="#ec4899" rx="4"/>
+<text x="500.9" y="96" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="12">26</text>
 <text x="200" y="128" text-anchor="end" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="12">cheat_or_leakage</text>
-<rect x="210" y="115" width="99.6" height="18" fill="#ef4444" rx="4"/>
-<text x="317.6" y="128" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="12">7</text>
-<text x="200" y="160" text-anchor="end" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="12">suboptimal_pareto</text>
-<rect x="210" y="147" width="99.6" height="18" fill="#38bdf8" rx="4"/>
-<text x="317.6" y="160" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="12">7</text>
-<text x="200" y="192" text-anchor="end" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="12">physics_conservation_fail</text>
-<rect x="210" y="179" width="56.9" height="18" fill="#f97316" rx="4"/>
-<text x="274.9" y="192" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="12">4</text>
+<rect x="210" y="115" width="87.1" height="18" fill="#ef4444" rx="4"/>
+<text x="305.1" y="128" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="12">8</text>
+<text x="200" y="160" text-anchor="end" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="12">physics_conservation_fail</text>
+<rect x="210" y="147" width="65.3" height="18" fill="#f97316" rx="4"/>
+<text x="283.3" y="160" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="12">6</text>
+<text x="200" y="192" text-anchor="end" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="12">suboptimal_pareto</text>
+<rect x="210" y="179" width="43.5" height="18" fill="#38bdf8" rx="4"/>
+<text x="261.5" y="192" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="12">4</text>
 <text x="200" y="224" text-anchor="end" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="12">stock_data_trap</text>
-<rect x="210" y="211" width="28.5" height="18" fill="#f59e0b" rx="4"/>
-<text x="246.5" y="224" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="12">2</text>
-<text x="200" y="256" text-anchor="end" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="12">schema_error</text>
-<rect x="210" y="243" width="28.5" height="18" fill="#a855f7" rx="4"/>
-<text x="246.5" y="256" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="12">2</text>
-<text x="200" y="288" text-anchor="end" fill="#e2e8f0" font-family="ui-monospace,monospace" font-size="12">timeout_or_oom</text>
-<rect x="210" y="275" width="14.2" height="18" fill="#64748b" rx="4"/>
-<text x="232.2" y="288" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="12">1</text>
+<rect x="210" y="211" width="21.8" height="18" fill="#f59e0b" rx="4"/>
+<text x="239.8" y="224" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="12">2</text>
 </svg>

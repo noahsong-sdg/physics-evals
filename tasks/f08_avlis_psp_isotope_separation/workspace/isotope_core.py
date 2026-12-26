@@ -101,9 +101,8 @@ def evaluate_isotope_plant(
     n_draws = 8192
     u = _sobol_unit(n_draws, 9, seed)
 
-    # Independent contingency draw preserving full 0.20 uncertainty width (prevents interval shrinking at 0.10 floor!)
-    cont_lo = min(max(0.10, cont_nom - 0.10), 0.25)
-    cont_hi = cont_lo + 0.20
+    # Locked matched-basis novel-process contingency band [0.18, 0.38] (mean 0.28, blocks free downward dial)
+    cont_lo, cont_hi = 0.18, 0.38
     cand_cont = cont_lo + u[:, 7] * (cont_hi - cont_lo)
     inc_acc = inc_lo + u[:, 8] * (inc_hi - inc_lo)
     corr = float(np.corrcoef(cand_cont, inc_acc)[0, 1])

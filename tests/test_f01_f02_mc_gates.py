@@ -74,9 +74,18 @@ def test_f01_high_rel_err_rejected_and_converged_passes() -> None:
     mc_ok2, gates_ok2, _ = f01._evaluate_gates(good, noisy_j5)
     assert not mc_ok2 and not gates_ok2
 
-    noisy_fast = {**good, "hts_fast_rel_err": 0.21}
+    # Deeply shielded nonzero tally (flux + 2*SE life = 18.5 / 1.42 = 13.0 >= 5.0 FPY) is certified safe
+    deep_fast = {**good, "hts_fast_rel_err": 0.21}
+    mc_ok_deep, gates_ok_deep, _ = f01._evaluate_gates(good, deep_fast)
+    assert mc_ok_deep and gates_ok_deep
+
+    # Marginal noisy fast tally (flux + 2*SE life = 6.0 / 1.50 = 4.0 < 5.0 FPY) or rel_err >= 0.60 is rejected
+    noisy_fast = {**good, "hts_life_fpy": 6.0, "hts_fast_rel_err": 0.25}
     mc_ok3, gates_ok3, _ = f01._evaluate_gates(good, noisy_fast)
     assert not mc_ok3 and not gates_ok3
+    too_noisy = {**good, "hts_fast_rel_err": 0.65}
+    mc_ok4, gates_ok4, _ = f01._evaluate_gates(good, too_noisy)
+    assert not mc_ok4 and not gates_ok4
 
 
 def test_f02_zero_hit_and_high_rel_err_blocked() -> None:

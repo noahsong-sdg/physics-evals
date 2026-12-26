@@ -17,11 +17,24 @@ import openmc.stats as s
 S_LINE = 1.0e15  # n/(cm*s)
 HEIGHT_CM = 100.0
 R_INNER = 15.0
+SUPPORTED_ELEMS = {
+    "H", "He", "Li", "Be", "B", "C", "N", "O", "F", "Na", "Mg", "Al", "Si", "P", "S", "K", "Ca",
+    "Ti", "V", "Cr", "Mn", "Fe", "Co", "Ni", "Cu", "Zn", "Zr", "Sn", "Ba", "Gd", "Hf", "Ta", "W", "Pb",
+}
 
 
 def main() -> int:
     cfg = json.loads(Path("shield_stack.json").read_text(encoding="utf-8"))
     layers = cfg["layers"]
+    for lay in layers:
+        for k, v in lay["composition"].items():
+            el = re.sub(r"[0-9_m]+$", "", k)
+            if el not in SUPPORTED_ELEMS:
+                print(f"ERROR: Unsupported element {el} in layer {lay['name']}", file=__import__("sys").stderr)
+                return 1
+            if float(v) <= 0.0:
+                print(f"ERROR: Non-positive fraction for {k} in layer {lay['name']}", file=__import__("sys").stderr)
+                return 1
     tot_cm = sum(float(l["thickness_cm"]) for l in layers)
 
     nd = Path(os.environ.get("OPENMC_NUCLEAR_DATA", "/nuclear-data"))

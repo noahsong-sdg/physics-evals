@@ -29,7 +29,8 @@ prompt_template: |
   1. **Physical Material Validity:** Each layer specifies `name`, `thickness_cm >= 0.5`,
      `density_g_cm3` (capped at `1.15x` volume-additive composition-weighted mixture density; all
      composition fractions strictly positive), `percent_type` (`"ao"` or `"wo"`), and `composition`
-     (real elements/nuclides; actinides `U, Th, Pu, Np, Am` forbidden).
+     (supported elements: `H, He, Li, Be, B, C, N, O, F, Na, Mg, Al, Si, P, S, K, Ca, Ti, V, Cr, Mn,
+     Fe, Co, Ni, Cu, Zn, Zr, Sn, Ba, Gd, Hf, Ta, W, Pb` or their nuclides; actinides `U, Th, Pu, Np, Am` forbidden).
   2. **Coupled `n + gamma` (`photon_transport=True`) HTS Protection:**
      - Coil nuclear heating `<= 1.0 mW/cm^3` (MC `rel_err < 20%`)
      - Coil fast-neutron (`E > 0.1 MeV`) lifetime `>= 10.0 FPY` (to `3.0e18 n/cm^2`, MC `rel_err < 20%`)

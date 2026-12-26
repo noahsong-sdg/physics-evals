@@ -211,14 +211,24 @@ def _compute_mc_metrics(
 
 
 def _evaluate_gates(e8: Dict[str, float], j5: Dict[str, float]) -> Tuple[bool, bool, str]:
-    """Enforce BOTH MC statistical convergence (<20% rel_err, nonzero tallies) and physical reactor gates."""
+    """Enforce BOTH MC statistical convergence (nonzero tallies, heat rel_err < 20%, and fast rel_err < 20% or conservative +2SE life >= 5 FPY) and physical reactor gates."""
     max_heat_re = max(float(e8.get("hts_heat_rel_err", 1.0)), float(j5.get("hts_heat_rel_err", 1.0)))
     max_fast_re = max(float(e8.get("hts_fast_rel_err", 1.0)), float(j5.get("hts_fast_rel_err", 1.0)))
+
+    def _fast_ok(m: Dict[str, float]) -> bool:
+        life = float(m.get("hts_life_fpy", 0.0))
+        re_f = float(m.get("hts_fast_rel_err", 1.0))
+        if life <= 0.0:
+            return False
+        if re_f < MC_REL_ERR_MAX:
+            return True
+        # Deeply shielded nonzero tally: certify if conservative (flux + 2*SE) upper bound still gives >= 5.0 FPY
+        return (re_f < 0.60) and ((life / (1.0 + 2.0 * re_f)) >= 5.0)
+
     mc_ok = (
         max_heat_re < MC_REL_ERR_MAX
-        and max_fast_re < MC_REL_ERR_MAX
-        and float(e8.get("hts_life_fpy", 0.0)) > 0.0
-        and float(j5.get("hts_life_fpy", 0.0)) > 0.0
+        and _fast_ok(e8)
+        and _fast_ok(j5)
     )
     if not mc_ok:
         return (

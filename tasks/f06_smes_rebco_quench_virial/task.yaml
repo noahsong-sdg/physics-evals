@@ -40,7 +40,8 @@ prompt_template: |
   4. **Converter-Dominated 20-yr PV + Blind `0.5 s` Grid Sag Ride-Through:**
      Slashing current floor `s` reduces magnet energy but explodes chopper MVA rating (`~1/s`),
      continuous chopper conduction loss, and violates the blind `0.5 s` grid sag reserve
-     (`0.90 * s^2 * E_total >= 21.7 MW * 0.5 s = 10.85 MJ` from bottom of swing).
+     (`0.90 * s^2 * E_total >= 21.7 MW * 0.5 s = 10.85 MJ` from bottom of swing) as well as the
+     blind holdout duty swing (`E_usable >= [20.0, 21.5] MJ` drawn from `HIDDEN_SEED`).
 
   ## Schema & Bounds (`smes_design.json`)
   - `r_inner_m`: `[0.25, 3.0]`

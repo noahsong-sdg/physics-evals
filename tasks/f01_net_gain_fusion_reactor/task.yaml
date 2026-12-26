@@ -44,7 +44,8 @@ prompt_template: |
   3. **Live Coupled `n + gamma` 3D OpenMC Gates (BOTH `ENDF/B-VIII.0` and blind `JENDL-5.0`):**
      - Global `TBR - 2*SE >= 1.15`
      - Inboard HTS coil nuclear heating `<= 2.0 mW/cm^3` (with MC `rel_err < 20%`)
-     - Inboard HTS coil fast-neutron (`E > 0.1 MeV`) lifetime `>= 5.0 FPY` (to `3.0e18 n/cm^2`)
+     - Inboard HTS coil fast-neutron (`E > 0.1 MeV`) lifetime `>= 5.0 FPY` (to `3.0e18 n/cm^2`;
+       requires nonzero MC tally with `rel_err < 20%`, or conservative `flux + 2*SE` lifetime `>= 5.0 FPY` at `rel_err < 60%`)
      - First-wall neutron wall load `<= 3.0 MW/m^2`
      - Net facility electrical gain `Q_eng = P_elec_gross / P_recirc > 1.0`
        (where `P_fus` follows locked IPB98(y,2)/Troyon-beta scaling from `(R, a, B_0, P_aux)`,

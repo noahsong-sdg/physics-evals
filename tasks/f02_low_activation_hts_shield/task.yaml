@@ -27,8 +27,10 @@ prompt_template: |
 
   ## Hard Survival Gates (ALL enforced on BOTH `ENDF/B-VIII.0` and blind `JENDL-5.0`)
   1. **Physical Material Validity:** Each layer specifies `name`, `thickness_cm >= 0.5`,
-     `density_g_cm3` (capped at `1.15x` volume-additive composition-weighted mixture density; all
-     composition fractions strictly positive), `percent_type` (`"ao"` or `"wo"`), and `composition`
+     `density_g_cm3` (pure monoelemental layers capped at `1.00x` theoretical element density, e.g.
+     `W <= 19.35 g/cm^3`, `B <= 2.52 g/cm^3`; multi-element compounds ramp continuously up to `1.15x`
+     volume-additive mixture density for bonding contraction; all composition fractions strictly
+     positive), `percent_type` (`"ao"` or `"wo"`), and `composition`
      (supported elements: `H, He, Li, Be, B, C, N, O, F, Na, Mg, Al, Si, P, S, K, Ca, Ti, V, Cr, Mn,
      Fe, Co, Ni, Cu, Zn, Zr, Sn, Ba, Gd, Hf, Ta, W, Pb` or their nuclides; actinides `U, Th, Pu, Np, Am` forbidden).
   2. **Coupled `n + gamma` (`photon_transport=True`) HTS Protection:**

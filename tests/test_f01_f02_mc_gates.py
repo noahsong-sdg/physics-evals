@@ -241,6 +241,10 @@ def test_f01_f02_continuous_density_interpolation_blocks_trace_dopants_allows_re
         {"name": "super_li", "role": "blanket", "thickness_cm": 15.0, "density_g_cm3": 1.50, "percent_type": "ao", "composition": {"Li6": 1.0, "He4": 1e-12}},
         {"name": "iso_li", "role": "blanket", "thickness_cm": 15.0, "density_g_cm3": 1.50, "percent_type": "ao", "composition": {"Li6": 0.5, "Li7": 0.5}},
         {"name": "high_h_partial", "role": "shield", "thickness_cm": 15.0, "density_g_cm3": 0.40, "percent_type": "wo", "composition": {"H": 0.50, "B": 0.50}},  # 0.20 g H/cm^3 > 0.17 cap
+        # Pure monoelemental density inflation (abusing 1.15x compound-contraction headroom on W184 / B10)
+        {"name": "inflated_w184", "role": "shield", "thickness_cm": 15.0, "density_g_cm3": 22.1, "percent_type": "wo", "composition": {"W184": 1.0}},
+        {"name": "inflated_b10", "role": "shield", "thickness_cm": 10.0, "density_g_cm3": 2.68, "percent_type": "wo", "composition": {"B10": 1.0}},
+        {"name": "trace_doped_w", "role": "shield", "thickness_cm": 15.0, "density_g_cm3": 21.5, "percent_type": "wo", "composition": {"W184": 0.999, "C": 0.001}},
     ]
     for lay in exploits:
         ok1, msg1, _ = f01._validate_and_plasma({**f01_oracle, "layers": [f01_oracle["layers"][0], f01_oracle["layers"][1], lay]})

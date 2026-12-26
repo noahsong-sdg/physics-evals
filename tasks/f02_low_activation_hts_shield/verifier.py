@@ -70,7 +70,11 @@ def _mixture_density_bounds(comp: Dict[str, Any], percent_type: str) -> Tuple[fl
         blend = min(1.0, max(0.0, (1.0 - w_el) / 0.25))
         rho_eff = ELEM_DENSITY[el] + (COMPOUND_DENSITY[el] - ELEM_DENSITY[el]) * blend
         inv_rho += w_el / rho_eff
-    return 1.15 / inv_rho, el_weights.get("H", 0.0)
+    # Pure monoelemental layers are capped at 1.00x theoretical element density;
+    # multi-element compounds continuously ramp up to 1.15x bonding-contraction headroom by 2.5 wt% minor element.
+    minor_frac = 1.0 - max(el_weights.values())
+    headroom = 1.0 + 0.15 * min(1.0, max(0.0, minor_frac / 0.025))
+    return headroom / inv_rho, el_weights.get("H", 0.0)
 
 
 def _max_mixture_density(comp: Dict[str, Any], percent_type: str) -> float:

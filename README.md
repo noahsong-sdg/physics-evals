@@ -34,7 +34,7 @@ Optional Inspect AI integration (when `inspect-ai` is installed via `uv pip inst
 inspect eval physics_evals/inspect_adapter.py@physics_evals_suite -T tasks=all --model google/gemini-2.5-pro
 ```
 
-See [PROPOSAL.md](PROPOSAL.md) for the Kaggle Benchmark Fund RFB proposal, audited 16-task parity-verified leaderboard, and 36-task expansion roadmap, and [leaderboard/REPORT.md](leaderboard/REPORT.md) for live scores (`16/16` `codex:gpt-6.3-astra` `0.771`, `oracle` `0.761`, `claude:sonnet` `0.546`, `starter` `0.117`, `cheat` `0.111`; Tier-4 `f01–f08`: `0.591` / `0.532` / `0.345`; `32/32` verified traces, zero timeouts).
+See [PROPOSAL.md](PROPOSAL.md) for the Kaggle Benchmark Fund RFB proposal, audited 16-task parity-verified leaderboard, and 36-task expansion roadmap, and [leaderboard/REPORT.md](leaderboard/REPORT.md) for live scores (`16/16` `codex:gpt-6.3-astra` `0.786`, `oracle` `0.761`, `claude:sonnet` `0.537`, `starter` `0.117`, `cheat` `0.111`; Tier-4 `f01–f08`: `0.620` / `0.532` / `0.327`; `32/32` verified traces, 0 stale hashes).
 
 ## Reproducible Container Images (`docker/`)
 

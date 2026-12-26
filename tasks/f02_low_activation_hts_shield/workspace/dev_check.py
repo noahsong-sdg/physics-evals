@@ -17,10 +17,43 @@ import openmc.stats as s
 S_LINE = 1.0e15  # n/(cm*s)
 HEIGHT_CM = 100.0
 R_INNER = 15.0
-SUPPORTED_ELEMS = {
-    "H", "He", "Li", "Be", "B", "C", "N", "O", "F", "Na", "Mg", "Al", "Si", "P", "S", "K", "Ca",
-    "Ti", "V", "Cr", "Mn", "Fe", "Co", "Ni", "Cu", "Zn", "Zr", "Sn", "Ba", "Gd", "Hf", "Ta", "W", "Pb",
+ELEM_DENSITY = {
+    "H": 0.25, "He": 0.20, "Li": 0.54, "Be": 1.85, "B": 2.52, "C": 2.30, "N": 1.30, "O": 1.60, "F": 1.80,
+    "Na": 0.97, "Mg": 1.74, "Al": 2.70, "Si": 2.33, "P": 1.82, "S": 2.07, "K": 0.86, "Ca": 1.55,
+    "Ti": 4.55, "V": 6.15, "Cr": 7.20, "Mn": 7.45, "Fe": 7.90, "Co": 8.90, "Ni": 8.95, "Cu": 8.96,
+    "Zn": 7.14, "Zr": 6.55, "Nb": 8.57, "Mo": 10.28, "Ag": 10.49, "Sn": 7.31, "Ba": 3.62, "Eu": 5.24,
+    "Gd": 7.90, "Hf": 13.35, "Ta": 16.70, "W": 19.35, "Pb": 11.40, "Bi": 9.78,
 }
+COMPOUND_DENSITY = {**ELEM_DENSITY, "H": 0.50, "Li": 1.50, "C": 3.52, "N": 2.40, "O": 2.60, "F": 2.60}
+ELEM_AW = {
+    "H": 1.008, "He": 4.003, "Li": 6.941, "Be": 9.012, "B": 10.81, "C": 12.011, "N": 14.007, "O": 15.999, "F": 18.998,
+    "Na": 22.99, "Mg": 24.305, "Al": 26.982, "Si": 28.085, "P": 30.974, "S": 32.06, "K": 39.098, "Ca": 40.078,
+    "Ti": 47.867, "V": 50.942, "Cr": 51.996, "Mn": 54.938, "Fe": 55.845, "Co": 58.933, "Ni": 58.693, "Cu": 63.546,
+    "Zn": 65.38, "Zr": 91.224, "Nb": 92.906, "Mo": 95.95, "Ag": 107.87, "Sn": 118.71, "Ba": 137.33, "Eu": 151.96,
+    "Gd": 157.25, "Hf": 178.49, "Ta": 180.95, "W": 183.84, "Pb": 207.2, "Bi": 208.98,
+}
+SUPPORTED_ELEMS = set(ELEM_DENSITY.keys())
+
+
+def _max_density(comp: dict, pt: str) -> float:
+    if pt == "wo":
+        tot = sum(float(v) for v in comp.values())
+        raw = [(re.sub(r"[0-9_m]+$", "", k), float(v) / tot) for k, v in comp.items()]
+    else:
+        masses = []
+        for k, v in comp.items():
+            el = re.sub(r"[0-9_m]+$", "", k)
+            m_num = re.search(r"(\d+)$", k.replace("_m1", ""))
+            aw = float(m_num.group(1)) if m_num else ELEM_AW[el]
+            masses.append((el, float(v) * aw))
+        tot_m = sum(m for _, m in masses)
+        raw = [(el, m / tot_m) for el, m in masses]
+    el_w: dict[str, float] = {}
+    for el, w in raw:
+        el_w[el] = el_w.get(el, 0.0) + w
+    inv_rho = sum(w / (ELEM_DENSITY[el] + (COMPOUND_DENSITY[el] - ELEM_DENSITY[el]) * min(1.0, max(0.0, (1.0 - w) / 0.25))) for el, w in el_w.items())
+    headroom = 1.0 + 0.15 * min(1.0, max(0.0, (1.0 - max(el_w.values())) / 0.025))
+    return headroom / inv_rho
 
 
 def main() -> int:
@@ -35,6 +68,10 @@ def main() -> int:
             if float(v) <= 0.0:
                 print(f"ERROR: Non-positive fraction for {k} in layer {lay['name']}", file=__import__("sys").stderr)
                 return 1
+        rho_cap = _max_density(lay["composition"], str(lay.get("percent_type", "ao")))
+        if float(lay["density_g_cm3"]) > rho_cap + 1e-6:
+            print(f"ERROR: Unphysical density {lay['density_g_cm3']} > cap {rho_cap:.2f} g/cm^3 in layer {lay['name']}", file=__import__("sys").stderr)
+            return 1
     tot_cm = sum(float(l["thickness_cm"]) for l in layers)
 
     nd = Path(os.environ.get("OPENMC_NUCLEAR_DATA", "/nuclear-data"))
